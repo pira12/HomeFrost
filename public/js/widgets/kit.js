@@ -45,6 +45,9 @@ const withState = (node, state) => { if (STATES.has(state)) node.dataset.state =
 const clamp01 = (n) => (Number.isFinite(n) ? Math.min(1, Math.max(0, n)) : 0);
 const text = (v) => (v == null ? '' : String(v));
 
+/** Icon-library names only (never URLs), so service data cannot make the browser load external images. */
+export const isIconName = (v) => typeof v === 'string' && /^[a-z0-9][a-z0-9._-]{0,80}$/i.test(v);
+
 export function safeLink(url) {
   try {
     const u = new URL(String(url));
@@ -53,8 +56,8 @@ export function safeLink(url) {
 }
 
 export function dot(state) {
-  const d = el('span', `dot w-dot${state ? ` ${state === 'warn' ? 'starting' : state}` : ''}`);
-  return withState(d, state);
+  const s = STATES.has(state) ? state : 'idle';
+  return withState(el('span', `dot w-dot ${s === 'warn' ? 'starting' : s}`), s);
 }
 
 export function progress(fraction, state) {
@@ -109,7 +112,7 @@ function thumb({ image, imageShape = 'square', icon, title }) {
     box.append(img);
     return box;
   }
-  if (icon) {
+  if (icon && isIconName(icon)) {
     const i = iconEl({ title: title || '?', icon: String(icon) }, true);
     i.classList.add('w-icon');
     return i;

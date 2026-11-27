@@ -63,3 +63,26 @@ test('fmt.relTime', () => {
   assert.equal(fmt.relTime(new Date(now - 60_000).toISOString(), now), '1 min ago');
   assert.equal(fmt.relTime(null, now), '–');
 });
+
+test('isIconName accepts library names only', () => {
+  assert.equal(kit.isIconName('plex'), true);
+  assert.equal(kit.isIconName('home-assistant'), true);
+  assert.equal(kit.isIconName('https://evil.example/x.png'), false);
+  assert.equal(kit.isIconName('//evil/x'), false);
+  assert.equal(kit.isIconName(''), false);
+  assert.equal(kit.isIconName(5), false);
+});
+
+test('loader retries after failure, caches success, times out', async () => {
+  const { makeLoader } = await import('../../public/js/widgets/loader.js');
+  let calls = 0;
+  const load = makeLoader(async () => { calls++; if (calls === 1) throw new Error('net'); return { render() {} }; }, { timeoutMs: 50 });
+  assert.equal(await load('x'), null);
+  assert.equal(typeof (await load('x')).render, 'function');
+  await load('x');
+  assert.equal(calls, 2);
+  assert.equal(await load('Bad Type'), null);
+  const hang = makeLoader(() => new Promise(() => {}), { timeoutMs: 30 });
+  assert.equal(await hang('y'), null);
+  assert.equal(await makeLoader(async () => ({}))('z'), null);
+});
