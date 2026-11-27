@@ -1,0 +1,61 @@
+{
+ "ocs": {
+  "meta": {
+   "status": "ok",
+   "statuscode": 200,
+   "message": "OK"
+  },
+  "data": {
+   "nextcloud": {
+    "system": {
+     "version": "31.0.4.1",
+     "theme": "",
+     "enable_avatars": "yes",
+     "debug": "no",
+     "freespace": 512110190592,
+     "cpuload": [
+      0.42,
+      0.5,
+      0.61
+     ],
+     "mem_total": 8167148,
+     "mem_free": 2105864,
+     "swap_total": 2097148,
+     "swap_free": 2097148,
+     "apps": {
+      "num_installed": 40,
+      "num_updates_available": 2
+     }
+    },
+    "storage": {
+     "num_users": 12,
+     "num_files": 482113,
+     "num_storages": 30
+    },
+    "shares": {
+     "num_shares": 58,
+     "num_shares_user": 40,
+     "num_shares_groups": 3,
+     "num_shares_link": 15
+    }
+   },
+   "server": {
+    "webserver": "Apache/2.4.62",
+    "php": {
+     "version": "8.3.12",
+     "memory_limit": 536870912
+    },
+    "database": {
+     "type": "mysql",
+     "version": "10.11.6",
+     "size": 1234567
+    }
+   },
+   "activeUsers": {
+    "last5minutes": 2,
+    "last1hour": 4,
+    "last24hours": 9
+   }
+  }
+ }
+}
