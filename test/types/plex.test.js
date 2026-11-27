@@ -37,7 +37,8 @@ test('plex: now-playing', async () => {
   assert.equal(b.state, 'paused');
   assert.equal(http.calls[0].headers['X-Plex-Token'], 'TOK999');
   assert.equal(http.calls[0].headers.Accept, 'application/json');
-  assert.equal(images[0].url, 'http://plex:32400/sub/library/metadata/10/thumb/2');
+  // a resized poster from Plex's photo transcoder, not the full-size original
+  assert.equal(images[0].url, 'http://plex:32400/sub/photo/:/transcode?width=240&height=360&minSize=1&upscale=1&url=%2Flibrary%2Fmetadata%2F10%2Fthumb%2F2');
   assert.ok(!images[0].url.includes('TOK999'));
   assert.equal(images[0].o.headers['X-Plex-Token'], 'TOK999');
 });
