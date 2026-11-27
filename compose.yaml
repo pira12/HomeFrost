@@ -1,0 +1,15 @@
+services:
+  glassboard:
+    build: .
+    image: glassboard:latest
+    container_name: glassboard
+    restart: unless-stopped
+    ports:
+      - "7575:7575"
+    # environment:
+    #   ADMIN_PASSWORD: "at-least-10-characters"   # optional: skip the setup code on first start
+    volumes:
+      - ./data:/data
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    security_opt:
+      - no-new-privileges:true
