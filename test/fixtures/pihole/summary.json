@@ -1,0 +1,20 @@
+{
+  "queries": {
+    "total": 2000,
+    "blocked": 400,
+    "percent_blocked": 20,
+    "unique_domains": 300,
+    "forwarded": 900,
+    "cached": 700,
+    "frequency": 0.1
+  },
+  "clients": {
+    "active": 7,
+    "total": 12
+  },
+  "gravity": {
+    "domains_being_blocked": 1000000,
+    "last_update": 1700000000
+  },
+  "took": 0.001
+}
