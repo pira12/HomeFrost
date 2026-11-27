@@ -1,4 +1,4 @@
-// Glassboard — self-hosted, auto-discovering dashboard. Zero dependencies (Node 22.4+).
+// HomeFrost — self-hosted, auto-discovering dashboard. Zero dependencies (Node 22.4+).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -26,20 +26,20 @@ const persist = () => store.save(state);
 // ---------- first-run admin ----------
 if (process.env.RESET_ADMIN === '1' && state.admin) {
   state.admin = null; persist();
-  console.log('[glassboard] RESET_ADMIN=1: admin password cleared. Remove the variable after setting a new one.');
+  console.log('[homefrost] RESET_ADMIN=1: admin password cleared. Remove the variable after setting a new one.');
 }
 if (!state.admin && process.env.ADMIN_PASSWORD) {
   if (process.env.ADMIN_PASSWORD.length < auth.MIN_PASSWORD) {
-    console.error(`[glassboard] ADMIN_PASSWORD must be at least ${auth.MIN_PASSWORD} characters; ignoring it.`);
+    console.error(`[homefrost] ADMIN_PASSWORD must be at least ${auth.MIN_PASSWORD} characters; ignoring it.`);
   } else {
     state.admin = await auth.hashPassword(process.env.ADMIN_PASSWORD); persist();
-    console.log('[glassboard] Admin password set from ADMIN_PASSWORD. You can remove the variable now.');
+    console.log('[homefrost] Admin password set from ADMIN_PASSWORD. You can remove the variable now.');
   }
 }
 const setupCode = state.admin ? null : auth.makeSetupCode();
 if (setupCode) {
   console.log('\n  ┌───────────────────────────────────────────┐');
-  console.log(`  │  Glassboard setup code:  ${setupCode}        │`);
+  console.log(`  │  HomeFrost setup code:  ${setupCode}        │`);
   console.log('  │  Open /admin and enter it to create the   │');
   console.log('  │  admin password.                          │');
   console.log('  └───────────────────────────────────────────┘\n');
@@ -101,9 +101,9 @@ function getCookie(req, name) {
   return '';
 }
 function sessionCookie(req, token, maxAge) {
-  return `gb_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`;
+  return `hf_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`;
 }
-const authed = (req) => auth.checkSession(getCookie(req, 'gb_session'));
+const authed = (req) => auth.checkSession(getCookie(req, 'hf_session'));
 
 function readJson(req) {
   return new Promise((resolve, reject) => {
@@ -255,7 +255,7 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/logout' && m === 'POST') {
-    auth.destroySession(getCookie(req, 'gb_session'));
+    auth.destroySession(getCookie(req, 'hf_session'));
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
 
@@ -414,5 +414,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`[glassboard] listening on :${PORT}${discovery.demo ? ' (demo mode)' : ''}`));
+server.listen(PORT, () => console.log(`[homefrost] listening on :${PORT}${discovery.demo ? ' (demo mode)' : ''}`));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); process.exit(0); });

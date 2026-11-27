@@ -1,5 +1,5 @@
 // Shared helpers for the dashboard and admin pages.
-// Icons come from Glassboard's built-in library (dashboard-icons, cached on the server).
+// Icons come from HomeFrost's built-in library (dashboard-icons, cached on the server).
 const ICON_LIB = '/icons/auto';
 
 export async function api(path, { method = 'GET', body } = {}) {
@@ -31,7 +31,7 @@ export function iconSources(app) {
   const i = (app.icon || '').trim();
   if (i) {
     if (/^https?:\/\//i.test(i)) out.push(i);
-    else if (/^builtin:[a-z0-9-]+$/.test(i)) out.push(`/icons-builtin/${i.slice(8)}.svg`); // Glassboard's own icons, for widgets the library has none for
+    else if (/^builtin:[a-z0-9-]+$/.test(i)) out.push(`/icons-builtin/${i.slice(8)}.svg`); // HomeFrost's own icons, for widgets the library has none for
     else out.push(`${ICON_LIB}/${encodeURIComponent(i.toLowerCase())}`);
   }
   for (const c of app.iconCandidates || []) if (c) out.push(`${ICON_LIB}/${encodeURIComponent(c)}`);

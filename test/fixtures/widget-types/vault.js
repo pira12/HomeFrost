@@ -1,4 +1,4 @@
-// Test-only widget type with a secret, loaded by test/widgets/api.test.js via GLASSBOARD_WIDGET_TYPES_DIR.
+// Test-only widget type with a secret, loaded by test/widgets/api.test.js via HOMEFROST_WIDGET_TYPES_DIR.
 import { WidgetError, joinUrl } from '../../../lib/widgets/http.js';
 
 export default {

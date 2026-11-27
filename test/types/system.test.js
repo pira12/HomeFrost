@@ -14,7 +14,7 @@ test('overview has cpu ram disk', async () => {
   assert.equal(typeof data.hostname, 'string');
 });
 
-test('overview describes only the Glassboard host, never the truenas snapshot', async () => {
+test('overview describes only the HomeFrost host, never the truenas snapshot', async () => {
   const os = await import('node:os');
   const snap = { hostname: 'truenas-box', memTotal: 999 * 2 ** 30, cores: 128, load: 77, uptime: 5 };
   const { data } = await system.fetch(ctx('overview', { system: () => snap }));

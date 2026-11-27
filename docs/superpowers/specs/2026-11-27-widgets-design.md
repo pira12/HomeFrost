@@ -4,7 +4,7 @@ Date: 2026-11-27 · Status: draft for approval
 
 ## Intent
 
-Glassboard is a general-purpose, self-hosted homelab start page that anyone can install and customise from the admin page, with no YAML. It already finds apps automatically (Docker, TrueNAS). Widgets add live information at a glance: what's playing, what's downloading, what's coming up, whether the server and network are healthy.
+HomeFrost is a general-purpose, self-hosted homelab start page that anyone can install and customise from the admin page, with no YAML. It already finds apps automatically (Docker, TrueNAS). Widgets add live information at a glance: what's playing, what's downloading, what's coming up, whether the server and network are healthy.
 
 Widgets must be **universal**. Any user picks widgets from a catalog, connects them to their own services, and arranges them. The set of supported services should cover what most homelabs run, and a user must be able to hook up a service we don't support without writing code.
 
@@ -33,13 +33,13 @@ This is the first of several projects (next: backgrounds, app customisation, mor
 - An API key or password reaches the browser, logs, or the public `/api/widgets` response.
 - A slow or dead service makes the dashboard slow, hang or error. Each widget fails on its own and shows a calm error state.
 - Anything from a service response is rendered as HTML, or used as a link/image URL without going through the server.
-- Glassboard becomes a general request proxy that a dashboard visitor can point at arbitrary URLs.
+- HomeFrost becomes a general request proxy that a dashboard visitor can point at arbitrary URLs.
 - npm dependencies get added. The project stays zero-dependency (Node 22.4+ built-ins only).
 
 ## Constraints from the existing project
 
 - Plain Node HTTP server (`server.js`), plain HTML/CSS/JS modules in `public/`, no build step, no framework.
-- CSP: `script-src 'self'`, `connect-src 'self'`. The browser only talks to Glassboard, so all service calls happen on the server.
+- CSP: `script-src 'self'`, `connect-src 'self'`. The browser only talks to HomeFrost, so all service calls happen on the server.
 - State is one JSON file (`lib/store.js`, mode 600). Secrets follow the TrueNAS API key pattern: write-only in the admin UI (`apiKeySet: true`), never returned.
 - Dashboard polls `/api/dashboard` every 15 s; `requireLogin` gates it.
 - All text is rendered with `textContent`; URLs are validated as http(s).

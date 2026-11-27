@@ -31,7 +31,7 @@ async function call(method, p, { body, auth = true, headers = {} } = {}) {
 
 before(async () => {
   const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'gb-api-'));
-  fs.writeFileSync(path.join(dataDir, 'glassboard.json'), JSON.stringify({
+  fs.writeFileSync(path.join(dataDir, 'homefrost.json'), JSON.stringify({
     settings: { docker: { enabled: false } },
     widgets: [
       { id: 'old', type: 'gone', view: 'x', title: 'Old', size: 'small', order: 0, interval: 30, verifyTls: true, config: {}, secrets: { token: 'GONESECRET' } },
@@ -42,7 +42,7 @@ before(async () => {
   base = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, DATA_DIR: dataDir, PORT: String(port), ADMIN_PASSWORD: PASSWORD, DEMO: '', GLASSBOARD_NO_ICON_FETCH: '1', GLASSBOARD_WIDGET_TYPES_DIR: path.join(ROOT, 'test/fixtures/widget-types') },
+    env: { ...process.env, DATA_DIR: dataDir, PORT: String(port), ADMIN_PASSWORD: PASSWORD, DEMO: '', HOMEFROST_NO_ICON_FETCH: '1', HOMEFROST_WIDGET_TYPES_DIR: path.join(ROOT, 'test/fixtures/widget-types') },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', (d) => { output += d; });

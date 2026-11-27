@@ -8,7 +8,7 @@ if [ "$(id -u)" = "0" ]; then
   if [ -S "$SOCK" ]; then
     GID="$(stat -c %g "$SOCK")"
     if [ "$GID" = "0" ]; then
-      echo "[glassboard] Docker socket is owned by root:root; running with root group to read it."
+      echo "[homefrost] Docker socket is owned by root:root; running with root group to read it."
       addgroup node root 2>/dev/null || true
     else
       GROUP="$(getent group "$GID" | cut -d: -f1)"
