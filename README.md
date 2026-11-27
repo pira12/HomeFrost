@@ -6,6 +6,7 @@ A self-hosted start page for your homelab with a liquid-glass look. It **finds y
 - **TrueNAS integration (optional)**: adds official app names, icons, versions and "Update" badges from the TrueNAS API.
 - **Admin page**: add your own links (router, printer, websites), rename/regroup/hide discovered apps, choose a wallpaper, set group order.
 - **Live status**: running, stopped and unhealthy apps are marked; the board refreshes every 15 seconds.
+- **Widgets**: clock, weather, system stats, a Custom API widget and 23 services (Plex, Sonarr, Pi-hole, Proxmox, qBittorrent…), see [Widgets](#widgets).
 - Search with `/` or just start typing; `Enter` opens the first match.
 - Automatic light/dark mode, works on phones.
 - Zero npm dependencies: one small Node.js server.
@@ -58,6 +59,82 @@ Most things are easiest in the admin page. If you prefer, containers can also ca
 | `glassboard.description` / `homepage.description` | `Movies & TV` |
 | `glassboard.hide` | `true` |
 
+## Widgets
+
+Widgets are small live panels on the dashboard: a clock, the weather, your server's CPU and disks, what Plex is streaming, your Pi-hole numbers, and so on. There are 27 types: four built-in (Clock, Weather, System, Custom API) and 23 for popular self-hosted services.
+
+**Add one:** Admin → **Widgets** → **Add widget** → pick a type → fill in the fields → **Test** → **Save**. Test makes a real request and shows what the widget would display, so you can fix a wrong URL or key before saving.
+
+Each widget has:
+
+- **Size**: small, medium or large (some types only offer some sizes).
+- **View**: most types offer more than one (for example Plex: Now playing, Library, Recent).
+- **Refresh every**: 10 to 3600 seconds. Every type has a sensible default.
+- **Badge**: some types expose one number (active streams, queue size, failing disks…). You can show it as a badge on any app tile.
+- **Verify certificate**: see Security below.
+
+Under **Admin → Appearance** you can hide all widgets with **Show widgets** and choose **Units** (metric or imperial) for the weather.
+
+Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). "Find city" looks the place up there; Glassboard's server makes those requests, not your browser.
+
+### Widget types
+
+Where to find the credential is also shown as help text under each field in the admin page. "URL" is always the address of the service as reachable from the Glassboard container (for example `http://192.168.1.5:8989`).
+
+| Type | Views | Needs |
+|---|---|---|
+| **Built-in** | | |
+| Clock | Digital, Analog | Nothing (optional timezone) |
+| Weather | Now, Forecast | Latitude/longitude (use "Find city") |
+| System | Overview, Storage | Nothing: reads the host Glassboard runs on |
+| Custom API | Values, List | Any JSON URL, see below |
+| **Media** | | |
+| Plex | Now playing, Library, Recent | Plex token: Plex Web → any item → ⋯ → Get Info → View XML; copy `X-Plex-Token` from the URL |
+| Jellyfin | Now playing, Library, Recent | API key: Dashboard → API Keys |
+| Emby | Now playing, Library, Recent | API key: Settings → Advanced → API Keys |
+| Sonarr | Upcoming, Queue, Overview | API key: Settings → General → Security |
+| Radarr | Upcoming, Queue, Overview | API key: Settings → General → Security |
+| Lidarr | Upcoming, Queue, Overview | API key: Settings → General → Security |
+| Prowlarr | Indexers | API key: Settings → General → Security |
+| Seerr (also Overseerr, Jellyseerr) | Requests, Stats | API key: Settings → General. Posters need "Enable Image Caching" on in Seerr |
+| **Downloads** | | |
+| qBittorrent | Active, Overview | Web UI username and password (Options → Web UI), unless auth is bypassed |
+| Transmission | Active, Overview | RPC username/password only if RPC authentication is on |
+| Deluge | Active, Overview | Web UI password (default `deluge`) |
+| SABnzbd | Active, Overview | API key: Config → General → Security |
+| NZBGet | Active, Overview | Settings → Security: ControlUsername / ControlPassword |
+| **Network** | | |
+| Pi-hole | Overview, Top | Pi-hole v6 or newer. Web interface password or app password; empty if none is set |
+| AdGuard Home | Overview, Top | Username and password, empty if no login |
+| Traefik | Overview, Routers | Nothing, but the API must be enabled; username/password only if behind basic auth |
+| Gluetun | Status | Control server URL (port 8000). Only if you use auth: an API key (allow `GET /v1/vpn/status` and `GET /v1/publicip/ip`) or basic auth |
+| **Home & Monitoring** | | |
+| Home Assistant | Entities, Overview | Long-lived access token: your profile → Security. Entity IDs: Settings → Devices & services → Entities |
+| Proxmox VE | Nodes, Guests | API token ID (`user@realm!name`) and secret: Datacenter → Permissions → API Tokens. A read-only role (PVEAuditor) is enough |
+| Scrutiny | Disks | Nothing |
+| Uptime Kuma | Monitors, Summary | Nothing, but you need a published status page: enter its slug (`/status/<slug>`) |
+| **Files & Photos** | | |
+| Immich | Stats | API key from an admin account with the `server.statistics` permission: Account settings → API Keys |
+| Nextcloud | Overview, System | Monitoring token: Administration settings → System → Server info → Authentication token (or an admin username plus app password) |
+
+### Custom API widget
+
+Point it at any URL that returns JSON and pick the values to show.
+
+- **Values view**: add rows with a label, a **JSON path** and a format (number, percent, bytes, duration or text).
+- **List view**: give a **List path** (an array; leave empty if the response itself is an array) and the paths for each row's title and subtitle.
+- **Paths** use dots and brackets: `stats.cpu`, `items[0].name`, `data["my key"].value`. Add `.length` to count an array or string: `queue.length`.
+- **Request headers** (for API keys and tokens) are write-only: once saved, the value is never shown again, and renaming a header means entering its value again.
+- The widget never follows a redirect to a different origin, so a key can't be passed on to another site.
+
+## Widget security
+
+- Every request is made **by the Glassboard server**. Your browser never contacts your services and never sees a URL's credentials.
+- Keys, tokens, passwords and header values are stored in `/data` (file mode 600), are write-only in the admin page and are never sent to the browser.
+- **Verify certificate** is on by default for each widget. Turn it off only for a service with a self-signed certificate (Proxmox usually has one); it affects only that widget.
+- Posters and other images are fetched by the server and handed to the browser through short-lived, random tokens, so the real image URL and its credentials stay hidden.
+- Widgets can't render HTML: services only return data, and everything is displayed as text.
+
 ## Icons
 
 Glassboard has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com). Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If no icon is found, a coloured letter tile is shown.
@@ -107,6 +184,22 @@ lib/providers/docker.js Docker discovery
 lib/providers/truenas.js TrueNAS JSON-RPC client
 lib/icons.js            icon library (dashboard-icons index + local cache)
 lib/ws.js               small WebSocket client (per-connection TLS settings)
+lib/widgets/            widgets, server side
+  http.js               the one HTTP client widgets use (timeouts, size caps, redirects, TLS)
+  engine.js             polls widgets, caches results, keeps secrets server side
+  registry.js           loads and checks the types
+  validate.js           checks widget settings from the admin page
+  routes.js             widget API routes
+  sanitize.js           cleans service data before it reaches the browser
+  images.js             image proxy with short-lived tokens
+  jsonpath.js           the small path reader for Custom API
+  types/                one file per widget type (add a file to add a type)
 public/                 dashboard + admin (plain HTML/CSS/JS)
 public/css/glass.css    the glass design system: colours, blur, wallpapers
+public/js/widgets/      widgets, browser side
+  kit.js                small helpers for building widget views
+  host.js, loader.js    widget cards, view switching, lazy loading
+  format.js             number, size and time formatting
+  <type>.js             the renderer for each type
+test/                   tests, run with `npm test` (Node's built-in runner)
 ```
