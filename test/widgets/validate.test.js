@@ -163,3 +163,14 @@ test('list secret values are length-capped and trimmed', () => {
   const { widget } = validateWidget({ config: { url: 'http://x:1', headers: [{ name: 'A', value: `  ${'x'.repeat(2000)}  ` }] } }, hType);
   assert.equal(widget.secrets.headers.A.length, 1024);
 });
+
+test('rejects a username or password inside a URL field, without echoing it', () => {
+  for (const url of ['http://user:pass@nas:8989', 'https://user@nas', 'http://:secret@nas']) {
+    const { widget, errors } = validateWidget({ ...base, config: { url } }, type);
+    assert.deepEqual(errors, ['Put the username and password in their own fields, not in the URL']);
+    assert.equal(widget.config.url, '');
+  }
+  const { errors } = validateWidget({ ...base, config: { url: 'http://nas:8989', items: [{ name: 'a', link: 'http://u:p@x' }] } }, type);
+  assert.equal(errors.length, 1);
+  assert.doesNotMatch(errors[0], /u:p/);
+});
