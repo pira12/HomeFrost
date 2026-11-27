@@ -8,18 +8,9 @@
 // Card DOM: .w-card.glass[data-id][data-size] > .w-head (icon, title) + .w-body (renderer output) + .w-foot (status line)
 import { el, iconEl } from '../common.js';
 import { empty, skeleton, fmt } from './kit.js';
+import { makeLoader } from './loader.js';
 
-const modules = new Map(); // type -> Promise<module|null>
-
-function loadRenderer(type) {
-  if (!modules.has(type)) {
-    const p = /^[a-z0-9-]+$/.test(type)
-      ? import(`/js/widgets/${type}.js`).then((m) => (typeof m.render === 'function' ? m : null)).catch(() => null)
-      : Promise.resolve(null);
-    modules.set(type, p);
-  }
-  return modules.get(type);
-}
+const loadRenderer = makeLoader((type) => import(`/js/widgets/${type}.js`));
 
 function cleanup(card) {
   const fn = card._cleanup;
