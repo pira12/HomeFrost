@@ -1,0 +1,37 @@
+{
+  "page": 1,
+  "pageSize": 50,
+  "totalRecords": 2,
+  "records": [
+    {
+      "id": 1,
+      "movieId": 21,
+      "title": "Dune.Part.Two.2024.1080p",
+      "status": "downloading",
+      "trackedDownloadStatus": "ok",
+      "size": 4000,
+      "sizeleft": 1000,
+      "timeleft": "00:13:00",
+      "movie": {
+        "id": 21,
+        "title": "Dune: Part Two",
+        "year": 2024
+      }
+    },
+    {
+      "id": 2,
+      "movieId": 30,
+      "title": "Anora.2024",
+      "status": "completed",
+      "trackedDownloadStatus": "error",
+      "trackedDownloadState": "importFailed",
+      "size": 3000,
+      "sizeleft": 0,
+      "movie": {
+        "id": 30,
+        "title": "Anora",
+        "year": 2024
+      }
+    }
+  ]
+}
