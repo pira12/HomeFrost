@@ -3,7 +3,7 @@ import assert from 'node:assert/strict';
 import fs from 'node:fs';
 import os from 'node:os';
 import path from 'node:path';
-import { loadTypes, getType, catalog } from '../../lib/widgets/registry.js';
+import { loadTypes, getType, catalog, checkType } from '../../lib/widgets/registry.js';
 
 const GOOD = `export default {
   id: 'good', name: 'Good', category: 'Other', icon: 'good', description: 'A good type.',
@@ -76,4 +76,21 @@ test('skips invalid module', async (t) => {
   assert.equal(warn.mock.callCount(), 6);
   assert.ok(!warn.mock.calls.some((c) => String(c.arguments[0]).includes('_helper')));
   t.after(() => loadTypes());
+});
+
+test('list fields may carry one secret item field keyed by a leading text field', () => {
+  const mk = (itemFields) => ({
+    id: 'x', name: 'X', category: 'Other', icon: 'x', description: '',
+    fields: [{ key: 'headers', label: 'Headers', type: 'list', itemFields }],
+    views: { a: 'A' }, sizes: ['small'], fetch: async () => ({ data: null }),
+  });
+  const name = { key: 'name', label: 'Name', type: 'text', required: true };
+  const value = { key: 'value', label: 'Value', type: 'secret', required: true };
+  checkType(mk([name, value]), 'x');
+  assert.throws(() => checkType(mk([value, name]), 'x'), /secret/);                 // key field must come first
+  assert.throws(() => checkType(mk([{ ...name, type: 'url' }, value]), 'x'), /secret/); // and be text
+  assert.throws(() => checkType(mk([{ ...name, required: false }, value]), 'x'), /secret/);
+  assert.throws(() => checkType(mk([name, value, { ...value, key: 'other' }]), 'x'), /secret/); // only one
+  // lists (and so their secrets) are still never allowed in options
+  assert.throws(() => checkType({ ...mk([name]), options: [{ key: 'l', label: 'L', type: 'list', itemFields: [name, value] }] }, 'x'), /list not allowed/);
 });
