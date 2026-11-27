@@ -406,8 +406,12 @@ function openEditor(type, widget) {
     const none = el('option', null, 'None'); none.value = '';
     g.badgeApp.append(none);
     for (const a of ctx.getState().apps) { const o = el('option', null, a.title); o.value = a.id; g.badgeApp.append(o); }
-    g.badgeApp.value = widget?.badgeApp || '';
-    if (g.badgeApp.value !== (widget?.badgeApp || '')) g.badgeApp.value = '';
+    const saved = widget?.badgeApp || '';
+    if (saved && !ctx.getState().apps.some((a) => a.id === saved)) {
+      // the app is gone for now (stopped container, discovery off): keep the choice instead of clearing it on save
+      const o = el('option', null, `(unavailable) ${saved}`); o.value = saved; g.badgeApp.append(o);
+    }
+    g.badgeApp.value = saved;
     advanced.append(labelWrap({ label: `Show ${type.badge} as badge on` }, g.badgeApp));
   }
   form.append(advanced);
