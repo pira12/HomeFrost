@@ -55,3 +55,15 @@ export const fmt = {
     return future ? `in ${text}` : `${text} ago`;
   },
 };
+
+/** Tile badge text: '' (hidden) for empty or exactly 0; one decimal under 10; '99+' above 99; negatives as-is. */
+export function badgeText(v) {
+  if (v == null || v === '' || v === 0 || v === false) return '';
+  if (typeof v !== 'number') return String(v).slice(0, 4);
+  if (!Number.isFinite(v)) return '';
+  const r1 = Math.round(v * 10) / 10;
+  if (Math.abs(r1) < 10 && !Number.isInteger(r1)) return r1.toFixed(1);
+  if (r1 === 0) return '<0.1';
+  const r = Math.round(v);
+  return r > 99 ? '99+' : String(r);
+}

@@ -86,3 +86,21 @@ test('loader retries after failure, caches success, times out', async () => {
   assert.equal(await hang('y'), null);
   assert.equal(await makeLoader(async () => ({}))('z'), null);
 });
+
+test('badgeText: hidden only when empty or exactly 0; small fractions keep a decimal', async () => {
+  const { badgeText } = await import('../../public/js/widgets/format.js');
+  for (const v of [null, undefined, '', 0, false, NaN, Infinity]) assert.equal(badgeText(v), '', String(v));
+  assert.equal(badgeText(0.4), '0.4');
+  assert.equal(badgeText(0.04), '<0.1');
+  assert.equal(badgeText(2.5), '2.5');
+  assert.equal(badgeText(9.96), '10');
+  assert.equal(badgeText(3), '3');
+  assert.equal(badgeText(17.7), '18');
+  assert.equal(badgeText(99), '99');
+  assert.equal(badgeText(99.6), '99+');
+  assert.equal(badgeText(1234), '99+');
+  assert.equal(badgeText(-3), '-3');
+  assert.equal(badgeText(-0.5), '-0.5');
+  assert.equal(badgeText(-250), '-250');
+  assert.equal(badgeText('warning'), 'warn');
+});
