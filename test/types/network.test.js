@@ -39,10 +39,10 @@ test('adguard 401', async () => {
 test('pihole overview reuses the sid and re-auths only on 401', async () => {
   let auths = 0;
   let stale = false;
-  const sidOf = (h) => h['X-FTL-SID'];
+  const sidOf = (a) => a && a.value;
   const routes = {
     'POST /api/auth': () => { auths++; const a = fx('pihole/auth.json'); a.session.sid = 'sid' + auths; return { data: a }; },
-    'GET /api/stats/summary': ({ headers }) => (stale && sidOf(headers) === 'sid1' ? { status: 401 } : { data: fx('pihole/summary.json') }),
+    'GET /api/stats/summary': ({ auth }) => (stale && sidOf(auth) === 'sid1' ? { status: 401 } : { data: fx('pihole/summary.json') }),
     'GET /api/dns/blocking': { data: fx('pihole/blocking.json') },
   };
   const http = fakeHttp(routes);
@@ -56,7 +56,7 @@ test('pihole overview reuses the sid and re-auths only on 401', async () => {
   assert.equal(r.badge, 20);
   await go();
   assert.equal(auths, 1, 'second poll reuses the sid');
-  assert.equal(http.calls.find((c) => c.method === 'GET').headers['X-FTL-SID'], 'sid1');
+  assert.deepEqual(http.calls.find((c) => c.method === 'GET').auth, { type: 'header', name: 'X-FTL-SID', value: 'sid1' });
   stale = true;
   await go();
   assert.equal(auths, 2, 're-auth after 401');
