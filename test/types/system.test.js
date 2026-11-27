@@ -14,6 +14,18 @@ test('overview has cpu ram disk', async () => {
   assert.equal(typeof data.hostname, 'string');
 });
 
+test('overview describes only the Glassboard host, never the truenas snapshot', async () => {
+  const os = await import('node:os');
+  const snap = { hostname: 'truenas-box', memTotal: 999 * 2 ** 30, cores: 128, load: 77, uptime: 5 };
+  const { data } = await system.fetch(ctx('overview', { system: () => snap }));
+  assert.equal(data.memory.total, os.totalmem());
+  assert.equal(data.cpu.cores, os.cpus().length || 1);
+  assert.notEqual(data.cpu.load, 77);
+  assert.notEqual(data.uptime, 5);
+  assert.notEqual(data.hostname, 'truenas-box');
+  assert.equal(data.hostname, process.env.HOST_NAME || os.hostname());
+});
+
 test('storage uses truenas pools when connected', async () => {
   const client = { call: async (m) => { assert.equal(m, 'pool.query'); return [
     { name: 'tank', size: 1000, allocated: 400, healthy: true, status: 'ONLINE' },
