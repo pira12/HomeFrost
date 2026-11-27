@@ -1,0 +1,31 @@
+[
+  {
+    "id": 21,
+    "title": "Dune: Part Three",
+    "year": 2026,
+    "inCinemas": "2099-12-18T00:00:00Z",
+    "digitalRelease": "2099-12-02T00:00:00Z",
+    "hasFile": false,
+    "monitored": true,
+    "images": [
+      {
+        "coverType": "poster",
+        "url": "/MediaCover/21/poster.jpg"
+      }
+    ]
+  },
+  {
+    "id": 22,
+    "title": "Old Cinema Only",
+    "year": 2025,
+    "inCinemas": "2099-11-30T00:00:00Z",
+    "hasFile": false,
+    "monitored": true
+  },
+  {
+    "id": 23,
+    "title": "No dates",
+    "year": 2020,
+    "hasFile": false
+  }
+]

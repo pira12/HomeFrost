@@ -1,0 +1,13 @@
+[
+  {
+    "source": "IndexerStatusCheck",
+    "type": "warning",
+    "message": "Indexers unavailable due to failures",
+    "wikiUrl": "https://wiki.servarr.com/"
+  },
+  {
+    "source": "UpdateCheck",
+    "type": "ok",
+    "message": "ok"
+  }
+]
