@@ -1,0 +1,29 @@
+{
+ "photos": 12450,
+ "videos": 320,
+ "usage": 214748364800,
+ "usagePhotos": 150000000000,
+ "usageVideos": 64748364800,
+ "usageByUser": [
+  {
+   "userId": "u1",
+   "userName": "Alice",
+   "photos": 9000,
+   "videos": 200,
+   "usage": 150000000000,
+   "usagePhotos": 100000000000,
+   "usageVideos": 50000000000,
+   "quotaSizeInBytes": null
+  },
+  {
+   "userId": "u2",
+   "userName": "Bob",
+   "photos": 3450,
+   "videos": 120,
+   "usage": 64748364800,
+   "usagePhotos": 50000000000,
+   "usageVideos": 14748364800,
+   "quotaSizeInBytes": 107374182400
+  }
+ ]
+}
