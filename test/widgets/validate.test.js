@@ -108,3 +108,58 @@ test('publicWidget hides secrets', () => {
   assert.deepEqual(pub.secretsSet, { apiKey: true });
   assert.ok(!JSON.stringify(pub).includes('SECRET123'));
 });
+
+// ---- secret itemFields in list fields (Custom API headers) ----
+const hType = {
+  ...type,
+  fields: [
+    { key: 'url', label: 'URL', type: 'url', required: true },
+    { key: 'headers', label: 'Headers', type: 'list', itemFields: [
+      { key: 'name', label: 'Name', type: 'text', required: true },
+      { key: 'value', label: 'Value', type: 'secret', required: true },
+    ] },
+  ],
+};
+const hBase = { config: { url: 'http://x:1', headers: [{ name: 'X-Api-Key', value: 's3cret-one' }, { name: 'X-Team', value: 'abcd' }] } };
+
+test('list secret items are split into secrets keyed by the first field', () => {
+  const { widget, errors } = validateWidget(hBase, hType);
+  assert.deepEqual(errors, []);
+  assert.deepEqual(widget.config.headers, [{ name: 'X-Api-Key' }, { name: 'X-Team' }]);
+  assert.deepEqual({ ...widget.secrets.headers }, { 'X-Api-Key': 's3cret-one', 'X-Team': 'abcd' });
+  assert.ok(!JSON.stringify(widget.config).includes('s3cret'));
+  const pub = publicWidget(widget);
+  assert.ok(!JSON.stringify(pub).includes('s3cret'));
+  assert.deepEqual(pub.secretsSet.headers, { 'X-Api-Key': true, 'X-Team': true });
+});
+
+test('list secret items are kept when omitted, replaced when sent, dropped with their row', () => {
+  const first = validateWidget(hBase, hType).widget;
+  const stored = JSON.parse(JSON.stringify(first));
+  const edit = validateWidget({ config: { headers: [{ name: 'X-Api-Key', value: '' }, { name: 'X-Team', value: 'new-val' }, { name: 'X-Added', value: 'zzzz' }] } }, hType, stored);
+  assert.deepEqual(edit.errors, []);
+  assert.deepEqual({ ...edit.widget.secrets.headers }, { 'X-Api-Key': 's3cret-one', 'X-Team': 'new-val', 'X-Added': 'zzzz' });
+  const removed = validateWidget({ config: { headers: [{ name: 'X-Team' }] } }, hType, stored);
+  assert.deepEqual({ ...removed.widget.secrets.headers }, { 'X-Team': 'abcd' });
+  const none = validateWidget({ config: { headers: [] } }, hType, stored);
+  assert.deepEqual({ ...none.widget.secrets.headers }, {});
+  // a row sent without any value and without a saved one is an error; renaming loses the old secret
+  const bad = validateWidget({ config: { headers: [{ name: 'Renamed' }] } }, hType, stored);
+  assert.match(bad.errors.join(' '), /Value is required/);
+});
+
+test('list secret items reject duplicate, empty and prototype keys', () => {
+  for (const names of [['A', 'a'], ['A', 'A'], ['__proto__'], ['constructor'], ['']]) {
+    const { errors } = validateWidget({ config: { url: 'http://x:1', headers: names.map((name) => ({ name, value: 'vvvv' })) } }, hType);
+    assert.ok(errors.length, `expected error for ${JSON.stringify(names)}`);
+  }
+  const ok = validateWidget(hBase, hType).widget;
+  assert.equal(Object.getPrototypeOf(ok.secrets.headers), null);
+  assert.equal(ok.secrets.headers.polluted, undefined);
+  assert.equal({}.polluted, undefined);
+});
+
+test('list secret values are length-capped and trimmed', () => {
+  const { widget } = validateWidget({ config: { url: 'http://x:1', headers: [{ name: 'A', value: `  ${'x'.repeat(2000)}  ` }] } }, hType);
+  assert.equal(widget.secrets.headers.A.length, 1024);
+});

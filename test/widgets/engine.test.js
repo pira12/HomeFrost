@@ -210,3 +210,13 @@ test('demo widgets come from type.demo', async () => {
   await flush();
   assert.deepEqual(engine.results().get(list[0].id).data, { view: 'a', size: 'medium' });
 });
+
+test('redact also covers secrets nested in list secrets', async () => {
+  const { WidgetEngine } = await import('../../lib/widgets/engine.js');
+  const { WidgetError } = await import('../../lib/widgets/http.js');
+  const type = { id: 'nest', name: 'N', category: 'Other', icon: 'n', description: '', fields: [], views: { main: 'M' }, sizes: ['small'],
+    fetch: async ({ secrets }) => { throw new WidgetError(`bad header ${secrets.headers['X-Key']}`); } };
+  const widget = { id: 'n1', type: 'nest', view: 'main', title: 'n', size: 'small', order: 0, interval: 10, verifyTls: true, config: {}, options: {}, secrets: { headers: { 'X-Key': 'HDRSECRET99' } }, badgeApp: '' };
+  const engine = new WidgetEngine({ registry: new Map([['nest', type]]), getWidgets: () => [widget], getSettings: () => ({ units: 'metric' }), services: {}, demo: false, log: () => {} });
+  await assert.rejects(() => engine.runOnce(widget), (e) => !e.message.includes('HDRSECRET99') && e.message.includes('•••'));
+});
