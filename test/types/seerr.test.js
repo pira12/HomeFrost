@@ -70,3 +70,14 @@ test('seerr: metadata and demo', () => {
   assert.equal(type.demo('requests', 'large').items.length, 6);
   assert.equal(type.demo('stats', 'small').pending, 4);
 });
+
+test('seerr: never shows requester emails', async () => {
+  const pending = fx('seerr', 'requests-pending');
+  pending.results[0].requestedBy = { id: 2, email: 'sam@example.com' };
+  pending.results[1].requestedBy = { id: 3, displayName: 'alex@example.com', username: '', email: 'alex@example.com' };
+  const r = { ...routes(), 'GET /base/api/v1/request': ({ url }) => ({ data: new URL(url).searchParams.get('filter') === 'pending' ? pending : fx('seerr', 'requests-approved') }) };
+  const { data } = await ctxFor(type, 'requests', r, { config: { url: 'http://host:1234/base', posters: false } }).run();
+  assert.equal(data.items[0].subtitle, '2024 · Movie · by Someone');
+  assert.equal(data.items[1].subtitle, '2024 · Series · by Someone');
+  assert.doesNotMatch(JSON.stringify(data), /@example\.com/);
+});
