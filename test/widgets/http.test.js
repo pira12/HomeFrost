@@ -193,3 +193,24 @@ test('fakeHttp records auth and query', async () => {
   assert.deepEqual(h.calls[0].auth, { type: 'bearer', token: 't' });
   assert.deepEqual(h.calls[0].query, { k: 'v' });
 });
+
+test('sameOriginRedirects refuses to follow to another origin and keeps custom headers home', async () => {
+  const seen = [];
+  const other = await serve((req, res) => { seen.push(req.headers); res.end('{}'); });
+  const first = await serve((req, res) => {
+    if (req.url === '/same') { res.setHeader('content-type', 'application/json'); res.end(JSON.stringify({ x: req.headers['x-secret'] })); return; }
+    if (req.url === '/hop') { res.statusCode = 302; res.setHeader('location', '/same'); res.end(); return; }
+    res.statusCode = 302; res.setHeader('location', `${other.url}/steal`); res.end();
+  });
+  try {
+    const h = createHttp();
+    await assert.rejects(() => h.get(`${first.url}/away`, { headers: { 'X-Secret': 'topsecret' }, sameOriginRedirects: true }),
+      (e) => e instanceof WidgetError && /redirected to another address/.test(e.message) && !e.message.includes('topsecret'));
+    assert.equal(seen.length, 0, 'the other origin was never contacted');
+    // same-origin redirects still work
+    assert.equal((await h.get(`${first.url}/hop`, { headers: { 'X-Secret': 'v' }, sameOriginRedirects: true })).data.x, 'v');
+    // default behaviour unchanged: cross-origin GET redirects are followed, custom x-secret is forwarded (hence the option)
+    await h.get(`${first.url}/away`, { headers: { 'X-Secret': 'v' } });
+    assert.equal(seen.length, 1);
+  } finally { first.close(); other.close(); }
+});
