@@ -1,0 +1,19 @@
+{
+ "location_name": "Home",
+ "latitude": 52.37,
+ "longitude": 4.89,
+ "elevation": 2,
+ "unit_system": {
+  "length": "km",
+  "mass": "g",
+  "temperature": "°C",
+  "volume": "L"
+ },
+ "time_zone": "Europe/Amsterdam",
+ "version": "2025.11.2",
+ "components": [
+  "sensor",
+  "light"
+ ],
+ "state": "RUNNING"
+}
