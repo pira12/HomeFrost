@@ -1,0 +1,7 @@
+{
+  "Items": [
+    { "Id": "ep1", "Name": "Woe's Hollow", "Type": "Episode", "SeriesName": "Severance", "SeriesId": "ser222", "ParentIndexNumber": 2, "IndexNumber": 4, "DateCreated": "2026-11-27T08:00:00.0000000Z" },
+    { "Id": "mov2", "Name": "Past Lives", "Type": "Movie", "ProductionYear": 2023, "DateCreated": "2026-11-26T20:00:00.0000000Z" }
+  ],
+  "TotalRecordCount": 2, "StartIndex": 0
+}
