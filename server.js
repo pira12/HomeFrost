@@ -8,7 +8,11 @@ import * as store from './lib/store.js';
 import * as auth from './lib/auth.js';
 import { Discovery } from './lib/discovery.js';
 import { slugify } from './lib/util.js';
+import { str, validUrl, validIcon, validHost } from './lib/validate.js';
 import { startIconLibrary, handleIconRequest } from './lib/icons.js';
+import * as registry from './lib/widgets/registry.js';
+import { WidgetEngine } from './lib/widgets/engine.js';
+import { widgetRoutes } from './lib/widgets/routes.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -42,6 +46,16 @@ if (setupCode) {
 const discovery = new Discovery(() => state.settings);
 discovery.start();
 startIconLibrary();
+
+const widgetTypes = await registry.loadTypes();
+const engine = new WidgetEngine({
+  registry: widgetTypes,
+  getWidgets: () => state.widgets,
+  getSettings: () => state.settings,
+  services: { truenas: () => discovery.client, system: () => discovery.system },
+  demo: discovery.demo,
+});
+engine.start();
 
 // ---------- helpers ----------
 const SECURITY_HEADERS = {
@@ -115,27 +129,6 @@ function sameOrigin(req) {
   try { return new URL(origin).host === req.headers.host; } catch { return false; }
 }
 
-// ---------- validation ----------
-const str = (v, max) => (typeof v === 'string' ? v.trim().slice(0, max) : '');
-function validUrl(v) {
-  const s = str(v, 2048);
-  if (!s) return '';
-  try {
-    const u = new URL(s.replaceAll('{host}', 'host.invalid'));
-    return u.protocol === 'http:' || u.protocol === 'https:' ? s : null;
-  } catch { return null; }
-}
-function validIcon(v) {
-  const s = str(v, 2048);
-  if (!s) return '';
-  if (/^[a-z0-9][a-z0-9._-]{0,80}$/i.test(s)) return s;
-  return validUrl(s);
-}
-function validHost(v) {
-  const s = str(v, 255);
-  return s === '' || /^[a-z0-9.\-:[\]]+$/i.test(s) ? s : null;
-}
-
 function appFields(body, { requireCore }) {
   const out = {};
   const errors = [];
@@ -184,6 +177,7 @@ function publicSettings() {
   return {
     title: s.title, publicHost: s.publicHost, openInNewTab: s.openInNewTab, showSystem: s.showSystem,
     wallpaper: s.wallpaper, wallpaperUrl: s.wallpaperUrl, groupOrder: s.groupOrder,
+    showWidgets: s.showWidgets, units: s.units,
   };
 }
 
@@ -198,6 +192,10 @@ function adminSettings() {
 }
 
 // ---------- routes ----------
+const handleWidgets = widgetRoutes({
+  getState: () => state, persist, engine, registry, authed, send, fail, readJson,
+});
+
 async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
@@ -258,6 +256,8 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
 
+  if (await handleWidgets(req, res, url)) return;
+
   // ---- everything below requires an admin session ----
   if (!p.startsWith('/api/admin/')) return fail(res, 404, 'Not found');
   if (!authed(req)) return fail(res, 401, 'Sign in required');
@@ -272,7 +272,8 @@ async function api(req, res, url) {
     const errors = [];
     if ('title' in b) s.title = str(b.title, 60) || 'Home';
     if ('publicHost' in b) { const h = validHost(b.publicHost); if (h === null) errors.push('Public host should be a hostname or IP'); else s.publicHost = h; }
-    for (const k of ['openInNewTab', 'requireLogin', 'showSystem']) if (k in b) s[k] = b[k] === true;
+    for (const k of ['openInNewTab', 'requireLogin', 'showSystem', 'showWidgets']) if (k in b) s[k] = b[k] === true;
+    if ('units' in b && ['metric', 'imperial'].includes(b.units)) s.units = b.units;
     if ('wallpaper' in b && ['aurora', 'ocean', 'sunset', 'graphite', 'custom'].includes(b.wallpaper)) s.wallpaper = b.wallpaper;
     if ('wallpaperUrl' in b) { const u = validUrl(b.wallpaperUrl); if (u === null) errors.push('Wallpaper must be an http(s) URL'); else s.wallpaperUrl = u; }
     if ('groupOrder' in b && Array.isArray(b.groupOrder)) s.groupOrder = b.groupOrder.map((g) => str(g, 40)).filter(Boolean).slice(0, 50);
