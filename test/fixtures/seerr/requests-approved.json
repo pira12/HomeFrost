@@ -1,0 +1,42 @@
+{
+  "pageInfo": {
+    "pages": 1,
+    "pageSize": 6,
+    "results": 2,
+    "page": 1
+  },
+  "results": [
+    {
+      "id": 12,
+      "status": 2,
+      "type": "tv",
+      "createdAt": "2026-11-25T10:00:00.000Z",
+      "media": {
+        "id": 2,
+        "tmdbId": 126308,
+        "mediaType": "tv",
+        "status": 3
+      },
+      "requestedBy": {
+        "id": 3,
+        "username": "alex"
+      }
+    },
+    {
+      "id": 9,
+      "status": 2,
+      "type": "movie",
+      "createdAt": "2026-11-20T10:00:00.000Z",
+      "media": {
+        "id": 5,
+        "tmdbId": 792307,
+        "mediaType": "movie",
+        "status": 4
+      },
+      "requestedBy": {
+        "id": 2,
+        "displayName": "sam"
+      }
+    }
+  ]
+}
