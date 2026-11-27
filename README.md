@@ -68,7 +68,7 @@ Widgets are small live panels on the dashboard: a clock, the weather, your serve
 Each widget has:
 
 - **Size**: small, medium or large (some types only offer some sizes).
-- **View**: most types offer more than one (for example Plex: Now playing, Library, Recent).
+- **View**: most types offer more than one (for example Plex: Now playing, Library, Recently added).
 - **Refresh every**: 10 to 3600 seconds. Every type has a sensible default.
 - **Badge**: some types expose one number (active streams, queue size, failing disks…). You can show it as a badge on any app tile.
 - **Verify certificate**: see Security below.
@@ -85,27 +85,27 @@ Where to find the credential is also shown as help text under each field in the 
 |---|---|---|
 | **Built-in** | | |
 | Clock | Digital, Analog | Nothing (optional timezone) |
-| Weather | Now, Forecast | Latitude/longitude (use "Find city") |
+| Weather | Now, 5-day forecast | Latitude/longitude (use "Find city") |
 | System | Overview, Storage | Nothing: reads the host Glassboard runs on |
 | Custom API | Values, List | Any JSON URL, see below |
 | **Media** | | |
-| Plex | Now playing, Library, Recent | Plex token: Plex Web → any item → ⋯ → Get Info → View XML; copy `X-Plex-Token` from the URL |
-| Jellyfin | Now playing, Library, Recent | API key: Dashboard → API Keys |
-| Emby | Now playing, Library, Recent | API key: Settings → Advanced → API Keys |
+| Plex | Now playing, Library, Recently added | Plex token: Plex Web → any item → ⋯ → Get Info → View XML; copy `X-Plex-Token` from the URL |
+| Jellyfin | Now playing, Library, Recently added | API key: Dashboard → API Keys |
+| Emby | Now playing, Library, Recently added | API key: Settings → Advanced → API Keys |
 | Sonarr | Upcoming, Queue, Overview | API key: Settings → General → Security |
 | Radarr | Upcoming, Queue, Overview | API key: Settings → General → Security |
 | Lidarr | Upcoming, Queue, Overview | API key: Settings → General → Security |
 | Prowlarr | Indexers | API key: Settings → General → Security |
 | Seerr (also Overseerr, Jellyseerr) | Requests, Stats | API key: Settings → General. Posters need "Enable Image Caching" on in Seerr |
 | **Downloads** | | |
-| qBittorrent | Active, Overview | Web UI username and password (Options → Web UI), unless auth is bypassed |
-| Transmission | Active, Overview | RPC username/password only if RPC authentication is on |
-| Deluge | Active, Overview | Web UI password (default `deluge`) |
-| SABnzbd | Active, Overview | API key: Config → General → Security |
-| NZBGet | Active, Overview | Settings → Security: ControlUsername / ControlPassword |
+| qBittorrent | Active downloads, Overview | Web UI username and password (Options → Web UI), unless auth is bypassed |
+| Transmission | Active downloads, Overview | RPC username/password only if RPC authentication is on |
+| Deluge | Active downloads, Overview | Web UI password (default `deluge`) |
+| SABnzbd | Active downloads, Overview | API key: Config → General → Security |
+| NZBGet | Active downloads, Overview | Settings → Security: ControlUsername / ControlPassword |
 | **Network** | | |
-| Pi-hole | Overview, Top | Pi-hole v6 or newer. Web interface password or app password; empty if none is set |
-| AdGuard Home | Overview, Top | Username and password, empty if no login |
+| Pi-hole | Overview, Top blocked domains | Pi-hole v6 or newer. Web interface password or app password; empty if none is set |
+| AdGuard Home | Overview, Top blocked domains | Username and password, empty if no login |
 | Traefik | Overview, Routers | Nothing, but the API must be enabled; username/password only if behind basic auth |
 | Gluetun | Status | Control server URL (port 8000). Only if you use auth: an API key (allow `GET /v1/vpn/status` and `GET /v1/publicip/ip`) or basic auth |
 | **Home & Monitoring** | | |
@@ -114,14 +114,14 @@ Where to find the credential is also shown as help text under each field in the 
 | Scrutiny | Disks | Nothing |
 | Uptime Kuma | Monitors, Summary | Nothing, but you need a published status page: enter its slug (`/status/<slug>`) |
 | **Files & Photos** | | |
-| Immich | Stats | API key from an admin account with the `server.statistics` permission: Account settings → API Keys |
+| Immich | Library | API key from an admin account with the `server.statistics` permission: Account settings → API Keys |
 | Nextcloud | Overview, System | Monitoring token: Administration settings → System → Server info → Authentication token (or an admin username plus app password) |
 
 ### Custom API widget
 
 Point it at any URL that returns JSON and pick the values to show.
 
-- **Values view**: add rows with a label, a **JSON path** and a format (number, percent, bytes, duration or text).
+- **Values view**: add rows with a label, a **JSON path** and a format (number, percent (0–100), fraction (0–1, shown as %), bytes, duration or text).
 - **List view**: give a **List path** (an array; leave empty if the response itself is an array) and the paths for each row's title and subtitle.
 - **Paths** use dots and brackets: `stats.cpu`, `items[0].name`, `data["my key"].value`. Add `.length` to count an array or string: `queue.length`.
 - **Request headers** (for API keys and tokens) are write-only: once saved, the value is never shown again, and renaming a header means entering its value again.
