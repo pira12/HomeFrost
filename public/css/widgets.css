@@ -153,3 +153,6 @@ a.w-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 /* custom api */
 .w-custom { display: grid; gap: 8px; min-width: 0; }
 .w-custom .w-stat-value { overflow: hidden; text-overflow: ellipsis; }
+
+/* ---- arr ---- */
+.w-arr-disks { display: grid; gap: 10px; margin-top: 12px; }

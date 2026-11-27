@@ -1,0 +1,60 @@
+{
+  "page": 1,
+  "pageSize": 50,
+  "totalRecords": 3,
+  "records": [
+    {
+      "id": 1,
+      "seriesId": 7,
+      "episodeId": 101,
+      "title": "Severance.S03E03.1080p.WEB",
+      "status": "downloading",
+      "trackedDownloadStatus": "ok",
+      "trackedDownloadState": "downloading",
+      "size": 1000,
+      "sizeleft": 380,
+      "timeleft": "00:09:00",
+      "estimatedCompletionTime": "2026-11-27T20:00:00Z",
+      "series": {
+        "id": 7,
+        "title": "Severance"
+      },
+      "episode": {
+        "id": 101,
+        "seasonNumber": 3,
+        "episodeNumber": 3,
+        "title": "Who Is Alive?"
+      }
+    },
+    {
+      "id": 2,
+      "seriesId": 9,
+      "episodeId": 102,
+      "title": "Andor.S02E06.1080p",
+      "status": "warning",
+      "trackedDownloadStatus": "warning",
+      "trackedDownloadState": "importPending",
+      "size": 2000,
+      "sizeleft": 0,
+      "series": {
+        "id": 9,
+        "title": "Andor"
+      },
+      "episode": {
+        "id": 102,
+        "seasonNumber": 2,
+        "episodeNumber": 6,
+        "title": "Messenger"
+      }
+    },
+    {
+      "id": 3,
+      "title": "Unknown.release",
+      "status": "paused",
+      "trackedDownloadStatus": "ok",
+      "size": 500,
+      "sizeleft": 500,
+      "timeleft": "1.02:03:04"
+    }
+  ]
+}

@@ -1,0 +1,26 @@
+{
+  "page": 1,
+  "pageSize": 50,
+  "totalRecords": 1,
+  "records": [
+    {
+      "id": 1,
+      "artistId": 4,
+      "albumId": 55,
+      "title": "Tame Impala - Deadbeat",
+      "status": "downloading",
+      "trackedDownloadStatus": "ok",
+      "size": 100,
+      "sizeleft": 19,
+      "timeleft": "00:03:30",
+      "artist": {
+        "id": 4,
+        "artistName": "Tame Impala"
+      },
+      "album": {
+        "id": 55,
+        "title": "Deadbeat"
+      }
+    }
+  ]
+}
