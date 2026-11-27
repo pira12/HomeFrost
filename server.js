@@ -221,13 +221,13 @@ async function api(req, res, url) {
   if (p === '/api/setup' && m === 'POST') {
     if (state.admin) return fail(res, 409, 'Already set up');
     const ip = clientIp(req);
-    const wait = auth.throttleCheck(ip);
+    const wait = auth.throttleAttempt(ip);
     if (wait) return fail(res, 429, `Too many attempts. Try again in ${wait}s.`);
     const body = await readJson(req);
     if (!auth.safeEqual(str(body.code, 20).toUpperCase(), setupCode)) {
-      auth.throttleFail(ip);
       return fail(res, 401, 'That setup code is not right. Check the container log.');
     }
+    auth.throttleClear(ip); // right code; a too-short password shouldn't count as a failed guess
     if (typeof body.password !== 'string' || body.password.length < auth.MIN_PASSWORD) {
       return fail(res, 400, `Use at least ${auth.MIN_PASSWORD} characters.`);
     }
@@ -241,11 +241,10 @@ async function api(req, res, url) {
   if (p === '/api/login' && m === 'POST') {
     if (!state.admin) return fail(res, 409, 'Setup required');
     const ip = clientIp(req);
-    const wait = auth.throttleCheck(ip);
+    const wait = auth.throttleAttempt(ip);
     if (wait) return fail(res, 429, `Too many attempts. Try again in ${wait}s.`);
     const body = await readJson(req);
     if (!(await auth.verifyPassword(body.password, state.admin))) {
-      auth.throttleFail(ip);
       await new Promise((r) => setTimeout(r, 400 + crypto.randomInt(300)));
       return fail(res, 401, 'Wrong password');
     }
@@ -352,10 +351,10 @@ async function api(req, res, url) {
 
   if (p === '/api/admin/password' && m === 'POST') {
     const ip = clientIp(req);
-    const wait = auth.throttleCheck(ip);
+    const wait = auth.throttleAttempt(ip);
     if (wait) return fail(res, 429, `Too many attempts. Try again in ${wait}s.`);
     const b = await readJson(req);
-    if (!(await auth.verifyPassword(b.current, state.admin))) { auth.throttleFail(ip); return fail(res, 401, 'Current password is wrong'); }
+    if (!(await auth.verifyPassword(b.current, state.admin))) return fail(res, 401, 'Current password is wrong');
     auth.throttleClear(ip);
     if (typeof b.next !== 'string' || b.next.length < auth.MIN_PASSWORD) return fail(res, 400, `Use at least ${auth.MIN_PASSWORD} characters.`);
     state.admin = await auth.hashPassword(b.next);

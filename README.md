@@ -68,10 +68,10 @@ The server downloads the library index once a week and each icon the first time 
 
 - **First run** requires a one-time setup code that's only printed in the container log, so nobody else on your network can claim the admin account. Alternatively, set `ADMIN_PASSWORD` (10+ characters) for the first start.
 - Passwords are hashed with **scrypt**. Sessions use random tokens in `HttpOnly`, `SameSite=Strict` cookies, which are also `Secure` when served over HTTPS.
-- Login attempts are **rate-limited per IP** (after 5 failures, an increasing lockout of up to 15 minutes).
+- Login attempts are **rate-limited per IP** (per /64 for IPv6): after 5 attempts, an increasing lockout of up to 15 minutes. Attempts are counted before the password is checked, so parallel requests can't slip past the limit.
 - All changes must be same-origin JSON requests, which blocks cross-site request forgery. A strict Content-Security-Policy, `X-Frame-Options: DENY` and `nosniff` are always sent.
 - Only `http(s)` links are accepted, so `javascript:` URLs can't be stored. This also applies to links and icons that come from container labels or TrueNAS. All text is rendered as text, never as HTML.
-- The TrueNAS API key is stored on the server (`/data`, file mode 600) and is **never sent to the browser**. It's always sent over `wss://`, because TrueNAS revokes keys used over plain HTTP. Turning off certificate verification (for TrueNAS's self-signed certificate) affects only that connection.
+- The TrueNAS API key is stored on the server (`/data`, file mode 600) and is **never sent to the browser**. It's always sent over `wss://`, because TrueNAS revokes keys used over plain HTTP. The certificate is verified by default; if your TrueNAS uses its self-signed certificate, turn verification off in Admin → Discovery (this affects only that connection).
 - The container starts as root only to join the Docker socket's group, then runs as the unprivileged `node` user.
 - By default, the dashboard itself is readable without signing in, while the admin page always needs your password. To lock the dashboard too, turn on **Security → Require sign-in to view the dashboard**.
 
