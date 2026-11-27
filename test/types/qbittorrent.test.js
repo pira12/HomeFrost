@@ -67,6 +67,9 @@ test('qbittorrent: overview counts and speeds', async () => {
   const r = await type.fetch(ctxFor(http, 'overview'));
   assert.deepEqual(r.data, { down: 10500000, up: 170000, active: 2, seeding: 2, total: null, free: null });
   assert.equal(r.badge, 2);
+  const lists = http.calls.filter((c) => c.url.includes('torrents/info'));
+  assert.equal(lists.length, 2);
+  for (const c of lists) assert.equal(c.maxBytes, 8 * 1024 * 1024);
 });
 
 test('qbittorrent: wrong password and 401 give Access denied', async () => {
