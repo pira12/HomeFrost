@@ -1,0 +1,76 @@
+{
+ "data": [
+  {
+   "id": "node/pve1",
+   "type": "node",
+   "node": "pve1",
+   "status": "online",
+   "cpu": 0.12,
+   "maxcpu": 8,
+   "mem": 17179869184,
+   "maxmem": 34359738368,
+   "uptime": 864000,
+   "disk": 1000,
+   "maxdisk": 2000
+  },
+  {
+   "id": "node/pve2",
+   "type": "node",
+   "node": "pve2",
+   "status": "offline",
+   "maxcpu": 4,
+   "maxmem": 8589934592
+  },
+  {
+   "id": "qemu/100",
+   "type": "qemu",
+   "vmid": 100,
+   "name": "haos",
+   "node": "pve1",
+   "status": "running",
+   "cpu": 0.03,
+   "maxcpu": 2,
+   "mem": 2147483648,
+   "maxmem": 4294967296,
+   "template": 0
+  },
+  {
+   "id": "qemu/101",
+   "type": "qemu",
+   "vmid": 101,
+   "name": "win11",
+   "node": "pve1",
+   "status": "stopped",
+   "maxmem": 8589934592,
+   "template": 0
+  },
+  {
+   "id": "qemu/9000",
+   "type": "qemu",
+   "vmid": 9000,
+   "name": "template",
+   "node": "pve1",
+   "status": "stopped",
+   "template": 1
+  },
+  {
+   "id": "lxc/200",
+   "type": "lxc",
+   "vmid": 200,
+   "name": "pihole",
+   "node": "pve1",
+   "status": "running",
+   "cpu": 0.01,
+   "mem": 134217728,
+   "maxmem": 536870912,
+   "template": 0
+  },
+  {
+   "id": "storage/pve1/local",
+   "type": "storage",
+   "storage": "local",
+   "node": "pve1",
+   "status": "available"
+  }
+ ]
+}
