@@ -48,6 +48,7 @@
 
     <nav class="tabs glass" role="tablist">
       <button role="tab" data-tab="apps" aria-selected="true">Apps</button>
+      <button role="tab" data-tab="widgets">Widgets</button>
       <button role="tab" data-tab="discovery">Discovery</button>
       <button role="tab" data-tab="appearance">Appearance</button>
       <button role="tab" data-tab="security">Security</button>
@@ -62,6 +63,16 @@
       </div>
       <div class="card glass list" id="app-list"></div>
       <p class="hint">Apps found automatically can be renamed, regrouped or hidden. Your changes are kept when discovery runs again.</p>
+    </section>
+
+    <!-- WIDGETS -->
+    <section class="tab hidden" data-tab="widgets">
+      <div class="toolbar">
+        <span class="spacer"></span>
+        <button class="btn" id="add-widget" type="button">+ Add widget</button>
+      </div>
+      <div class="card glass list" id="widget-list"></div>
+      <p class="hint">Widgets show live info from your services above the apps. Keys and passwords are stored on the server and never sent back to the browser.</p>
     </section>
 
     <!-- DISCOVERY -->
@@ -129,6 +140,10 @@
         </label>
         <label class="row-toggle"><span>Open apps in a new tab</span><input type="checkbox" class="switch" name="openInNewTab"></label>
         <label class="row-toggle"><span>Show server info</span><input type="checkbox" class="switch" name="showSystem"></label>
+        <label class="row-toggle"><span>Show widgets</span><input type="checkbox" class="switch" name="showWidgets"></label>
+        <label class="field narrow"><span>Units</span>
+          <select class="input" name="units"><option value="metric">Metric (°C, km/h)</option><option value="imperial">Imperial (°F, mph)</option></select>
+        </label>
         <label class="field"><span>Group order</span>
           <textarea class="input" name="groupOrder" placeholder="Media&#10;Files &amp; Photos&#10;Network"></textarea>
           <small>One group per line. Groups not listed come after, A to Z.</small>
@@ -184,6 +199,35 @@
         <span class="spacer"></span>
         <button class="btn ghost" type="button" id="editor-cancel">Cancel</button>
         <button class="btn" type="submit" id="editor-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- widget catalog -->
+  <dialog id="catalog" class="sheet glass wide" aria-labelledby="catalog-title">
+    <div class="sheet-body">
+      <div class="sheet-head"><div><h2 id="catalog-title">Add widget</h2><p class="muted">Pick a service or a built-in widget.</p></div></div>
+      <input class="input" id="catalog-search" type="search" placeholder="Search widgets" aria-label="Search widgets" autocomplete="off">
+      <div class="chips" id="catalog-chips"></div>
+      <div class="cat-grid" id="catalog-grid"></div>
+      <div class="actions"><button class="btn ghost" type="button" id="catalog-close">Close</button></div>
+    </div>
+  </dialog>
+
+  <!-- widget editor -->
+  <dialog id="wedit" class="sheet glass wide" aria-labelledby="wedit-title">
+    <form id="wedit-form" method="dialog" class="sheet-body">
+      <div class="sheet-head">
+        <div id="wedit-icon"></div>
+        <div><h2 id="wedit-title">Add widget</h2><p class="muted" id="wedit-sub"></p></div>
+      </div>
+      <div id="wedit-fields" class="sheet-body"></div>
+      <div id="wedit-preview" class="preview hidden" aria-live="polite"></div>
+      <p class="error hidden" id="wedit-error" role="alert"></p>
+      <div class="actions">
+        <button class="btn ghost" type="button" id="wedit-test">Test</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" type="button" id="wedit-cancel">Cancel</button>
+        <button class="btn" type="submit" id="wedit-save">Save</button>
       </div>
     </form>
   </dialog>

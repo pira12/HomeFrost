@@ -1,3 +1,4 @@
+import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -82,6 +83,7 @@ async function refresh() {
   applyWallpaper(st.settings);
   renderApps();
   fillForms();
+  if (!$('panel').classList.contains('hidden')) refreshWidgets();
 }
 
 async function openPanel() {
@@ -274,6 +276,8 @@ function fillForms() {
   lk.wallpaperUrl.value = s.wallpaperUrl || '';
   lk.openInNewTab.checked = s.openInNewTab;
   lk.showSystem.checked = s.showSystem;
+  lk.showWidgets.checked = s.showWidgets !== false;
+  lk.units.value = s.units || 'metric';
   lk.groupOrder.value = (s.groupOrder || []).join('\n');
   $('wall-url-field').classList.toggle('hidden', s.wallpaper !== 'custom');
 
@@ -328,6 +332,8 @@ $('look-form').addEventListener('submit', (e) => {
     wallpaperUrl: f.wallpaperUrl.value.trim(),
     openInNewTab: f.openInNewTab.checked,
     showSystem: f.showSystem.checked,
+    showWidgets: f.showWidgets.checked,
+    units: f.units.value,
     groupOrder: f.groupOrder.value.split('\n').map((s) => s.trim()).filter(Boolean),
   });
 });
@@ -354,4 +360,5 @@ $('logout-all').addEventListener('click', async () => {
   showAuth(false);
 });
 
+initWidgets({ getState: () => st, svgButton, ICONS });
 boot().catch((e) => toast(e.message, true));

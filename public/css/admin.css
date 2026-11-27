@@ -89,3 +89,49 @@ dialog::backdrop { background: rgba(5, 6, 15, .35); -webkit-backdrop-filter: blu
 .two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
 .narrow { max-width: 160px; }
 @media (max-width: 560px) { .two { grid-template-columns: 1fr; } .row .group-name { display: none; } .toolbar { flex-wrap: wrap; } }
+
+/* widgets tab */
+.row .url.err { color: color-mix(in srgb, var(--bad) 70%, var(--text)); white-space: normal; }
+.row-actions button:disabled { opacity: .3; cursor: default; pointer-events: none; }
+dialog.sheet.wide { width: min(640px, calc(100vw - 32px)); }
+.sheet-body { display: grid; gap: 16px; min-width: 0; }
+.field > label { padding-left: 4px; font-weight: 600; font-size: 13px; color: var(--text-2); }
+.list-label { font-weight: 600; font-size: 13px; color: var(--text-2); }
+.field.has-remove { grid-template-columns: 1fr auto; align-items: end; }
+.field.has-remove > :not(label):not(button) { grid-column: 1 / -1; }
+.btn.small { padding: 6px 12px; font-size: 13px; justify-self: start; }
+.list-field { display: grid; gap: 8px; }
+.list-rows { display: grid; gap: 8px; }
+.list-row { display: flex; gap: 8px; align-items: flex-start; padding: 10px; border-radius: 14px; background: rgba(0,0,0,.12); }
+.list-cells { flex: 1; min-width: 0; display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 8px; }
+.list-row .list-rm { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 0; background: none; color: var(--text-2); cursor: pointer; display: grid; place-items: center; }
+.list-row .list-rm:hover { background: rgba(255,255,255,.1); color: var(--text); }
+.list-rm svg { width: 16px; height: 16px; }
+.seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(0,0,0,.18); width: fit-content; }
+.seg label { position: relative; cursor: pointer; }
+.seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.seg span { display: block; padding: 7px 16px; border-radius: 999px; font-size: 14px; font-weight: 600; color: var(--text-2); transition: background .2s; }
+.seg input:checked + span { background: var(--glass-hover); color: var(--text); box-shadow: inset 0 1px 1px rgba(255,255,255,.35); }
+.seg input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.chips { display: flex; gap: 6px; flex-wrap: wrap; }
+.seg-btn { appearance: none; border: 0; cursor: pointer; padding: 6px 14px; border-radius: 999px; font: inherit; font-size: 13px; font-weight: 600; color: var(--text-2); background: rgba(0,0,0,.14); }
+.seg-btn[aria-pressed="true"] { background: var(--glass-hover); color: var(--text); box-shadow: inset 0 1px 1px rgba(255,255,255,.35); }
+.seg-btn:focus-visible, .cat-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 8px; max-height: 46vh; overflow: auto; padding: 2px; }
+.cat-card { appearance: none; border: 0; cursor: pointer; text-align: left; font: inherit; color: var(--text); display: flex; gap: 12px; align-items: center; padding: 12px; border-radius: 16px; background: rgba(255,255,255,.07); transition: background .2s, transform .2s var(--ease); }
+.cat-card:hover { background: rgba(255,255,255,.14); transform: translateY(-1px); }
+.cat-text { min-width: 0; }
+.cat-name { font-weight: 650; font-size: 15px; }
+.cat-desc { font-size: 12.5px; color: var(--text-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cat-grid .empty-row { grid-column: 1 / -1; padding: 24px; text-align: center; color: var(--text-2); }
+.preview { padding: 12px; border-radius: 16px; background: rgba(0,0,0,.14); display: grid; gap: 8px; }
+.preview .w-card { animation: none; max-width: 420px; }
+.preview[data-size="small"] .w-card { max-width: 220px; }
+.preview .hint { margin: 0; }
+dialog.sheet.wide { overflow: hidden; }
+#wedit-form { max-height: calc(100vh - 100px); grid-template-rows: auto minmax(0, 1fr) auto auto auto; }
+#wedit-fields { overflow-y: auto; min-height: 0; padding: 3px 4px 3px 3px; margin: -3px -4px -3px -3px; align-content: start; }
+#catalog .sheet-body { max-height: calc(100vh - 100px); }
+.weather-place-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.weather-place-search .input { flex: 1 1 100%; }
+.weather-place-search small { flex: 1 1 160px; }
