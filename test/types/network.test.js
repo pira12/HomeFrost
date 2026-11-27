@@ -62,6 +62,29 @@ test('pihole overview reuses the sid and re-auths only on 401', async () => {
   assert.equal(auths, 2, 're-auth after 401');
 });
 
+test('pihole: a late 401 from the old sid reuses the newer session instead of dropping it', async () => {
+  let auths = 0;
+  let stale = false;
+  const sidOf = (a) => a && a.value;
+  const http = fakeHttp({
+    'POST /api/auth': () => { auths++; const a = fx('pihole/auth.json'); a.session.sid = 'sid' + auths; return { data: a }; },
+    'GET /api/stats/summary': ({ auth }) => (stale && sidOf(auth) === 'sid1' ? { status: 401 } : { data: fx('pihole/summary.json') }),
+    // the old sid's 401 for this request arrives after the other request already logged in again
+    'GET /api/dns/blocking': async ({ auth }) => {
+      if (stale && sidOf(auth) === 'sid1') { await new Promise((r) => setTimeout(r, 20)); return { status: 401 }; }
+      return { data: fx('pihole/blocking.json') };
+    },
+  });
+  const go = () => pihole.fetch({ view: 'overview', config: { url: 'http://pihole-race.test' }, secrets: { password: 'secret-race' }, http });
+  await go();
+  stale = true;
+  const r = await go();
+  assert.equal(r.data.protection, true);
+  assert.equal(auths, 2, 'one re-login, shared by both requests');
+  await go();
+  assert.equal(auths, 2, 'the newer sid stays cached');
+});
+
 test('pihole top, and invalid password', async () => {
   const http = fakeHttp({
     'POST /api/auth': { data: fx('pihole/auth.json') },

@@ -8,7 +8,7 @@ export function fakeHttp(routes = {}) {
     calls.push({ method, url: String(url), headers, body, auth, sameOriginRedirects, query: Object.fromEntries(new URL(url).searchParams) });
     const route = routes[`${method} ${new URL(url).pathname}`];
     if (!route) throw new WidgetError('Not found (HTTP 404): check the URL', { status: 404 });
-    const r = typeof route === 'function' ? route({ method, url: String(url), headers, body, auth }) : route;
+    const r = typeof route === 'function' ? await route({ method, url: String(url), headers, body, auth }) : route;
     const status = r.status || 200;
     if ((status < 200 || status > 299) && !(okStatus && okStatus.includes(status))) {
       throw statusError(status);
