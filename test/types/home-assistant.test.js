@@ -53,6 +53,7 @@ test('overview view: version and counts per domain', async () => {
   assert.equal(data.total, 5);
   assert.equal(data.unavailable, 1);
   assert.deepEqual(data.domains[0], { domain: 'light', count: 2 });
+  assert.equal(http.calls.find((c) => c.url.endsWith('/api/states')).maxBytes, 8 * 1024 * 1024);
 });
 
 test('401 says access denied', async () => {

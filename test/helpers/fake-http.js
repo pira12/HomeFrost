@@ -3,9 +3,9 @@ import { WidgetError, statusError } from '../../lib/widgets/http.js';
 
 export function fakeHttp(routes = {}) {
   const calls = [];
-  async function request(url, { method = 'GET', headers = {}, body, auth, as = 'json', okStatus, sameOriginRedirects } = {}) {
+  async function request(url, { method = 'GET', headers = {}, body, auth, as = 'json', okStatus, sameOriginRedirects, maxBytes } = {}) {
     method = method.toUpperCase();
-    calls.push({ method, url: String(url), headers, body, auth, sameOriginRedirects, query: Object.fromEntries(new URL(url).searchParams) });
+    calls.push({ method, url: String(url), headers, body, auth, sameOriginRedirects, maxBytes, query: Object.fromEntries(new URL(url).searchParams) });
     const route = routes[`${method} ${new URL(url).pathname}`];
     if (!route) throw new WidgetError('Not found (HTTP 404): check the URL', { status: 404 });
     const r = typeof route === 'function' ? await route({ method, url: String(url), headers, body, auth }) : route;
