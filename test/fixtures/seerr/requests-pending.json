@@ -1,0 +1,43 @@
+{
+  "pageInfo": {
+    "pages": 1,
+    "pageSize": 8,
+    "results": 2,
+    "page": 1
+  },
+  "results": [
+    {
+      "id": 11,
+      "status": 1,
+      "type": "movie",
+      "createdAt": "2026-11-26T10:00:00.000Z",
+      "media": {
+        "id": 1,
+        "tmdbId": 693134,
+        "mediaType": "movie",
+        "status": 3
+      },
+      "requestedBy": {
+        "id": 2,
+        "displayName": "sam",
+        "email": "sam@example.com"
+      }
+    },
+    {
+      "id": 12,
+      "status": 1,
+      "type": "tv",
+      "createdAt": "2026-11-25T10:00:00.000Z",
+      "media": {
+        "id": 2,
+        "tmdbId": 126308,
+        "mediaType": "tv",
+        "status": 3
+      },
+      "requestedBy": {
+        "id": 3,
+        "username": "alex"
+      }
+    }
+  ]
+}

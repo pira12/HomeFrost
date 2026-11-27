@@ -1,0 +1,36 @@
+[
+  {
+    "id": 1,
+    "name": "1337x",
+    "enable": true,
+    "protocol": "torrent",
+    "priority": 25,
+    "fields": [],
+    "implementation": "Cardigann"
+  },
+  {
+    "id": 2,
+    "name": "NZBgeek",
+    "enable": true,
+    "protocol": "usenet",
+    "priority": 25,
+    "fields": [],
+    "implementation": "Newznab"
+  },
+  {
+    "id": 3,
+    "name": "EZTV",
+    "enable": false,
+    "protocol": "torrent",
+    "priority": 25,
+    "fields": []
+  },
+  {
+    "id": 4,
+    "name": "YTS",
+    "enable": true,
+    "protocol": "torrent",
+    "priority": 25,
+    "fields": []
+  }
+]

@@ -1,0 +1,24 @@
+[
+  {
+    "id": 55,
+    "title": "Deadbeat",
+    "releaseDate": "2026-12-01T00:00:00Z",
+    "albumType": "Album",
+    "monitored": true,
+    "artistId": 4,
+    "artist": {
+      "id": 4,
+      "artistName": "Tame Impala"
+    },
+    "statistics": {
+      "trackFileCount": 0,
+      "trackCount": 12
+    },
+    "images": [
+      {
+        "coverType": "cover",
+        "url": "/MediaCover/Albums/55/cover.jpg"
+      }
+    ]
+  }
+]
