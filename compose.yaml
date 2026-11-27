@@ -1,8 +1,8 @@
 services:
-  glassboard:
+  homefrost:
     build: .
-    image: glassboard:latest
-    container_name: glassboard
+    image: homefrost:latest
+    container_name: homefrost
     restart: unless-stopped
     ports:
       - "7575:7575"

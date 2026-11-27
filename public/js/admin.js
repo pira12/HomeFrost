@@ -33,7 +33,7 @@ async function boot() {
 function showAuth(setup) {
   $('panel').classList.add('hidden');
   $('auth').classList.remove('hidden');
-  $('auth-title').textContent = setup ? 'Welcome to Glassboard' : 'Sign in';
+  $('auth-title').textContent = setup ? 'Welcome to HomeFrost' : 'Sign in';
   $('auth-sub').textContent = setup ? 'Create the admin password. You\'ll only do this once.' : 'Enter your admin password.';
   $('code-field').classList.toggle('hidden', !setup);
   $('confirm-field').classList.toggle('hidden', !setup);

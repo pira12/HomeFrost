@@ -1,4 +1,4 @@
-# Glassboard
+# HomeFrost
 
 A self-hosted start page for your homelab with a liquid-glass look. It **finds your apps by itself** and lets you manage everything from a **password-protected admin page**: no YAML.
 
@@ -14,50 +14,50 @@ A self-hosted start page for your homelab with a liquid-glass look. It **finds y
 ## Install (any Docker host)
 
 ```sh
-git clone <this folder> glassboard && cd glassboard
+git clone <this folder> homefrost && cd homefrost
 docker compose up -d --build
-docker logs glassboard        # shows your one-time setup code
+docker logs homefrost        # shows your one-time setup code
 ```
 
 Open `http://<server>:7575/admin`, enter the setup code from the log and choose an admin password.
 
 ## Install on TrueNAS SCALE (24.10 or newer)
 
-1. Copy this folder to a dataset, for example `/mnt/tank/apps/glassboard`.
-2. In TrueNAS: **Apps → Discover Apps → ⋮ → Install via YAML**, name it `glassboard`, and paste:
+1. Copy this folder to a dataset, for example `/mnt/tank/apps/homefrost`.
+2. In TrueNAS: **Apps → Discover Apps → ⋮ → Install via YAML**, name it `homefrost`, and paste:
 
    ```yaml
    services:
-     glassboard:
-       build: /mnt/tank/apps/glassboard
-       image: glassboard:latest
+     homefrost:
+       build: /mnt/tank/apps/homefrost
+       image: homefrost:latest
        restart: unless-stopped
        ports:
          - "7575:7575"
        volumes:
-         - /mnt/tank/apps/glassboard/data:/data
+         - /mnt/tank/apps/homefrost/data:/data
          - /var/run/docker.sock:/var/run/docker.sock:ro
        security_opt:
          - no-new-privileges:true
    ```
 
 3. Open the app's logs in TrueNAS to find the setup code, then go to `http://<truenas-ip>:7575/admin`.
-4. Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**). Paste it in Glassboard under **Admin → Discovery → TrueNAS**, with your TrueNAS IP as the address.
+4. Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**). Paste it in HomeFrost under **Admin → Discovery → TrueNAS**, with your TrueNAS IP as the address.
 
 Docker discovery alone already finds your TrueNAS apps. The API key just adds TrueNAS's own metadata.
 
 ## Fine-tuning discovered apps
 
-Most things are easiest in the admin page. If you prefer, containers can also carry labels. Glassboard reads its own labels and Homepage's:
+Most things are easiest in the admin page. If you prefer, containers can also carry labels. HomeFrost reads its own labels and Homepage's:
 
 | Label | Example |
 |---|---|
-| `glassboard.name` / `homepage.name` | `Media Server` |
-| `glassboard.url` / `homepage.href` | `https://jellyfin.example.com` |
-| `glassboard.icon` / `homepage.icon` | `jellyfin` or an image URL |
-| `glassboard.group` / `homepage.group` | `Media` |
-| `glassboard.description` / `homepage.description` | `Movies & TV` |
-| `glassboard.hide` | `true` |
+| `homefrost.name` / `homepage.name` | `Media Server` |
+| `homefrost.url` / `homepage.href` | `https://jellyfin.example.com` |
+| `homefrost.icon` / `homepage.icon` | `jellyfin` or an image URL |
+| `homefrost.group` / `homepage.group` | `Media` |
+| `homefrost.description` / `homepage.description` | `Movies & TV` |
+| `homefrost.hide` | `true` |
 
 ## Widgets
 
@@ -75,18 +75,18 @@ Each widget has:
 
 Under **Admin → Appearance** you can hide all widgets with **Show widgets** and choose **Units** (metric or imperial) for the weather.
 
-Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). "Find city" looks the place up there; Glassboard's server makes those requests, not your browser.
+Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). "Find city" looks the place up there; HomeFrost's server makes those requests, not your browser.
 
 ### Widget types
 
-Where to find the credential is also shown as help text under each field in the admin page. "URL" is always the address of the service as reachable from the Glassboard container (for example `http://192.168.1.5:8989`).
+Where to find the credential is also shown as help text under each field in the admin page. "URL" is always the address of the service as reachable from the HomeFrost container (for example `http://192.168.1.5:8989`).
 
 | Type | Views | Needs |
 |---|---|---|
 | **Built-in** | | |
 | Clock | Digital, Analog | Nothing (optional timezone) |
 | Weather | Now, 5-day forecast | Latitude/longitude (use "Find city") |
-| System | Overview, Storage | Nothing: reads the host Glassboard runs on |
+| System | Overview, Storage | Nothing: reads the host HomeFrost runs on |
 | Custom API | Values, List | Any JSON URL, see below |
 | **Media** | | |
 | Plex | Now playing, Library, Recently added | Plex token: Plex Web → any item → ⋯ → Get Info → View XML; copy `X-Plex-Token` from the URL |
@@ -129,7 +129,7 @@ Point it at any URL that returns JSON and pick the values to show.
 
 ## Widget security
 
-- Every request is made **by the Glassboard server**. Your browser never contacts your services and never sees a URL's credentials.
+- Every request is made **by the HomeFrost server**. Your browser never contacts your services and never sees a URL's credentials.
 - Keys, tokens, passwords and header values are stored in `/data` (file mode 600), are write-only in the admin page and are never sent to the browser.
 - **Verify certificate** is on by default for each widget. Turn it off only for a service with a self-signed certificate (Proxmox usually has one); it affects only that widget.
 - Posters and other images are fetched by the server and handed to the browser through short-lived, random tokens, so the real image URL and its credentials stay hidden.
@@ -137,9 +137,9 @@ Point it at any URL that returns JSON and pick the values to show.
 
 ## Icons
 
-Glassboard has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com). Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If no icon is found, a coloured letter tile is shown.
+HomeFrost has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com). Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If no icon is found, a coloured letter tile is shown.
 
-The server downloads the library index once a week and each icon the first time it's shown, and keeps them in `/data/icons`. Your browser only talks to Glassboard, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
+The server downloads the library index once a week and each icon the first time it's shown, and keeps them in `/data/icons`. Your browser only talks to HomeFrost, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
 
 ## Security
 
@@ -156,7 +156,7 @@ The server downloads the library index once a week and each icon the first time 
 
 **Stricter Docker access:** a mounted Docker socket gives full control of Docker even when mounted `:ro`. If that worries you, run [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with only `CONTAINERS=1` and set the endpoint in **Admin → Discovery → Docker** to `tcp://socket-proxy:2375`.
 
-**Exposing it to the internet:** put it behind a reverse proxy with HTTPS, set `TRUST_PROXY=1`, and turn on "Require sign-in". With `TRUST_PROXY=1`, Glassboard uses the last `X-Forwarded-For` entry (the address your proxy saw) for rate limiting, so only set it when Glassboard is reachable through the proxy alone.
+**Exposing it to the internet:** put it behind a reverse proxy with HTTPS, set `TRUST_PROXY=1`, and turn on "Require sign-in". With `TRUST_PROXY=1`, HomeFrost uses the last `X-Forwarded-For` entry (the address your proxy saw) for rate limiting, so only set it when HomeFrost is reachable through the proxy alone.
 
 ## Settings via environment
 
