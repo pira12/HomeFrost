@@ -128,7 +128,7 @@ test('limits redirects to 3 and http(s) only', async () => {
 });
 
 test('maps TLS errors', () => {
-  for (const code of ['DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'CERT_HAS_EXPIRED', 'ERR_TLS_CERT_ALTNAME_INVALID']) {
+  for (const code of ['DEPTH_ZERO_SELF_SIGNED_CERT', 'SELF_SIGNED_CERT_IN_CHAIN', 'UNABLE_TO_VERIFY_LEAF_SIGNATURE', 'CERT_HAS_EXPIRED', 'ERR_TLS_CERT_ALTNAME_INVALID', 'UNABLE_TO_GET_ISSUER_CERT_LOCALLY', 'CERT_NOT_YET_VALID']) {
     assert.match(describeError({ code }).message, /Verify certificate/);
   }
   assert.equal(describeError({ code: 'ENOTFOUND' }).message, 'Host not found: check the URL');
@@ -158,4 +158,38 @@ test('fakeHttp records calls and 404s unknown routes', async () => {
   assert.equal(h.calls.length, 4);
   assert.equal(h.calls[0].method, 'GET');
   assert.equal(h.calls[0].url, 'http://x/api/a?q=1');
+});
+
+test('invalid header characters give a friendly error', async () => {
+  const s = await serve((req, res) => res.end('{}'));
+  try {
+    await assert.rejects(createHttp().get(`${s.url}/`, { auth: { type: 'bearer', token: 'abc\n' } }),
+      (e) => e instanceof WidgetError && e.message === 'Invalid characters in a header or credential');
+  } finally { s.close(); }
+});
+
+test('refuses cross-origin 307 redirect of a POST without forwarding the body', async () => {
+  let seen = 0;
+  const b = await serve((req, res) => { seen++; res.end('{}'); });
+  const a = await serve((req, res) => { res.statusCode = 307; res.setHeader('location', `${b.url}/x`); res.end(); });
+  try {
+    await assert.rejects(createHttp().post(`${a.url}/login`, new URLSearchParams({ p: 'secret' })),
+      { message: 'The service redirected to another address; check the URL' });
+    assert.equal(seen, 0);
+  } finally { a.close(); b.close(); }
+});
+
+test('missing credentials are rejected before sending', async () => {
+  const h = createHttp();
+  const msg = 'Missing credentials: add the API key or password in the widget settings';
+  for (const auth of [{ type: 'bearer', token: '' }, { type: 'bearer' }, { type: 'basic', pass: 'p' }, { type: 'header', name: 'X', value: undefined }, { type: 'query', name: 'k' }]) {
+    await assert.rejects(h.get('http://127.0.0.1:1/', { auth }), { message: msg });
+  }
+});
+
+test('fakeHttp records auth and query', async () => {
+  const h = fakeHttp({ 'GET /a': { data: 1 } });
+  await h.get('http://x/a?k=v', { auth: { type: 'bearer', token: 't' } });
+  assert.deepEqual(h.calls[0].auth, { type: 'bearer', token: 't' });
+  assert.deepEqual(h.calls[0].query, { k: 'v' });
 });
