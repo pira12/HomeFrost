@@ -1,0 +1,4 @@
+{ "MediaContainer": { "size": 2, "Metadata": [
+  { "type": "episode", "title": "Woe's Hollow", "grandparentTitle": "Severance", "parentIndex": 2, "index": 4, "addedAt": 1795766400, "thumb": "/library/metadata/12/thumb/1", "grandparentThumb": "/library/metadata/10/thumb/2" },
+  { "type": "movie", "title": "Past Lives", "year": 2023, "addedAt": 1795680000, "thumb": "/library/metadata/30/thumb/9" }
+] } }
