@@ -174,3 +174,10 @@ test('rejects a username or password inside a URL field, without echoing it', ()
   assert.equal(errors.length, 1);
   assert.doesNotMatch(errors[0], /u:p/);
 });
+
+test('interval respects the type minInterval', () => {
+  const slow = { ...type, interval: 900, minInterval: 900 };
+  assert.equal(validateWidget({ ...base, interval: 60 }, slow).widget.interval, 900);
+  assert.equal(validateWidget(base, slow).widget.interval, 900);
+  assert.equal(validateWidget({ ...base, interval: 1800 }, slow).widget.interval, 1800);
+});

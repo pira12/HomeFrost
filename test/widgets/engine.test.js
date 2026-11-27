@@ -220,3 +220,28 @@ test('redact also covers secrets nested in list secrets', async () => {
   const engine = new WidgetEngine({ registry: new Map([['nest', type]]), getWidgets: () => [widget], getSettings: () => ({ units: 'metric' }), services: {}, demo: false, log: () => {} });
   await assert.rejects(() => engine.runOnce(widget), (e) => !e.message.includes('HDRSECRET99') && e.message.includes('•••'));
 });
+
+test('engine enforces the type minInterval and falls back to the type default for a bad stored interval', async () => {
+  let a = 0, b = 0;
+  const { engine, clock } = setup({
+    types: [
+      meta('slow', { minInterval: 900, interval: 900, fetch: async () => ({ data: { n: a++ } }) }),
+      meta('dflt', { interval: 60, fetch: async () => ({ data: { n: b++ } }) }),
+    ],
+    widgets: [w('s', 'slow', { interval: 10 }), w('d', 'dflt', { interval: 'junk' })],
+  });
+  engine.touch();
+  await flush();
+  assert.deepEqual([a, b], [1, 1]);
+  clock.t += 30_000;
+  engine.tick(); await flush();
+  assert.deepEqual([a, b], [1, 1], 'neither runs every 10s');
+  clock.t += 30_000;
+  engine.tick(); await flush();
+  assert.deepEqual([a, b], [1, 2], 'bad interval uses the type default of 60s');
+  clock.t += 840_000;
+  engine.touch(); // the dashboard is still being looked at
+  engine.tick(); await flush();
+  assert.equal(a, 2, 'slow type runs after 900s');
+  assert.equal(engine.results().get('s').stale, false);
+});

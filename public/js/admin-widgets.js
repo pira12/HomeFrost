@@ -395,11 +395,11 @@ function openEditor(type, widget) {
 
   // refresh interval
   g.interval = el('input', 'input');
-  g.interval.type = 'number'; g.interval.min = 10; g.interval.max = 3600;
+  g.interval.type = 'number'; g.interval.min = type.minInterval || 10; g.interval.max = 3600;
   g.interval.placeholder = String(type.interval || 30);
   g.interval.value = widget ? widget.interval : '';
   const advanced = el('div', 'two');
-  advanced.append(labelWrap({ label: 'Refresh every (seconds)', help: '10 to 3600.' }, g.interval));
+  advanced.append(labelWrap({ label: 'Refresh every (seconds)', help: `${type.minInterval || 10} to 3600.` }, g.interval));
 
   if (type.badge) {
     g.badgeApp = el('select', 'input');
