@@ -94,3 +94,19 @@ test('list fields may carry one secret item field keyed by a leading text field'
   // lists (and so their secrets) are still never allowed in options
   assert.throws(() => checkType({ ...mk([name]), options: [{ key: 'l', label: 'L', type: 'list', itemFields: [name, value] }] }, 'x'), /list not allowed/);
 });
+
+test('optional minInterval is checked and exposed in the catalog', async (t) => {
+  const base = { id: 'x', name: 'X', category: 'Other', icon: 'x', description: '', fields: [], views: { main: 'Main' }, sizes: ['small'], fetch() {} };
+  checkType({ ...base, minInterval: 900, interval: 900 }, 'x');
+  for (const bad of ['900', 5, 4000, NaN]) assert.throws(() => checkType({ ...base, minInterval: bad }, 'x'), /minInterval/);
+  assert.throws(() => checkType({ ...base, minInterval: 900, interval: 60 }, 'x'), /minInterval/);
+  await loadTypes(typesDir({ 'good.js': GOOD.replace('interval: 60,', 'interval: 600, minInterval: 300,') }));
+  assert.equal(catalog()[0].minInterval, 300);
+  t.after(() => loadTypes());
+});
+
+test('weather polls every 15 minutes at most', async () => {
+  const types = await loadTypes();
+  assert.equal(types.get('weather').minInterval, 900);
+  assert.equal(types.get('weather').interval, 900);
+});
