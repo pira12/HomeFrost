@@ -38,6 +38,13 @@ test('entities view with nothing configured makes no requests', async () => {
   assert.equal(http.calls.length, 0);
 });
 
+test('invalid entity ids make no request and show as not found', async () => {
+  const http = fakeHttp({});
+  const { data } = await type.fetch(ctx(http, 'entities', { entities: [{ entityId: '../config' }, { entityId: 'light' }, { entityId: 'a.b/c?x=1' }] }));
+  assert.equal(http.calls.length, 0);
+  assert.deepEqual(data.entities.map((e) => e.state), ['not found', 'not found', 'not found']);
+});
+
 test('overview view: version and counts per domain', async () => {
   const http = fakeHttp({ 'GET /sub/api/config': { data: fx('config.json') }, 'GET /sub/api/states': { data: states } });
   const { data } = await type.fetch(ctx(http, 'overview'));

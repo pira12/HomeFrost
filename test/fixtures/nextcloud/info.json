@@ -18,10 +18,10 @@
       0.5,
       0.61
      ],
-     "mem_total": 8167148,
-     "mem_free": 2105864,
-     "swap_total": 2097148,
-     "swap_free": 2097148,
+     "mem_total": 7976,
+     "mem_free": 2056,
+     "swap_total": 2048,
+     "swap_free": 2048,
      "apps": {
       "num_installed": 40,
       "num_updates_available": 2

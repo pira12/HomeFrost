@@ -21,6 +21,14 @@ test('nodes view: cpu and memory, offline node, token header', async () => {
   assert.equal(badge, 1);
 });
 
+test('a pasted PVEAPIToken= prefix on the token id is not doubled', async () => {
+  const http = fakeHttp({ 'GET /api2/json/cluster/resources': { data: res } });
+  const c = ctx(http, 'nodes');
+  c.config.tokenId = 'PVEAPIToken=root@pam!glass';
+  await type.fetch(c);
+  assert.equal(http.calls[0].auth.value, 'PVEAPIToken=root@pam!glass=s3cret-uuid');
+});
+
 test('guests view: running counts per kind, templates ignored, running first', async () => {
   const http = fakeHttp({ 'GET /api2/json/cluster/resources': { data: res } });
   const { data } = await type.fetch(ctx(http, 'guests'));

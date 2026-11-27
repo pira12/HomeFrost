@@ -29,8 +29,8 @@ test('system view: cpu load, memory in bytes, php, database', async () => {
   const http = fakeHttp({ [P]: { data: info } });
   const { data } = await type.fetch(ctx(http, 'system'));
   assert.deepEqual(data.cpuload, [0.42, 0.5, 0.61]);
-  assert.equal(data.memTotal, 8167148 * 1024);
-  assert.equal(data.memUsed, (8167148 - 2105864) * 1024);
+  assert.equal(data.memTotal, 7976 * 1024 * 1024);
+  assert.equal(data.memUsed, (7976 - 2056) * 1024 * 1024);
   assert.equal(data.php, '8.3.12');
   assert.equal(data.db, 'mysql 10.11.6');
   assert.equal(data.updates, 2);
