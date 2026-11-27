@@ -1,0 +1,35 @@
+[
+  {
+    "entryPoints": [
+      "websecure"
+    ],
+    "service": "jellyfin",
+    "rule": "Host(`jellyfin.home.lan`)",
+    "status": "enabled",
+    "using": [
+      "websecure"
+    ],
+    "name": "jellyfin@docker",
+    "provider": "docker"
+  },
+  {
+    "entryPoints": [
+      "web"
+    ],
+    "service": "wiki",
+    "rule": "Host(`wiki.home.lan`) || Host(`w.home.lan`)",
+    "status": "warning",
+    "using": [
+      "web"
+    ],
+    "name": "wiki@docker",
+    "provider": "docker"
+  },
+  {
+    "service": "x",
+    "rule": "PathPrefix(`/x`)",
+    "status": "disabled",
+    "name": "x@file",
+    "provider": "file"
+  }
+]
