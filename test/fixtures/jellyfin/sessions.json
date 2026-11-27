@@ -1,0 +1,13 @@
+[
+  {
+    "UserName": "maya", "DeviceName": "Living Room TV", "Client": "Jellyfin Android TV",
+    "PlayState": { "PositionTicks": 12600000000, "IsPaused": false, "PlayMethod": "DirectPlay" },
+    "NowPlayingItem": { "Id": "ep111", "Name": "Who Is Alive?", "Type": "Episode", "SeriesName": "Severance", "SeriesId": "ser222", "ParentIndexNumber": 2, "IndexNumber": 3, "RunTimeTicks": 30000000000 }
+  },
+  {
+    "UserName": "jonas", "DeviceName": "iPhone", "Client": "Swiftfin",
+    "PlayState": { "PositionTicks": 6000000000, "IsPaused": true, "PlayMethod": "Transcode" },
+    "NowPlayingItem": { "Id": "mov333", "Name": "Dune: Part Two", "Type": "Movie", "ProductionYear": 2024, "RunTimeTicks": 98400000000 }
+  },
+  { "UserName": "idle", "DeviceName": "Web", "PlayState": {} }
+]
