@@ -1,0 +1,8 @@
+{"id":3,"error":null,"result":{"connected":true,"filters":{},"stats":{"max_download":-1,"max_upload":-1,"max_num_connections":200,"num_connections":40,"upload_rate":15000,"download_rate":6000000,"download_protocol_rate":10000,"upload_protocol_rate":2000,"dht_nodes":100,"has_incoming_connections":true,"free_space":107374182400,"external_ip":"203.0.113.9"},
+ "torrents":{
+  "h1":{"name":"opensuse-tumbleweed.iso","progress":42.5,"state":"Downloading","download_payload_rate":6000000,"upload_payload_rate":0,"eta":600},
+  "h2":{"name":"stuck-iso","progress":12,"state":"Downloading","download_payload_rate":0,"upload_payload_rate":0,"eta":0},
+  "h3":{"name":"seeded-iso","progress":100,"state":"Seeding","download_payload_rate":0,"upload_payload_rate":15000,"eta":0},
+  "h4":{"name":"paused-iso","progress":20,"state":"Paused","download_payload_rate":0,"upload_payload_rate":0,"eta":0},
+  "h5":{"name":"bad-iso","progress":20,"state":"Error","download_payload_rate":0,"upload_payload_rate":0,"eta":0}
+ }}}
