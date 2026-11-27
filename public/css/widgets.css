@@ -156,3 +156,8 @@ a.w-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 
 /* ---- arr ---- */
 .w-arr-disks { display: grid; gap: 10px; margin-top: 12px; }
+
+/* ---- proxmox ---- */
+.w-proxmox-nodes { display: grid; gap: 14px; }
+.w-proxmox-node { display: grid; gap: 8px; }
+.w-proxmox-name { font-size: 13.5px; font-weight: 600; }
