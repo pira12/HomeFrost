@@ -1,0 +1,4 @@
+[
+  {"hash":"fff666","name":"debian-12.iso","size":650000000,"progress":1,"dlspeed":0,"upspeed":50000,"eta":8640000,"state":"uploading"},
+  {"hash":"ggg777","name":"fedora.iso","size":2000000000,"progress":1,"dlspeed":0,"upspeed":0,"eta":8640000,"state":"stalledUP"}
+]

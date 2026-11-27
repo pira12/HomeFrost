@@ -1,0 +1,1 @@
+{"result":"success","arguments":{"activeTorrentCount":2,"downloadSpeed":5000000,"pausedTorrentCount":1,"torrentCount":5,"uploadSpeed":14000,"cumulative-stats":{"downloadedBytes":1,"uploadedBytes":1,"filesAdded":1,"secondsActive":1,"sessionCount":1},"current-stats":{"downloadedBytes":1,"uploadedBytes":1,"filesAdded":1,"secondsActive":1,"sessionCount":1}}}

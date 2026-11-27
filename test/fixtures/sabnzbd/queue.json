@@ -1,0 +1,6 @@
+{"queue":{"status":"Downloading","speedlimit":"100","speedlimit_abs":"","paused":false,"noofslots_total":3,"noofslots":3,"limit":50,"start":0,"timeleft":"0:22:10","speed":"8.4 M","kbpersec":"8601.6","size":"4.0 GB","sizeleft":"1.7 GB","mb":"4096.00","mbleft":"1740.80","diskspace1":"512.30","diskspacetotal1":"1000.00","diskspace2":"512.30","diskspacetotal2":"1000.00",
+"slots":[
+ {"index":0,"nzo_id":"SABnzbd_nzo_a1","filename":"Some.Show.S01E01.1080p","status":"Downloading","percentage":"58","mb":"2048.00","mbleft":"860.16","timeleft":"0:03:25","cat":"tv","priority":"Normal"},
+ {"index":1,"nzo_id":"SABnzbd_nzo_a2","filename":"Another.Movie.2026","status":"Queued","percentage":"0","mb":"1024.00","mbleft":"1024.00","timeleft":"0:00:00","cat":"movies","priority":"Normal"},
+ {"index":2,"nzo_id":"SABnzbd_nzo_a3","filename":"Paused.Thing","status":"Paused","percentage":"10","mb":"1024.00","mbleft":"921.60","timeleft":"0:00:00","cat":"*","priority":"Normal"}
+]}}
