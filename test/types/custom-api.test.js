@@ -65,6 +65,7 @@ test('header values never in output', async () => {
   const out = await customApi.fetch(ctx);
   assert.equal(http.calls[0].headers['X-Api-Key'] ?? http.calls[0].headers['x-api-key'], SECRET);
   assert.equal(http.calls[0].headers['X-Other'] ?? http.calls[0].headers['x-other'], 'other-secret-9');
+  assert.equal(http.calls[0].sameOriginRedirects, true);
   assert.ok(!JSON.stringify(out).includes(SECRET));
   assert.ok(!JSON.stringify(out).includes('other-secret-9'));
   // errors do not carry them either
