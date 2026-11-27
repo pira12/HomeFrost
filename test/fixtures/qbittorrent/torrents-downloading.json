@@ -1,0 +1,7 @@
+[
+  {"hash":"aaa111","name":"ubuntu-24.04.2-desktop-amd64.iso","size":6200000000,"progress":0.4213,"dlspeed":8400000,"upspeed":120000,"eta":420,"state":"downloading","num_seeds":12},
+  {"hash":"bbb222","name":"Big.Buck.Bunny.2008.2160p","size":3100000000,"progress":0.9,"dlspeed":0,"upspeed":0,"eta":8640000,"state":"stalledDL","num_seeds":0},
+  {"hash":"ccc333","name":"archlinux-2026.11.01-x86_64.iso","size":1200000000,"progress":0.05,"dlspeed":2100000,"upspeed":0,"eta":520,"state":"forcedDL","num_seeds":3},
+  {"hash":"ddd444","name":"broken-torrent","size":100,"progress":0.1,"dlspeed":0,"upspeed":0,"eta":8640000,"state":"error"},
+  {"hash":"eee555","name":"queued-one","size":100,"progress":0,"dlspeed":0,"upspeed":0,"eta":8640000,"state":"queuedDL"}
+]
