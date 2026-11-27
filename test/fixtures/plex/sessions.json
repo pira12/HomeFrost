@@ -1,0 +1,9 @@
+{ "MediaContainer": { "size": 2, "Metadata": [
+  { "type": "episode", "title": "Who Is Alive?", "grandparentTitle": "Severance", "parentIndex": 2, "index": 3, "duration": 3000000, "viewOffset": 1260000,
+    "thumb": "/library/metadata/11/thumb/1", "grandparentThumb": "/library/metadata/10/thumb/2",
+    "User": { "id": "1", "title": "maya" }, "Player": { "title": "Living Room TV", "product": "Plex for Android", "state": "playing" },
+    "Media": [ { "Part": [ { "decision": "directplay" } ] } ] },
+  { "type": "movie", "title": "Dune: Part Two", "year": 2024, "duration": 9840000, "viewOffset": 600000, "thumb": "/library/metadata/20/thumb/3",
+    "User": { "title": "jonas" }, "Player": { "title": "iPhone", "state": "paused" },
+    "Media": [ { "Part": [ { "decision": "transcode" } ] } ], "TranscodeSession": { "videoDecision": "transcode" } }
+] } }
