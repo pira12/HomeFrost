@@ -1,0 +1,53 @@
+{
+ "config": {
+  "slug": "main",
+  "title": "Homelab",
+  "description": null,
+  "icon": "/icon.svg",
+  "theme": "auto",
+  "published": true
+ },
+ "incident": null,
+ "incidents": [],
+ "publicGroupList": [
+  {
+   "id": 1,
+   "name": "Services",
+   "weight": 1,
+   "monitorList": [
+    {
+     "id": 1,
+     "name": "Nextcloud",
+     "sendUrl": 0,
+     "type": "http"
+    },
+    {
+     "id": 2,
+     "name": "Router",
+     "sendUrl": 0,
+     "type": "ping"
+    }
+   ]
+  },
+  {
+   "id": 2,
+   "name": "Media",
+   "weight": 2,
+   "monitorList": [
+    {
+     "id": 3,
+     "name": "Jellyfin",
+     "sendUrl": 0,
+     "type": "http"
+    },
+    {
+     "id": 4,
+     "name": "Backup",
+     "sendUrl": 0,
+     "type": "push"
+    }
+   ]
+  }
+ ],
+ "maintenanceList": []
+}
