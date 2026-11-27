@@ -1,0 +1,5 @@
+{"version":"1.1","id":1,"result":[
+ {"NZBID":10,"NZBName":"Some.Show.S02E03.1080p","Status":"DOWNLOADING","FileSizeMB":2000,"RemainingSizeMB":500,"PausedSizeMB":0,"ActiveDownloads":4,"Category":"tv"},
+ {"NZBID":11,"NZBName":"Queued.Movie","Status":"QUEUED","FileSizeMB":1000,"RemainingSizeMB":1000,"PausedSizeMB":0,"ActiveDownloads":0},
+ {"NZBID":12,"NZBName":"Paused.Release","Status":"PAUSED","FileSizeMB":1000,"RemainingSizeMB":900,"PausedSizeMB":900,"ActiveDownloads":0}
+]}

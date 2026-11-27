@@ -1,0 +1,7 @@
+{"result":"success","arguments":{"torrents":[
+  {"id":1,"name":"ubuntu-24.04.2-live-server-amd64.iso","percentDone":0.5,"rateDownload":5000000,"rateUpload":10000,"eta":300,"status":4,"leftUntilDone":1500000000,"totalSize":3000000000},
+  {"id":2,"name":"slow-linux-iso","percentDone":0.1,"rateDownload":0,"rateUpload":0,"eta":-1,"status":4,"leftUntilDone":900,"totalSize":1000},
+  {"id":3,"name":"queued-iso","percentDone":0,"rateDownload":0,"rateUpload":0,"eta":-1,"status":3,"leftUntilDone":1000,"totalSize":1000},
+  {"id":4,"name":"seeding-iso","percentDone":1,"rateDownload":0,"rateUpload":4000,"eta":-1,"status":6,"leftUntilDone":0,"totalSize":1000},
+  {"id":5,"name":"stopped-iso","percentDone":0.3,"rateDownload":0,"rateUpload":0,"eta":-1,"status":0,"leftUntilDone":700,"totalSize":1000}
+]}}
