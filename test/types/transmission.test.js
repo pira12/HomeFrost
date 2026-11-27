@@ -15,11 +15,11 @@ const ctxFor = (http, view = 'active', config = {}) => ({
 });
 const rpc = (extra = {}) => ({
   'POST /transmission/rpc': ({ headers, body }) => {
-    if (headers['x-transmission-session-id'] !== 'sess-1') return { status: 409, headers: { 'x-transmission-session-id': 'sess-1' }, data: '' };
+    if (headers['x-transmission-session-id'] !== 'sess-1') return { status: 409, headers: { 'x-transmission-session-id': 'sess-1' }, data: '<h1>409: Conflict</h1><p>Your request had an invalid session-id header.</p><code>X-Transmission-Session-Id: sess-1</code>' };
     const m = body.method;
-    if (extra[m]) return extra[m](body);
+    if (extra[m]) return { data: JSON.stringify(extra[m](body).data) };
     const data = { 'torrent-get': () => fx('torrent-get'), 'session-stats': () => fx('session-stats'), 'session-get': () => fx('session-get'), 'free-space': () => fx('free-space') }[m];
-    return data ? { data: data() } : { data: { result: 'method not recognized', arguments: {} } };
+    return { data: JSON.stringify(data ? data() : { result: 'method not recognized', arguments: {} }) };
   },
 });
 
@@ -75,6 +75,11 @@ test('transmission: 401 and bad rpc result', async () => {
   await assert.rejects(type.fetch(ctxFor(denied)), /Access denied/);
   const bad = fakeHttp(rpc({ 'session-stats': () => ({ data: { result: 'error' } }) }));
   await assert.rejects(type.fetch(ctxFor(bad)), /Transmission returned unexpected data/);
+});
+
+test('transmission: non-JSON 200 body gives unexpected data', async () => {
+  const http = fakeHttp({ 'POST /transmission/rpc': { data: '<html>nope</html>' } });
+  await assert.rejects(type.fetch(ctxFor(http)), /Transmission returned unexpected data/);
 });
 
 test('transmission: demo data', () => {

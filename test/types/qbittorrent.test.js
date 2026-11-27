@@ -25,7 +25,8 @@ test('qbittorrent: active view maps progress, speed, ETA and states', async () =
   assert.equal(r.badge, 2);
   assert.equal(r.data.down, 10500000);
   assert.equal(r.data.up, 170000);
-  const [a, , , ...rest] = r.data.items;
+  assert.equal(r.data.items.length, 5);
+  const [a] = r.data.items;
   assert.equal(a.name, 'ubuntu-24.04.2-desktop-amd64.iso');
   assert.equal(a.progress, 0.4213);
   assert.equal(a.down, 8400000);
@@ -36,7 +37,6 @@ test('qbittorrent: active view maps progress, speed, ETA and states', async () =
   assert.equal(byName['Big.Buck.Bunny.2008.2160p'].state, 'warn');
   assert.equal(byName['broken-torrent'].state, 'error');
   assert.equal(byName['queued-one'].state, 'idle');
-  assert.ok(rest.length >= 0);
 });
 
 test('qbittorrent: logs in with Referer, then reuses the session', async () => {

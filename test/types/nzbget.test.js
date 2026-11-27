@@ -46,6 +46,15 @@ test('nzbget: 401 and RPC errors', async () => {
   await assert.rejects(type.fetch(ctxFor(fakeHttp({ 'POST /jsonrpc': { data: { error: { name: 'JSONRPCError' } } } }))), /NZBGet returned unexpected data/);
 });
 
+test('nzbget: empty username with a password defaults to nzbget; neither sends no auth', async () => {
+  const http = fakeHttp(routes());
+  await type.fetch({ ...ctxFor(http), config: { url: 'http://nzb.lan:6789', username: '' } });
+  assert.deepEqual(http.calls[0].auth, { type: 'basic', user: 'nzbget', pass: 'tegbzn6789' });
+  const anon = fakeHttp(routes());
+  await type.fetch({ ...ctxFor(anon), config: { url: 'http://nzb.lan:6789' }, secrets: {} });
+  assert.equal(anon.calls[0].auth, undefined);
+});
+
 test('nzbget: demo data', () => {
   assert.ok(type.demo('active', 'large').items.length > 0);
   assert.equal(typeof type.demo('overview', 'small').down, 'number');
