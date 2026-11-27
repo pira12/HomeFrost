@@ -1,4 +1,5 @@
 import { renderWidgets } from './widgets/host.js';
+import { badgeText } from './widgets/format.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, sortGroups, formatUptime, formatBytes } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -107,12 +108,6 @@ let badges = {};
 let widgetsJson = '';
 let widgetsPoll = 0;
 let loadingWidgets = false;
-
-function badgeText(v) {
-  if (v == null || v === '' || v === 0 || v === false) return '';
-  if (typeof v === 'number') return v > 99 ? '99+' : String(Math.round(v));
-  return String(v).slice(0, 4);
-}
 
 function applyBadges() {
   for (const t of document.querySelectorAll('.tile')) {
