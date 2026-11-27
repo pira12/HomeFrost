@@ -244,7 +244,7 @@ function buildField(f, value, secretSet, inList = false) {
   } else {
     input = el('input', 'input');
     input.type = t === 'number' ? 'number' : t === 'secret' ? 'password' : 'text';
-    if (t === 'number') { if (f.min != null) input.min = f.min; if (f.max != null) input.max = f.max; input.value = value ?? ''; }
+    if (t === 'number') { input.step = 'any'; if (f.min != null) input.min = f.min; if (f.max != null) input.max = f.max; input.value = value ?? ''; }
     else if (t !== 'secret') { input.value = value ?? ''; input.maxLength = 500; }
     input.spellcheck = false;
     input.autocomplete = 'off';
