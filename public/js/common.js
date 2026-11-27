@@ -31,6 +31,7 @@ export function iconSources(app) {
   const i = (app.icon || '').trim();
   if (i) {
     if (/^https?:\/\//i.test(i)) out.push(i);
+    else if (/^builtin:[a-z0-9-]+$/.test(i)) out.push(`/icons-builtin/${i.slice(8)}.svg`); // Glassboard's own icons, for widgets the library has none for
     else out.push(`${ICON_LIB}/${encodeURIComponent(i.toLowerCase())}`);
   }
   for (const c of app.iconCandidates || []) if (c) out.push(`${ICON_LIB}/${encodeURIComponent(c)}`);

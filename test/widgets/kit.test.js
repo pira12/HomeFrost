@@ -104,3 +104,16 @@ test('badgeText: hidden only when empty or exactly 0; small fractions keep a dec
   assert.equal(badgeText(-250), '-250');
   assert.equal(badgeText('warning'), 'warn');
 });
+
+test('iconSources: builtin: icons are served locally; built-in widget types use them', async () => {
+  const { iconSources } = await import('../../public/js/common.js');
+  assert.deepEqual(iconSources({ icon: 'builtin:clock' }), ['/icons-builtin/clock.svg']);
+  assert.deepEqual(iconSources({ icon: 'builtin:../x' }), ['/icons/auto/builtin%3A..%2Fx']);
+  const fs = await import('node:fs');
+  for (const id of ['clock', 'system', 'weather']) {
+    const { default: t } = await import(`../../lib/widgets/types/${id}.js`);
+    const m = /^builtin:([a-z0-9-]+)$/.exec(t.icon);
+    assert.ok(m, id);
+    assert.ok(fs.existsSync(new URL(`../../public/icons-builtin/${m[1]}.svg`, import.meta.url)), id);
+  }
+});
