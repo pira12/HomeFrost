@@ -1,0 +1,65 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { fmt } from '../../public/js/widgets/format.js';
+import * as kit from '../../public/js/widgets/kit.js';
+
+test('kit imports without a DOM and re-exports fmt', () => {
+  assert.equal(kit.fmt, fmt);
+  for (const k of ['el', 'stat', 'stats', 'meter', 'progress', 'row', 'rows', 'dot', 'empty']) assert.equal(typeof kit[k], 'function', k);
+});
+
+test('fmt.bytes', () => {
+  assert.equal(fmt.bytes(1536), '1.5 KB');
+  assert.equal(fmt.bytes(0), '0 B');
+  assert.equal(fmt.bytes(999), '999 B');
+  assert.equal(fmt.bytes(10 * 1024 ** 3), '10 GB');
+  assert.equal(fmt.bytes(5.25 * 1024 ** 4), '5.3 TB');
+  assert.equal(fmt.bytes(null), '–');
+  assert.equal(fmt.bytes(NaN), '–');
+});
+
+test('fmt.speed', () => {
+  assert.equal(fmt.speed(2_500_000), '2.5 MB/s');
+  assert.equal(fmt.speed(0), '0 B/s');
+  assert.equal(fmt.speed(1500), '1.5 kB/s');
+  assert.equal(fmt.speed(undefined), '–');
+});
+
+test('fmt.duration', () => {
+  assert.equal(fmt.duration(3725), '1h 2m');
+  assert.equal(fmt.duration(45), '45s');
+  assert.equal(fmt.duration(125), '2m 5s');
+  assert.equal(fmt.duration(90000), '1d 1h');
+  assert.equal(fmt.duration(0), '0s');
+  assert.equal(fmt.duration(-5), '–');
+});
+
+test('fmt.percent', () => {
+  assert.equal(fmt.percent(0.4236), '42%');
+  assert.equal(fmt.percent(1), '100%');
+  assert.equal(fmt.percent(0.004), '0%');
+  assert.equal(fmt.percent(null), '–');
+});
+
+test('fmt.number', () => {
+  assert.equal(fmt.number(1234), '1,234');
+  assert.equal(fmt.number(1500000, { compact: true }), '1.5M');
+  assert.equal(fmt.number(null), '–');
+});
+
+test('fmt.temp', () => {
+  assert.equal(fmt.temp('metric')(21.6), '22°C');
+  assert.equal(fmt.temp('imperial')(0), '32°F');
+  assert.equal(fmt.temp('metric')(null), '–');
+});
+
+test('fmt.relTime', () => {
+  const now = Date.parse('2026-11-27T12:00:00Z');
+  assert.equal(fmt.relTime(now - 20_000, now), 'just now');
+  assert.equal(fmt.relTime(now - 3 * 60_000, now), '3 min ago');
+  assert.equal(fmt.relTime(now - 2 * 3600_000, now), '2 h ago');
+  assert.equal(fmt.relTime(now - 3 * 86400_000, now), '3 d ago');
+  assert.equal(fmt.relTime(now + 5 * 60_000, now), 'in 5 min');
+  assert.equal(fmt.relTime(new Date(now - 60_000).toISOString(), now), '1 min ago');
+  assert.equal(fmt.relTime(null, now), '–');
+});

@@ -1,3 +1,4 @@
+import { renderWidgets } from './widgets/host.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, sortGroups, formatUptime, formatBytes } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -45,7 +46,10 @@ function tile(app, i, settings) {
   a.dataset.search = `${app.title} ${app.group} ${app.description || ''}`.toLowerCase();
   a.title = app.description || app.title;
 
-  a.append(iconEl(app));
+  const iconWrap = el('div', 'tile-icon');
+  iconWrap.append(iconEl(app));
+  a.append(iconWrap);
+  a.dataset.appid = app.id || '';
   const meta = el('div', 'meta');
   const name = el('div', 'name', app.title);
   if (app.upgrade) name.append(el('span', 'badge', 'Update'));
@@ -94,8 +98,49 @@ function render() {
   $('empty-text').textContent = data.needsSetup
     ? 'Open the admin page to finish setup. You\'ll need the setup code from the container log.'
     : 'Turn on discovery or add your first app in the admin page.';
+  applyBadges();
   filter();
 }
+
+// ---------- widgets + tile badges ----------
+let badges = {};
+let widgetsJson = '';
+let widgetsPoll = 0;
+let loadingWidgets = false;
+
+function badgeText(v) {
+  if (v == null || v === '' || v === 0 || v === false) return '';
+  if (typeof v === 'number') return v > 99 ? '99+' : String(Math.round(v));
+  return String(v).slice(0, 4);
+}
+
+function applyBadges() {
+  for (const t of document.querySelectorAll('.tile')) {
+    const text = badgeText(badges[t.dataset.appid]);
+    let b = t.querySelector('.tile-badge');
+    if (!text) { b?.remove(); continue; }
+    if (!b) { b = el('span', 'tile-badge'); t.querySelector('.tile-icon')?.append(b); }
+    if (b.textContent !== text) b.textContent = text;
+  }
+}
+
+async function loadWidgets() {
+  if (loadingWidgets) return;
+  loadingWidgets = true;
+  try {
+    const next = await api('/api/widgets');
+    badges = next.badges || {};
+    applyBadges();
+    const json = JSON.stringify(next.widgets);
+    if (json !== widgetsJson) { widgetsJson = json; renderWidgets($('widgets'), next.widgets); }
+    // First read after idle returns data: null while the server fetches. Look again soon instead of waiting 15 s.
+    const pending = next.widgets.some((w) => w.data == null && !w.error);
+    clearTimeout(widgetsPoll);
+    if (pending && retries < 3) { retries++; widgetsPoll = setTimeout(loadWidgets, 2000); } else if (!pending) retries = 0;
+  } catch { /* widgets are optional; the dashboard notice covers outages */ }
+  finally { loadingWidgets = false; }
+}
+let retries = 0;
 
 async function load() {
   try {
@@ -145,6 +190,7 @@ document.addEventListener('keydown', (e) => {
   else if (e.key.length === 1 && /\S/.test(e.key)) q.focus();
 });
 
-load();
-setInterval(load, 15000);
-document.addEventListener('visibilitychange', () => { if (!document.hidden) load(); });
+function loadAll() { retries = 0; load(); loadWidgets(); }
+loadAll();
+setInterval(loadAll, 15000);
+document.addEventListener('visibilitychange', () => { if (!document.hidden) loadAll(); });
