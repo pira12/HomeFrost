@@ -1,0 +1,15 @@
+{
+  "name": "glassboard",
+  "version": "1.0.0",
+  "description": "A self-hosted, auto-discovering app dashboard with a liquid-glass look.",
+  "type": "module",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "demo": "DEMO=1 DATA_DIR=./data-demo node server.js"
+  },
+  "engines": {
+    "node": ">=22.4"
+  },
+  "license": "MIT"
+}

@@ -1,0 +1,357 @@
+import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
+
+const $ = (id) => document.getElementById(id);
+const next = new URLSearchParams(location.search).get('next');
+let st = null; // { settings, apps, status }
+
+const ICONS = {
+  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
+  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>',
+  edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
+};
+const svgButton = (svg, label) => {
+  const b = el('button');
+  b.type = 'button';
+  b.title = label;
+  b.setAttribute('aria-label', label);
+  // static, trusted SVG markup only
+  b.innerHTML = svg;
+  return b;
+};
+
+// ---------------- auth ----------------
+async function boot() {
+  const s = await api('/api/session');
+  if (s.authenticated) {
+    if (next === '/') { location.href = '/'; return; }
+    return openPanel();
+  }
+  showAuth(s.needsSetup);
+}
+
+function showAuth(setup) {
+  $('panel').classList.add('hidden');
+  $('auth').classList.remove('hidden');
+  $('auth-title').textContent = setup ? 'Welcome to Glassboard' : 'Sign in';
+  $('auth-sub').textContent = setup ? 'Create the admin password. You\'ll only do this once.' : 'Enter your admin password.';
+  $('code-field').classList.toggle('hidden', !setup);
+  $('confirm-field').classList.toggle('hidden', !setup);
+  $('pw-label').textContent = setup ? 'New password' : 'Password';
+  $('password').autocomplete = setup ? 'new-password' : 'current-password';
+  $('auth-submit').textContent = setup ? 'Create password' : 'Sign in';
+  $('auth-form').dataset.mode = setup ? 'setup' : 'login';
+  (setup ? $('code') : $('password')).focus();
+}
+
+$('auth-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const err = $('auth-error');
+  err.classList.add('hidden');
+  const setup = e.target.dataset.mode === 'setup';
+  const password = $('password').value;
+  try {
+    if (setup) {
+      if (password.length < 10) throw new Error('Use at least 10 characters.');
+      if (password !== $('confirm').value) throw new Error('The passwords don\'t match.');
+      await api('/api/setup', { method: 'POST', body: { code: $('code').value.trim(), password } });
+    } else {
+      await api('/api/login', { method: 'POST', body: { password } });
+    }
+    $('password').value = ''; $('confirm').value = '';
+    if (next === '/') { location.href = '/'; return; }
+    openPanel();
+  } catch (ex) {
+    err.textContent = ex.message;
+    err.classList.remove('hidden');
+  }
+});
+
+$('logout').addEventListener('click', async () => {
+  await api('/api/logout', { method: 'POST' });
+  showAuth(false);
+});
+
+// ---------------- panel ----------------
+async function refresh() {
+  try {
+    st = await api('/api/admin/state');
+  } catch (e) {
+    if (e.status === 401) { showAuth(false); return; }
+    throw e;
+  }
+  applyWallpaper(st.settings);
+  renderApps();
+  fillForms();
+}
+
+async function openPanel() {
+  $('auth').classList.add('hidden');
+  $('panel').classList.remove('hidden');
+  await refresh();
+}
+
+// tabs
+for (const b of document.querySelectorAll('[role=tab]')) {
+  b.addEventListener('click', () => {
+    for (const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', String(t === b));
+    for (const s of document.querySelectorAll('section.tab')) s.classList.toggle('hidden', s.dataset.tab !== b.dataset.tab);
+  });
+}
+
+// ---------------- apps tab ----------------
+const SOURCE = { docker: 'Docker', truenas: 'TrueNAS', manual: 'Manual' };
+
+function renderApps() {
+  const list = $('app-list');
+  list.replaceChildren();
+  const term = $('app-filter').value.trim().toLowerCase();
+  const apps = [...st.apps]
+    .filter((a) => !term || `${a.title} ${a.group} ${a.url}`.toLowerCase().includes(term))
+    .sort((a, b) => (a.group || '').localeCompare(b.group || '') || a.title.localeCompare(b.title));
+
+  if (!apps.length) {
+    list.append(el('div', 'empty-row', st.apps.length ? 'No apps match.' : 'No apps yet. Turn on discovery or add one.'));
+  }
+  for (const app of apps) {
+    const row = el('div', `row${app.hidden ? ' is-hidden' : ''}`);
+    row.append(iconEl(app, true));
+    const info = el('div', 'info');
+    const title = el('div', 'title', app.title);
+    title.append(el('span', `chip ${app.source}`, SOURCE[app.source] || app.source));
+    if (app.overridden) title.append(el('span', 'chip edited', 'Edited'));
+    if (app.state && app.state !== 'link') { const d = el('span', `dot ${app.state}`); d.title = app.state; title.append(d); }
+    info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
+    row.append(info, el('span', 'group-name', app.group || ''));
+
+    const actions = el('div', 'row-actions');
+    const vis = svgButton(app.hidden ? ICONS.eyeOff : ICONS.eye, app.hidden ? 'Show on dashboard' : 'Hide from dashboard');
+    vis.addEventListener('click', () => saveApp(app, { hidden: !app.hidden }, app.hidden ? 'Shown' : 'Hidden'));
+    const edit = svgButton(ICONS.edit, 'Edit');
+    edit.addEventListener('click', () => openEditor(app));
+    actions.append(vis, edit);
+    row.append(actions);
+    list.append(row);
+  }
+
+  const groups = [...new Set(st.apps.map((a) => a.group).filter(Boolean))].sort();
+  $('group-list').replaceChildren(...groups.map((g) => { const o = el('option'); o.value = g; return o; }));
+}
+$('app-filter').addEventListener('input', renderApps);
+
+async function saveApp(app, fields, message) {
+  try {
+    await api(`/api/admin/apps/${encodeURIComponent(app.id)}`, { method: 'PUT', body: fields });
+    await refresh();
+    toast(message || 'Saved');
+  } catch (e) { toast(e.message, true); }
+}
+
+$('scan').addEventListener('click', async () => {
+  $('scan').disabled = true;
+  try {
+    await api('/api/admin/discover', { method: 'POST' });
+    await refresh();
+    const n = st.apps.filter((a) => a.source !== 'manual').length;
+    toast(`Found ${n} app${n === 1 ? '' : 's'}`);
+  } catch (e) { toast(e.message, true); }
+  $('scan').disabled = false;
+});
+
+// ---------------- editor ----------------
+const dlg = $('editor');
+const form = $('editor-form');
+let editing = null;
+
+function editorIcon() {
+  const f = form.elements;
+  const d = editing?.detected || {};
+  const preview = {
+    title: f.title.value || d.title || 'App',
+    icon: f.icon.value || d.icon || '',
+    iconCandidates: f.icon.value ? [] : (d.iconCandidates || []),
+  };
+  $('editor-icon').replaceChildren(iconEl(preview));
+}
+
+function openEditor(app) {
+  editing = app || null;
+  const discovered = app && app.source !== 'manual';
+  const d = discovered ? app.detected : {};
+  const f = form.elements;
+  form.reset();
+  $('editor-error').classList.add('hidden');
+  $('editor-title').textContent = app ? `Edit ${app.title}` : 'Add app';
+  $('editor-sub').textContent = discovered ? `Found by ${SOURCE[app.source]}` : app ? 'Added manually' : 'Add any link: a service, a router, a website.';
+  $('editor-hint').classList.toggle('hidden', !discovered);
+  $('editor-delete').classList.toggle('hidden', !(app && !discovered));
+  $('editor-reset').classList.toggle('hidden', !(discovered && app.overridden));
+
+  for (const k of ['title', 'url', 'icon', 'group', 'description']) {
+    if (discovered) {
+      // show only what the user changed; detected values appear as placeholders
+      f[k].value = app[k] !== d[k] ? (app[k] || '') : '';
+      f[k].placeholder = d[k] || '';
+    } else {
+      f[k].value = app ? (app[k] || '') : '';
+      f[k].placeholder = k === 'url' ? 'http://192.168.1.10:8096' : k === 'icon' ? 'jellyfin' : '';
+    }
+  }
+  f.order.value = app && app.order !== 100 ? app.order : '';
+  editorIcon();
+  dlg.showModal();
+  setTimeout(() => f.title.focus(), 50);
+}
+
+form.elements.icon.addEventListener('input', editorIcon);
+form.elements.title.addEventListener('input', editorIcon);
+$('add-app').addEventListener('click', () => openEditor(null));
+$('editor-cancel').addEventListener('click', () => dlg.close());
+
+form.addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = form.elements;
+  const body = {};
+  for (const k of ['title', 'url', 'icon', 'group', 'description']) body[k] = f[k].value.trim();
+  body.order = f.order.value === '' ? 100 : Number(f.order.value);
+  try {
+    if (editing) await api(`/api/admin/apps/${encodeURIComponent(editing.id)}`, { method: 'PUT', body });
+    else await api('/api/admin/apps', { method: 'POST', body });
+    dlg.close();
+    await refresh();
+    toast(editing ? 'Saved' : 'App added');
+  } catch (ex) {
+    $('editor-error').textContent = ex.message;
+    $('editor-error').classList.remove('hidden');
+  }
+});
+
+$('editor-delete').addEventListener('click', async () => {
+  if (!editing || !confirm(`Delete ${editing.title}?`)) return;
+  try {
+    await api(`/api/admin/apps/${encodeURIComponent(editing.id)}`, { method: 'DELETE' });
+    dlg.close(); await refresh(); toast('Deleted');
+  } catch (e) { toast(e.message, true); }
+});
+
+$('editor-reset').addEventListener('click', async () => {
+  try {
+    await api(`/api/admin/apps/${encodeURIComponent(editing.id)}`, { method: 'DELETE' });
+    dlg.close(); await refresh(); toast('Reset to detected values');
+  } catch (e) { toast(e.message, true); }
+});
+
+// ---------------- settings forms ----------------
+function statusLine(box, s) {
+  box.replaceChildren();
+  if (!s) return;
+  const cls = s.state === 'ok' ? 'ok' : s.state === 'error' ? 'error' : '';
+  box.append(el('span', `dot ${cls}`));
+  const text = s.state === 'ok' ? `${s.message} · ${s.count} app${s.count === 1 ? '' : 's'}` : s.message || 'Off';
+  box.append(el('span', null, text));
+}
+
+function fillForms() {
+  const s = st.settings;
+  const dk = $('docker-form').elements;
+  dk.enabled.checked = s.docker.enabled;
+  dk.endpoint.value = s.docker.endpoint || '';
+  statusLine($('docker-status'), st.status.docker);
+
+  const tn = $('truenas-form').elements;
+  tn.enabled.checked = s.truenas.enabled;
+  tn.host.value = s.truenas.host || '';
+  tn.apiKey.value = '';
+  tn.apiKey.placeholder = s.truenas.apiKeySet ? 'Saved. Leave empty to keep it.' : 'Paste your API key';
+  tn.verifyTls.checked = s.truenas.verifyTls;
+  $('clear-key').classList.toggle('hidden', !s.truenas.apiKeySet);
+  statusLine($('truenas-status'), st.status.truenas);
+
+  $('host-form').elements.publicHost.value = s.publicHost || '';
+
+  const lk = $('look-form').elements;
+  lk.title.value = s.title;
+  lk.wallpaper.value = s.wallpaper;
+  lk.wallpaperUrl.value = s.wallpaperUrl || '';
+  lk.openInNewTab.checked = s.openInNewTab;
+  lk.showSystem.checked = s.showSystem;
+  lk.groupOrder.value = (s.groupOrder || []).join('\n');
+  $('wall-url-field').classList.toggle('hidden', s.wallpaper !== 'custom');
+
+  $('privacy-form').elements.requireLogin.checked = s.requireLogin;
+}
+
+async function saveSettings(body, message = 'Saved') {
+  try {
+    const r = await api('/api/admin/settings', { method: 'PUT', body });
+    st.settings = r.settings; st.status = r.status;
+    await refresh();
+    toast(message);
+    return true;
+  } catch (e) { toast(e.message, true); return false; }
+}
+
+$('docker-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  saveSettings({ docker: { enabled: f.enabled.checked, endpoint: f.endpoint.value.trim() } });
+});
+
+$('truenas-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const btn = e.submitter; if (btn) btn.disabled = true;
+  saveSettings({
+    truenas: { enabled: f.enabled.checked, host: f.host.value.trim(), apiKey: f.apiKey.value.trim(), verifyTls: f.verifyTls.checked },
+  }).finally(() => { if (btn) btn.disabled = false; });
+});
+$('clear-key').addEventListener('click', () => {
+  if (confirm('Remove the saved TrueNAS API key?')) saveSettings({ truenas: { clearApiKey: true, enabled: false } }, 'Key removed');
+});
+
+$('host-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  saveSettings({ publicHost: e.target.elements.publicHost.value.trim() });
+});
+
+$('look-form').addEventListener('change', (e) => {
+  if (e.target.name === 'wallpaper') {
+    $('wall-url-field').classList.toggle('hidden', e.target.value !== 'custom');
+    applyWallpaper({ wallpaper: e.target.value, wallpaperUrl: $('look-form').elements.wallpaperUrl.value });
+  }
+});
+$('look-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  saveSettings({
+    title: f.title.value.trim(),
+    wallpaper: f.wallpaper.value,
+    wallpaperUrl: f.wallpaperUrl.value.trim(),
+    openInNewTab: f.openInNewTab.checked,
+    showSystem: f.showSystem.checked,
+    groupOrder: f.groupOrder.value.split('\n').map((s) => s.trim()).filter(Boolean),
+  });
+});
+
+$('privacy-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  saveSettings({ requireLogin: e.target.elements.requireLogin.checked });
+});
+
+$('password-form').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  if (f.next.value !== f.confirm.value) { toast('The new passwords don\'t match', true); return; }
+  try {
+    await api('/api/admin/password', { method: 'POST', body: { current: f.current.value, next: f.next.value } });
+    e.target.reset();
+    toast('Password changed. Other sessions were signed out.');
+  } catch (ex) { toast(ex.message, true); }
+});
+
+$('logout-all').addEventListener('click', async () => {
+  if (!confirm('Sign out every browser, including this one?')) return;
+  await api('/api/admin/logout-all', { method: 'POST' });
+  showAuth(false);
+});
+
+boot().catch((e) => toast(e.message, true));

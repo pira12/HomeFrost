@@ -1,0 +1,193 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="robots" content="noindex">
+  <title>Admin · Glassboard</title>
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/glass.css">
+  <link rel="stylesheet" href="/css/admin.css">
+  <script type="module" src="/js/admin.js"></script>
+</head>
+<body>
+  <div class="wall"><span></span><span></span><span class="grain"></span></div>
+
+  <!-- sign in / first-run setup -->
+  <main id="auth" class="auth-wrap hidden">
+    <form id="auth-form" class="auth glass" autocomplete="on">
+      <div class="logo"><img src="/favicon.svg" alt=""></div>
+      <h1 id="auth-title">Sign in</h1>
+      <p id="auth-sub" class="muted">Enter your admin password.</p>
+      <label class="field hidden" id="code-field"><span>Setup code</span>
+        <input class="input" id="code" name="code" autocomplete="one-time-code" placeholder="XXXX-XXXX" spellcheck="false">
+        <small>Printed in the container log when Glassboard starts.</small>
+      </label>
+      <input type="text" name="username" value="admin" autocomplete="username" class="hidden" readonly>
+      <label class="field"><span id="pw-label">Password</span>
+        <input class="input" id="password" type="password" name="password" autocomplete="current-password" required>
+      </label>
+      <label class="field hidden" id="confirm-field"><span>Confirm password</span>
+        <input class="input" id="confirm" type="password" autocomplete="new-password">
+      </label>
+      <p id="auth-error" class="error hidden" role="alert"></p>
+      <button class="btn wide" id="auth-submit" type="submit">Sign in</button>
+      <a class="muted back-link" href="/">← Back to dashboard</a>
+    </form>
+  </main>
+
+  <!-- admin panel -->
+  <main id="panel" class="shell hidden">
+    <header class="admin-top">
+      <div>
+        <a class="muted back-link" href="/">← Dashboard</a>
+        <h1>Settings</h1>
+      </div>
+      <button class="btn ghost" id="logout" type="button">Sign out</button>
+    </header>
+
+    <nav class="tabs glass" role="tablist">
+      <button role="tab" data-tab="apps" aria-selected="true">Apps</button>
+      <button role="tab" data-tab="discovery">Discovery</button>
+      <button role="tab" data-tab="appearance">Appearance</button>
+      <button role="tab" data-tab="security">Security</button>
+    </nav>
+
+    <!-- APPS -->
+    <section class="tab" data-tab="apps">
+      <div class="toolbar">
+        <input class="input" id="app-filter" type="search" placeholder="Filter apps" autocomplete="off">
+        <button class="btn ghost" id="scan" type="button">Scan now</button>
+        <button class="btn" id="add-app" type="button">+ Add app</button>
+      </div>
+      <div class="card glass list" id="app-list"></div>
+      <p class="hint">Apps found automatically can be renamed, regrouped or hidden. Your changes are kept when discovery runs again.</p>
+    </section>
+
+    <!-- DISCOVERY -->
+    <section class="tab hidden" data-tab="discovery">
+      <form class="card glass" id="docker-form">
+        <div class="card-head">
+          <div><h2>Docker</h2><p class="muted">Finds containers with published ports on this host.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Enable Docker discovery">
+        </div>
+        <div class="status" id="docker-status"></div>
+        <label class="field"><span>Docker endpoint</span>
+          <input class="input" name="endpoint" placeholder="/var/run/docker.sock" spellcheck="false">
+          <small>Leave empty to use the mounted socket, or use tcp://socket-proxy:2375.</small>
+        </label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="truenas-form">
+        <div class="card-head">
+          <div><h2>TrueNAS</h2><p class="muted">Adds official names, icons, versions and update badges for TrueNAS apps.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Enable TrueNAS discovery">
+        </div>
+        <div class="status" id="truenas-status"></div>
+        <label class="field"><span>TrueNAS address</span>
+          <input class="input" name="host" placeholder="192.168.1.10 or truenas.local" spellcheck="false">
+        </label>
+        <label class="field"><span>API key</span>
+          <input class="input" name="apiKey" type="password" autocomplete="off" spellcheck="false">
+          <small>Create one under your user menu → API Keys. It's stored on the server and never sent back to the browser.</small>
+        </label>
+        <label class="row-toggle"><span>Verify TLS certificate<small>Turn on if TrueNAS has a trusted certificate.</small></span>
+          <input type="checkbox" class="switch" name="verifyTls">
+        </label>
+        <div class="actions">
+          <button class="btn ghost hidden" type="button" id="clear-key">Remove key</button>
+          <button class="btn" type="submit">Save &amp; connect</button>
+        </div>
+      </form>
+
+      <form class="card glass" id="host-form">
+        <h2>Links</h2>
+        <label class="field"><span>Address for discovered apps</span>
+          <input class="input" name="publicHost" placeholder="Same as the address you open the dashboard on" spellcheck="false">
+          <small>Discovered apps link to this host. Leave empty to use whatever address you browse from.</small>
+        </label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+    </section>
+
+    <!-- APPEARANCE -->
+    <section class="tab hidden" data-tab="appearance">
+      <form class="card glass" id="look-form">
+        <label class="field"><span>Dashboard title</span><input class="input" name="title" maxlength="60"></label>
+        <div class="field"><span>Wallpaper</span>
+          <div class="swatches" id="swatches">
+            <label><input type="radio" name="wallpaper" value="aurora"><i class="sw aurora"></i>Aurora</label>
+            <label><input type="radio" name="wallpaper" value="ocean"><i class="sw ocean"></i>Ocean</label>
+            <label><input type="radio" name="wallpaper" value="sunset"><i class="sw sunset"></i>Sunset</label>
+            <label><input type="radio" name="wallpaper" value="graphite"><i class="sw graphite"></i>Graphite</label>
+            <label><input type="radio" name="wallpaper" value="custom"><i class="sw custom"></i>Image</label>
+          </div>
+        </div>
+        <label class="field" id="wall-url-field"><span>Wallpaper image URL</span>
+          <input class="input" name="wallpaperUrl" placeholder="https://…/photo.jpg" spellcheck="false">
+        </label>
+        <label class="row-toggle"><span>Open apps in a new tab</span><input type="checkbox" class="switch" name="openInNewTab"></label>
+        <label class="row-toggle"><span>Show server info</span><input type="checkbox" class="switch" name="showSystem"></label>
+        <label class="field"><span>Group order</span>
+          <textarea class="input" name="groupOrder" placeholder="Media&#10;Files &amp; Photos&#10;Network"></textarea>
+          <small>One group per line. Groups not listed come after, A to Z.</small>
+        </label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+    </section>
+
+    <!-- SECURITY -->
+    <section class="tab hidden" data-tab="security">
+      <form class="card glass" id="privacy-form">
+        <label class="row-toggle"><span>Require sign-in to view the dashboard<small>Off: anyone on your network can see the dashboard. Settings always need a password.</small></span>
+          <input type="checkbox" class="switch" name="requireLogin">
+        </label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+      <form class="card glass" id="password-form" autocomplete="on">
+        <h2>Change password</h2>
+        <input type="text" name="username" value="admin" autocomplete="username" class="hidden" readonly>
+        <label class="field"><span>Current password</span><input class="input" type="password" name="current" autocomplete="current-password" required></label>
+        <label class="field"><span>New password</span><input class="input" type="password" name="next" autocomplete="new-password" minlength="10" required><small>At least 10 characters.</small></label>
+        <label class="field"><span>Confirm new password</span><input class="input" type="password" name="confirm" autocomplete="new-password" required></label>
+        <div class="actions"><button class="btn" type="submit">Change password</button></div>
+      </form>
+      <div class="card glass">
+        <h2>Sessions</h2>
+        <p class="muted">Sign out every browser that's signed in, including this one.</p>
+        <div class="actions"><button class="btn danger" id="logout-all" type="button">Sign out everywhere</button></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- app editor -->
+  <dialog id="editor" class="sheet glass">
+    <form id="editor-form" method="dialog">
+      <div class="sheet-head">
+        <div id="editor-icon"></div>
+        <div><h2 id="editor-title">Add app</h2><p class="muted" id="editor-sub"></p></div>
+      </div>
+      <label class="field"><span>Name</span><input class="input" name="title" maxlength="80"></label>
+      <label class="field"><span>URL</span><input class="input" name="url" placeholder="http://192.168.1.10:8096" spellcheck="false"></label>
+      <div class="two">
+        <label class="field"><span>Icon</span><input class="input" name="icon" placeholder="jellyfin" spellcheck="false" list="icon-hints"><small>Picked automatically for well-known apps. Or enter an icon name from dashboardicons.com, or an image URL.</small></label>
+        <label class="field"><span>Group</span><input class="input" name="group" maxlength="40" list="group-list"></label>
+      </div>
+      <label class="field"><span>Description</span><input class="input" name="description" maxlength="140" placeholder="Optional"></label>
+      <label class="field narrow"><span>Order</span><input class="input" name="order" type="number" min="0" max="9999" placeholder="100"><small>Lower numbers come first.</small></label>
+      <p class="hint hidden" id="editor-hint">Leave a field empty to use what was detected.</p>
+      <p class="error hidden" id="editor-error" role="alert"></p>
+      <div class="actions">
+        <button class="btn danger hidden" type="button" id="editor-delete">Delete</button>
+        <button class="btn ghost hidden" type="button" id="editor-reset">Reset to detected</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" type="button" id="editor-cancel">Cancel</button>
+        <button class="btn" type="submit" id="editor-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <datalist id="group-list"></datalist>
+  <datalist id="icon-hints"></datalist>
+</body>
+</html>

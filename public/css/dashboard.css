@@ -1,0 +1,67 @@
+.shell { max-width: 1240px; margin: 0 auto; padding: clamp(24px, 5vw, 64px) clamp(16px, 4vw, 40px) 80px; }
+
+/* header */
+.top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
+.eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
+.clock { margin: 0; font-size: clamp(56px, 9vw, 96px); font-weight: 200; letter-spacing: -0.04em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.hello { margin: 10px 0 0; font-size: 20px; font-weight: 500; color: var(--text-2); }
+.top-right { display: flex; align-items: center; gap: 12px; }
+.sys { display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-radius: 999px; font-size: 13px; }
+.sys .host { display: flex; align-items: center; gap: 8px; font-weight: 650; }
+.sys .stat { color: var(--text-2); white-space: nowrap; }
+.sys .stat b { color: var(--text); font-weight: 600; }
+
+/* search */
+.search {
+  display: flex; align-items: center; gap: 12px; padding: 0 20px; height: 56px; border-radius: 999px; margin-bottom: 36px;
+  transition: box-shadow .3s var(--ease);
+}
+.search:focus-within { box-shadow: var(--inner), var(--shadow), 0 0 0 3px rgba(10,132,255,0.35); }
+.search svg { width: 20px; height: 20px; color: var(--text-2); flex: none; }
+.search input { flex: 1; border: 0; outline: 0; background: none; font-size: 17px; min-width: 0; }
+.search input::placeholder { color: var(--text-3); }
+.search kbd { font: 600 12px var(--font); color: var(--text-3); padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,0.08); }
+
+/* groups */
+#groups { display: grid; gap: 34px; }
+.group h2 { margin: 0 0 14px 6px; font-size: 15px; font-weight: 650; color: var(--text-2); display: flex; align-items: center; gap: 10px; }
+.group h2 .count { font-size: 12px; font-weight: 600; color: var(--text-3); }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 14px; }
+
+/* tiles */
+.tile {
+  --mx: 50%; --my: 0%;
+  display: flex; align-items: center; gap: 14px; padding: 14px; border-radius: var(--radius-l); min-width: 0;
+  transition: transform .35s var(--ease), background .3s, box-shadow .35s var(--ease);
+  animation: rise .6s var(--ease) both;
+  animation-delay: calc(var(--i, 0) * 25ms);
+}
+.tile::after {
+  content: ""; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; opacity: 0;
+  background: radial-gradient(240px circle at var(--mx) var(--my), rgba(255,255,255,0.22), transparent 60%);
+  transition: opacity .3s;
+}
+.tile:hover { transform: translateY(-3px) scale(1.015); background: linear-gradient(155deg, var(--glass-hover), var(--glass) 70%); }
+.tile:hover::after { opacity: 1; }
+.tile:active { transform: scale(0.98); }
+.tile .meta { min-width: 0; flex: 1; }
+.tile .name { font-size: 15px; font-weight: 650; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .sub { margin-top: 3px; font-size: 12.5px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.tile .dot { position: absolute; top: 14px; right: 14px; }
+.tile.is-stopped { opacity: 0.55; }
+.tile.is-stopped .app-icon { filter: grayscale(0.8); }
+.badge { display: inline-block; margin-left: 6px; padding: 1px 7px; border-radius: 999px; font-size: 10.5px; font-weight: 700; background: var(--accent); color: #fff; vertical-align: 2px; }
+@keyframes rise { from { opacity: 0; transform: translateY(10px) scale(0.98); } }
+
+.empty { padding: 40px; border-radius: var(--radius-xl); text-align: center; }
+.empty h2 { margin: 0 0 8px; font-size: 22px; }
+.empty p { margin: 0 0 20px; color: var(--text-2); }
+.notice { margin: -16px 0 28px; padding: 12px 18px; border-radius: var(--radius-m); font-size: 14px; color: var(--text-2); }
+
+@media (max-width: 640px) {
+  .top { align-items: flex-start; }
+  .sys .stat.opt { display: none; }
+  .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .tile { flex-direction: column; text-align: center; padding: 18px 10px 14px; }
+  .tile .meta { width: 100%; }
+}
