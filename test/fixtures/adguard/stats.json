@@ -1,0 +1,38 @@
+{
+  "time_units": "hours",
+  "num_dns_queries": 1000,
+  "num_blocked_filtering": 150,
+  "num_replaced_safebrowsing": 5,
+  "num_replaced_safesearch": 0,
+  "num_replaced_parental": 5,
+  "avg_processing_time": 0.0123,
+  "top_queried_domains": [
+    {
+      "example.org": 50
+    },
+    {
+      "github.com": 30
+    }
+  ],
+  "top_clients": [
+    {
+      "192.168.1.5": 400
+    }
+  ],
+  "top_blocked_domains": [
+    {
+      "doubleclick.net": 90
+    },
+    {
+      "ads.example.com": 40
+    }
+  ],
+  "dns_queries": [
+    1,
+    2
+  ],
+  "blocked_filtering": [
+    0,
+    1
+  ]
+}

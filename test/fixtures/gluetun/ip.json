@@ -1,0 +1,10 @@
+{
+  "public_ip": "185.1.2.3",
+  "region": "North Holland",
+  "country": "Netherlands",
+  "city": "Amsterdam",
+  "location": "52.3,4.9",
+  "organization": "Example VPN",
+  "postal_code": "1011",
+  "timezone": "Europe/Amsterdam"
+}
