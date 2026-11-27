@@ -1,0 +1,50 @@
+{
+ "success": true,
+ "data": {
+  "summary": {
+   "0x5000c500a1": {
+    "device": {
+     "wwn": "0x5000c500a1",
+     "device_name": "sda",
+     "manufacturer": "ATA",
+     "model_name": "WDC WD40EFRX",
+     "capacity": 4000787030016,
+     "device_status": 0,
+     "device_protocol": "ATA",
+     "label": "",
+     "host_id": "nas"
+    },
+    "smart": {
+     "collector_date": "2025-11-27T08:00:00Z",
+     "temp": 34,
+     "power_on_hours": 41000
+    }
+   },
+   "0x5000c500a2": {
+    "device": {
+     "wwn": "0x5000c500a2",
+     "device_name": "sdb",
+     "model_name": "ST8000VN004",
+     "capacity": 8001563222016,
+     "device_status": 2,
+     "device_protocol": "ATA"
+    },
+    "smart": {
+     "collector_date": "2025-11-27T08:00:00Z",
+     "temp": 41,
+     "power_on_hours": 9000
+    }
+   },
+   "0x5000c500a3": {
+    "device": {
+     "wwn": "0x5000c500a3",
+     "device_name": "nvme0",
+     "model_name": "Samsung 980",
+     "capacity": 1000204886016,
+     "device_status": 0,
+     "device_protocol": "NVMe"
+    }
+   }
+  }
+ }
+}
