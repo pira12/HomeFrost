@@ -132,7 +132,7 @@ test('admin crud, reorder, test and settings', async () => {
 
   const t = await call('POST', '/api/admin/widgets/test', { body: { type: 'clock', config: { timezone: 'Asia/Tokyo' } } });
   assert.equal(t.status, 200, t.text);
-  assert.deepEqual(t.json, { data: { tz: 'Asia/Tokyo' }, badge: null });
+  assert.deepEqual(t.json, { data: { tz: 'Asia/Tokyo', format: 'auto', seconds: false }, badge: null });
 
   const s = await call('PUT', '/api/admin/settings', { body: { showWidgets: false, units: 'imperial' } });
   assert.equal(s.status, 200, s.text);
