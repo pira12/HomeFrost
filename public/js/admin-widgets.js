@@ -294,6 +294,17 @@ function buildList(f, h, items, setMap) {
       if (sf.type !== 'boolean') sh.input?.setAttribute('aria-label', sf.label || sf.key);
       return sh;
     });
+    // A saved secret belongs to its row name: renaming the row drops it, so show that a value is needed again.
+    const keyH = handles[0], secH = handles.find((x) => x.field.type === 'secret');
+    if (keyH?.input && secH?.input && setMap && Object.hasOwn(setMap, vals[f.itemFields[0].key])) {
+      const orig = vals[f.itemFields[0].key];
+      const savedHint = secH.input.placeholder;
+      keyH.input.addEventListener('input', () => {
+        const same = keyH.input.value.trim() === orig;
+        secH.input.placeholder = same ? savedHint : (secH.field.placeholder || 'Enter the value again');
+        secH.input.required = !same;
+      });
+    }
     const cells = el('div', 'list-cells');
     for (const sh of handles) cells.append(sh.root);
     const rm = ctx.svgButton(ICONS.x, `Remove ${f.label || f.key} row`);

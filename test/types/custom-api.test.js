@@ -5,7 +5,7 @@ import { fakeHttp } from '../helpers/fake-http.js';
 import { validateWidget } from '../../lib/widgets/validate.js';
 
 const payload = {
-  stats: { cpu: 0.37, mem: '2048', up: 3700, name: 'core-1', list: [1, 2, 3] },
+  stats: { cpu: 0.37, pct: 37, tiny: 0.8, mem: '2048', up: 3700, name: 'core-1', list: [1, 2, 3] },
   items: [{ n: 'alpha', s: 'up', extra: { v: 1 } }, { n: 'beta', s: 'down' }, { s: 'x' }],
 };
 const base = (over = {}) => ({
@@ -19,7 +19,9 @@ const withConfig = (c, extra = {}) => { const b = base(extra); b.config = { ...b
 
 test('reads values by path', async () => {
   const ctx = withConfig({ values: [
-    { label: 'CPU', path: 'stats.cpu', format: 'percent' },
+    { label: 'CPU', path: 'stats.cpu', format: 'fraction' },
+    { label: 'Pct', path: 'stats.pct', format: 'percent' },
+    { label: 'Tiny', path: 'stats.tiny', format: 'percent' },
     { label: 'Mem', path: 'stats.mem', format: 'bytes' },
     { label: 'Up', path: 'stats.up', format: 'duration' },
     { label: 'Name', path: 'stats.name', format: 'text' },
@@ -29,7 +31,7 @@ test('reads values by path', async () => {
   ] });
   const { data } = await customApi.fetch(ctx);
   assert.deepEqual(data.values.map((v) => [v.label, v.value, v.format]), [
-    ['CPU', 0.37, 'percent'], ['Mem', 2048, 'bytes'], ['Up', 3700, 'duration'], ['Name', 'core-1', 'text'],
+    ['CPU', 0.37, 'percent'], ['Pct', 0.37, 'percent'], ['Tiny', 0.008, 'percent'], ['Mem', 2048, 'bytes'], ['Up', 3700, 'duration'], ['Name', 'core-1', 'text'],
     ['Count', 3, 'number'], ['Second', 2, 'number'], ['Missing', null, 'number'],
   ]);
 });
@@ -90,4 +92,13 @@ test('post body, forbidden headers and bad payloads', async () => {
   await assert.rejects(() => customApi.fetch(base({ http: fakeHttp({ 'GET /api/stats': { data: 'text' } }) })), /unexpected|JSON/i);
   assert.ok(customApi.demo('values', 'small').values.length);
   assert.ok(customApi.demo('list', 'small').rows.length);
+});
+
+test('header names are rejected at save time', () => {
+  const ok = validateWidget({ config: { url: 'http://svc/a', headers: [{ name: 'X-Api-Key', value: 'vvvv' }] } }, customApi);
+  assert.deepEqual(ok.errors, []);
+  for (const name of ['Host', 'content-length', 'Bad Name', 'X_Key', 'a'.repeat(81)]) {
+    const r = validateWidget({ config: { url: 'http://svc/a', headers: [{ name, value: 'vvvv' }] } }, customApi);
+    assert.match(r.errors.join(' '), /Header name must be/, name);
+  }
 });
