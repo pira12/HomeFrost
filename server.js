@@ -13,6 +13,8 @@ import { startIconLibrary, handleIconRequest } from './lib/icons.js';
 import * as registry from './lib/widgets/registry.js';
 import { WidgetEngine } from './lib/widgets/engine.js';
 import { widgetRoutes } from './lib/widgets/routes.js';
+import { createHttp } from './lib/widgets/http.js';
+import { geocode } from './lib/widgets/geocode.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -56,6 +58,7 @@ const engine = new WidgetEngine({
   demo: discovery.demo,
 });
 engine.start();
+const geocodeHttp = createHttp({ timeout: 5000, maxBytes: 256 * 1024 });
 
 // ---------- helpers ----------
 const SECURITY_HEADERS = {
@@ -264,6 +267,14 @@ async function api(req, res, url) {
 
   if (p === '/api/admin/state' && m === 'GET') {
     return send(res, 200, { settings: adminSettings(), apps: allApps({ includeHidden: true }), status: discovery.status });
+  }
+
+  if (p === '/api/admin/geocode' && m === 'GET') {
+    if (discovery.demo) {
+      return send(res, 200, [{ name: 'Amsterdam', country: 'Netherlands', admin1: 'North Holland', lat: 52.37403, lon: 4.88969 }, { name: 'Amsterdam', country: 'United States', admin1: 'New York', lat: 42.93869, lon: -74.18847 }]);
+    }
+    try { return send(res, 200, await geocode(geocodeHttp, url.searchParams.get('q'))); }
+    catch { return fail(res, 502, 'Could not search for places right now'); }
   }
 
   if (p === '/api/admin/settings' && m === 'PUT') {

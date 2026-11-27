@@ -32,8 +32,8 @@ test('loads clock', async () => {
   assert.equal(getType('clock'), clock);
   assert.equal(typeof clock.fetch, 'function');
   assert.equal(clock.category, 'Built-in');
-  assert.deepEqual(await clock.fetch({ config: { timezone: 'Europe/Amsterdam' } }), { data: { tz: 'Europe/Amsterdam' } });
-  assert.deepEqual(clock.demo('digital', 'small'), { tz: null });
+  assert.deepEqual(await clock.fetch({ config: { timezone: 'Europe/Amsterdam' } }), { data: { tz: 'Europe/Amsterdam', format: 'auto', seconds: false } });
+  assert.deepEqual(clock.demo('digital', 'small'), { tz: null, format: 'auto', seconds: false });
   assert.equal(getType('nope'), undefined);
 });
 
