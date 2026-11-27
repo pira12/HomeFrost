@@ -9,7 +9,7 @@
 // type's `fields` (not options); a handle is { key, field, root, input, get(), set(value) }. `form` is the
 // element holding all generic and type fields (append extra UI to it or to handle.root).
 import { api, el, iconEl, toast } from './common.js';
-import { mountWidget } from './widgets/host.js';
+import { mountWidget, unmountWidget } from './widgets/host.js';
 
 export const fieldEnhancers = {};
 
@@ -217,7 +217,7 @@ function defaultFor(f) {
 }
 
 /** Build one control. Returns a handle { key, field, root, input, get(), set(v) }. `secretSet` only applies to secrets. */
-function buildField(f, value, secretSet) {
+function buildField(f, value, secretSet, inList = false) {
   const h = { key: f.key, field: f };
   const t = f.type;
   if (t === 'boolean') {
@@ -231,7 +231,7 @@ function buildField(f, value, secretSet) {
     Object.assign(h, { root: row, input, get: () => input.checked, set: (v) => { input.checked = v === true; } });
     return h;
   }
-  if (t === 'list') return buildList(f, h, Array.isArray(value) ? value : []);
+  if (t === 'list') return buildList(f, h, Array.isArray(value) ? value : [], secretSet);
   let input;
   if (t === 'select') {
     input = el('select', 'input');
@@ -258,7 +258,8 @@ function buildField(f, value, secretSet) {
     const saved = secretSet && !ed.clear.has(f.key);
     input.placeholder = saved ? 'Saved — type to replace' : (f.placeholder || '');
     h.root = labelWrap(f, input);
-    if (secretSet) {
+    // Secrets inside list rows have no Remove button: deleting the row removes its secret.
+    if (secretSet && !inList) {
       const rm = el('button', 'btn ghost small', 'Remove');
       rm.type = 'button';
       rm.addEventListener('click', () => {
@@ -275,7 +276,7 @@ function buildField(f, value, secretSet) {
   return h;
 }
 
-function buildList(f, h, items) {
+function buildList(f, h, items, setMap) {
   const root = el('div', 'field list-field');
   root.append(el('span', 'list-label', f.label || f.key));
   const rowsBox = el('div', 'list-rows');
@@ -287,7 +288,9 @@ function buildList(f, h, items) {
   const addRow = (vals = {}) => {
     const r = el('div', 'list-row');
     const handles = (f.itemFields || []).map((sf) => {
-      const sh = buildField(sf, vals[sf.key] ?? defaultFor(sf), false);
+      // secret item values are never sent to the browser: `setMap` ({ rowKey: true }) says which rows already have one
+      const isSet = sf.type === 'secret' && setMap && typeof setMap === 'object' && Object.hasOwn(setMap, vals[f.itemFields[0].key]);
+      const sh = buildField(sf, sf.type === 'secret' ? '' : (vals[sf.key] ?? defaultFor(sf)), isSet, true);
       if (sf.type !== 'boolean') sh.input?.setAttribute('aria-label', sf.label || sf.key);
       return sh;
     });
@@ -340,7 +343,7 @@ function openEditor(type, widget) {
   $('wedit-sub').textContent = type.description || type.category;
   $('wedit-icon').replaceChildren(iconEl({ title: type.name, icon: type.icon }));
   $('wedit-error').classList.add('hidden');
-  $('wedit-preview').replaceChildren();
+  clearPreview();
   $('wedit-preview').classList.add('hidden');
 
   const g = (ed.generic = {});
@@ -355,7 +358,7 @@ function openEditor(type, widget) {
   if (views.length > 1) {
     g.view = el('select', 'input');
     for (const [k, v] of views) { const o = el('option', null, v); o.value = k; g.view.append(o); }
-    g.view.value = widget?.view && type.views[widget.view] ? widget.view : views[0][0];
+    g.view.value = widget?.view && (type.views || {})[widget.view] ? widget.view : views[0][0];
     row2.append(labelWrap({ label: 'View' }, g.view));
   }
   if (type.sizes.length > 1) {
@@ -368,7 +371,7 @@ function openEditor(type, widget) {
 
   // type fields
   for (const f of type.fields) {
-    const h = buildField(f, cfg[f.key] ?? defaultFor(f), !!set[f.key]);
+    const h = buildField(f, cfg[f.key] ?? defaultFor(f), f.type === 'list' ? set[f.key] : !!set[f.key]);
     ed.fields.set(f.key, h);
     form.append(h.root);
   }
@@ -455,6 +458,13 @@ async function save(e) {
   btn.disabled = false;
 }
 
+// Stop the previewed widget's timers before its card is replaced or the dialog closes.
+function clearPreview() {
+  const box = $('wedit-preview');
+  for (const c of box.children) unmountWidget(c);
+  box.replaceChildren();
+}
+
 async function runTest() {
   const box = $('wedit-preview');
   const btn = $('wedit-test');
@@ -463,21 +473,24 @@ async function runTest() {
   const body = collect();
   if (ed.widget) body.id = ed.widget.id;
   box.classList.remove('hidden');
+  clearPreview();
   box.replaceChildren(el('div', 'muted', 'Testing…'));
   btn.disabled = true;
   try {
     const r = await api('/api/admin/widgets/test', { method: 'POST', body });
     const card = el('article');
+    clearPreview();
     box.replaceChildren(card);
     box.dataset.size = body.size || ed.type.sizes[0];
     await mountWidget(card, {
-      id: 'preview', type: ed.type.id, view: body.view || Object.keys(ed.type.views)[0],
+      id: 'preview', type: ed.type.id, view: body.view || Object.keys(ed.type.views || {})[0],
       title: body.title, size: body.size || ed.type.sizes[0], icon: ed.type.icon, data: r.data ?? null, error: null,
     });
     if (r.badge != null) box.append(el('p', 'hint', `Badge: ${r.badge}`));
   } catch (ex) {
     const msg = el('p', 'error', ex.message);
     msg.setAttribute('role', 'alert');
+    clearPreview();
     box.replaceChildren(msg);
   }
   btn.disabled = false;
@@ -494,6 +507,7 @@ export function initWidgets(deps) {
   $('catalog-close').addEventListener('click', () => cat.dlg.close());
   $('catalog-search').addEventListener('input', (e) => { cat.term = e.target.value; renderCatalog(); });
   $('wedit-cancel').addEventListener('click', () => ed.dlg.close());
+  ed.dlg.addEventListener('close', clearPreview);
   $('wedit-test').addEventListener('click', runTest);
   $('wedit-form').addEventListener('submit', save);
 

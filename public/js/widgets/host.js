@@ -48,6 +48,13 @@ function renderFoot(card, widget) {
   card.classList.toggle('is-stale', !!widget.stale && !widget.error);
 }
 
+/** Run the renderer's cleanup and invalidate pending renders, for a card that is being thrown away. */
+export function unmountWidget(card) {
+  if (!card) return;
+  card._token = (card._token || 0) + 1;
+  cleanup(card);
+}
+
 /** Fill `card` for `widget`. Safe to call repeatedly; the body only re-renders when the widget JSON changed. */
 export async function mountWidget(card, widget) {
   card.classList.add('w-card', 'glass');
