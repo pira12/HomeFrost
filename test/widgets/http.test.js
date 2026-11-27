@@ -214,3 +214,28 @@ test('sameOriginRedirects refuses to follow to another origin and keeps custom h
     assert.equal(seen.length, 1);
   } finally { first.close(); other.close(); }
 });
+
+test('cross-origin redirect drops token, session and auth style headers, keeps others', async () => {
+  let seen;
+  const b = await serve((req, res) => { seen = req.headers; res.end('{}'); });
+  const a = await serve((req, res) => { res.statusCode = 302; res.setHeader('location', `${b.url}/x`); res.end(); });
+  try {
+    await createHttp().get(`${a.url}/go`, { headers: {
+      'X-Plex-Token': 'p', 'X-Emby-Token': 'e', 'X-FTL-SID': 's', 'X-Session-Id': 'si', 'X-Auth-User': 'au', 'X-Other': 'o',
+    } });
+    for (const h of ['x-plex-token', 'x-emby-token', 'x-ftl-sid', 'x-session-id', 'x-auth-user']) assert.equal(seen[h], undefined, h);
+    assert.equal(seen['x-other'], 'o');
+  } finally { a.close(); b.close(); }
+});
+
+test('401 after a cross-origin redirect that dropped credentials says to use the new URL', async () => {
+  const b = await serve((req, res) => { res.statusCode = req.headers.authorization ? 200 : 401; res.end('{}'); });
+  const a = await serve((req, res) => { res.statusCode = 301; res.setHeader('location', `${b.url}/x`); res.end(); });
+  try {
+    await assert.rejects(createHttp().get(`${a.url}/go`, { auth: { type: 'bearer', token: 'secret-t' } }),
+      (e) => e instanceof WidgetError && e.status === 401 && e.message === 'The service redirected to another address (for example http → https); use that URL');
+    await assert.rejects(createHttp().get(`${a.url}/go`, { auth: { type: 'query', name: 'apikey', value: 'q' } }), /use that URL/);
+    // nothing was dropped: a plain access-denied
+    await assert.rejects(createHttp().get(`${a.url}/go`), /Access denied/);
+  } finally { a.close(); b.close(); }
+});
