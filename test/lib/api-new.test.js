@@ -200,3 +200,18 @@ test('groups: rename one everywhere and show it as a folder', async () => {
   assert.equal((await call('POST', '/api/admin/groups/rename', { body: { from: 'Knowledge', to: '' } })).status, 400);
   assert.equal((await call('POST', '/api/admin/groups/rename', { auth: false, body: { from: 'Knowledge', to: 'X' } })).status, 401);
 });
+
+test('groups: add an empty one, then remove it with its apps going elsewhere', async () => {
+  const a = await call('POST', '/api/admin/groups', { body: { name: 'Games' } });
+  assert.equal(a.status, 200, a.text);
+  let d = await call('GET', '/api/dashboard');
+  assert.ok(d.json.settings.customGroups.includes('Games'));
+  await call('POST', '/api/admin/apps', { body: { title: 'Steam', url: 'http://steam.lan', group: 'Games' } });
+  const r = await call('POST', '/api/admin/groups/remove', { body: { name: 'Games', into: 'Fun' } });
+  assert.equal(r.status, 200, r.text);
+  d = await call('GET', '/api/dashboard');
+  assert.equal(d.json.apps.find((x) => x.title === 'Steam').group, 'Fun');
+  assert.ok(!d.json.settings.customGroups.includes('Games'));
+  assert.equal((await call('POST', '/api/admin/groups', { body: { name: '' } })).status, 400);
+  assert.equal((await call('POST', '/api/admin/groups', { auth: false, body: { name: 'X' } })).status, 401);
+});

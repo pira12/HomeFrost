@@ -186,12 +186,13 @@ When you're signed in as admin, the dashboard shows an extra **Edit layout** but
 - drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
 - focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end),
 - **drag the handle on a group's right edge** to make it a third, half, two thirds or the full width of the row, so smaller groups sit side by side (on phones every group is full width),
+- add a group with **+ Add group**, or remove one with **Remove** next to its name,
 - **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile,
 - press **Hide** on a tile to take an app off the dashboard right away (for example one that's down for now). It stays in **Admin → Apps**, under **Hidden**, where you can show it again.
 
 In edit mode a tap or click on a tile never opens the app, so you can grab tiles without launching them.
 
-**Done** saves the new order and group widths; **Cancel** throws them away. Renaming a group, making a folder and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
+**Done** saves the new order and group widths; **Cancel** throws them away. Renaming, adding and removing a group, making a folder and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
 
 ![Editing the layout](images/edit-mode.webp)
 
@@ -199,6 +200,8 @@ In edit mode a tap or click on a tile never opens the app, so you can grab tiles
 
 HomeFrost sorts discovered apps into groups by what they do (Media, Network, Monitoring…). You decide the rest:
 
+- **Add a group** with **+ Add group** at the end of the groups in edit mode, or under **Admin → Apps → Groups**. A new group stays, even while it's empty, so you can drag apps into it.
+- **Remove a group** with **Remove** next to its name. Its apps move to **Apps**, and so do apps discovered for it later.
 - **Move an app** to another group by dragging its tile there in edit mode, or by changing **Group** when you edit it.
 - **Rename a group** by clicking its name in edit mode, or under **Admin → Apps → Groups**. The new name sticks for apps discovered into the group later. Rename it to the name of another group to merge the two.
 - **Resize a group** by dragging the handle on its right edge in edit mode. With the arrow keys on the focused handle it works without a mouse too.
