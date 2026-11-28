@@ -22,7 +22,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - Custom API widget: **extra requests**, reached with `@name.` paths.
 - **Group widths**: in edit mode, drag a group's right edge to make it a third, half or two thirds of the row, so small groups sit side by side.
 - **Page width** setting (Narrow, Standard, Wide, Full screen width) under Admin → Appearance → General.
-- **Groups you control**: rename a group (also for apps discovered into it later), merge two groups, and show any group as an **iOS-style folder** that opens on click. From edit mode on the dashboard or Admin → Apps → Groups.
+- **Groups you control**: add your own groups (kept even while empty), remove groups (their apps move to Apps), rename a group (also for apps discovered into it later), merge two groups, and show any group as an **iOS-style folder** that opens on click. From edit mode on the dashboard or Admin → Apps → Groups.
 - **Hiding apps made easy**: a **Hide** button on every tile in edit mode, and in Admin → Apps a filter for apps that are not responding (with **Hide all**) or hidden. Useful for apps that are down for now, or sites a proxy still lists after they're gone.
 
 ### Changed

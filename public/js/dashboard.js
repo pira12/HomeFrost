@@ -423,6 +423,55 @@ async function toggleFolder(section, fold) {
   } catch (e) { toast(e.message, true); }
 }
 
+// Changes that add or remove whole groups: save the layout so far, make the change, then reload and keep editing.
+async function groupChange(fn) {
+  await stopEditing(true);
+  try { return await fn(); } finally {
+    lastJson = ''; lastShape = '';
+    await load();
+    startEditing();
+  }
+}
+
+function addGroupInline(btn) {
+  const input = el('input', 'group-rename group-new');
+  input.placeholder = 'Group name';
+  input.maxLength = 40;
+  input.setAttribute('aria-label', 'New group name');
+  btn.replaceWith(input);
+  input.focus();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const name = input.value.trim();
+    input.replaceWith(btn);
+    if (!save || !name) return;
+    try {
+      const r = await groupChange(() => api('/api/admin/groups', { method: 'POST', body: { name, page: currentPage() } }));
+      toast(`Added ${r.name}. Drag apps into it.`);
+      [...document.querySelectorAll('#groups .grid')].find((g) => g.dataset.group === r.name)?.closest('.group')?.scrollIntoView({ block: 'center', behavior: 'smooth' });
+    } catch (e) { toast(e.message, true); }
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
+async function removeGroupAsk(section) {
+  const grid = section.querySelector('.grid');
+  const name = grid.dataset.group;
+  const n = grid.querySelectorAll('.tile').length;
+  const into = name.toLowerCase() === 'apps' ? 'Other' : 'Apps';
+  if (n && !window.confirm(`Remove ${name}? Its ${n} app${n === 1 ? '' : 's'} move to ${into}, and so do apps found for it later.`)) return;
+  try {
+    await groupChange(() => api('/api/admin/groups/remove', { method: 'POST', body: { name, into } }));
+    toast(n ? `Removed ${name}. Its apps are now in ${into}.` : `Removed ${name}`);
+  } catch (e) { toast(e.message, true); }
+}
+
 // In edit mode, click a group's name to rename it. Saved right away; renaming to an existing name merges the two.
 function renameGroupInline(section) {
   const title = section.querySelector('.group-title');
@@ -446,16 +495,15 @@ function renameGroupInline(section) {
     const merge = name.toLowerCase() !== old.toLowerCase()
       && [...document.querySelectorAll('#groups .group .grid')].some((g) => g.dataset.group.toLowerCase() === name.toLowerCase());
     try {
-      const r = await api('/api/admin/groups/rename', { method: 'POST', body: { from: old, to: name } });
-      data.settings.groupFolders = r.settings.groupFolders;
-      data.settings.pages = r.settings.pages;
       if (merge) {
-        // Two sections become one: save what was arranged so far and start over with the merged group.
-        await stopEditing(true);
-        startEditing();
+        // Two sections become one: save what was arranged so far, merge, and start over with the merged group.
+        const r = await groupChange(() => api('/api/admin/groups/rename', { method: 'POST', body: { from: old, to: name } }));
         toast(`Moved the apps of ${old} into ${r.name}`);
         return;
       }
+      const r = await api('/api/admin/groups/rename', { method: 'POST', body: { from: old, to: name } });
+      data.settings.groupFolders = r.settings.groupFolders;
+      data.settings.pages = r.settings.pages;
       title.textContent = r.name;
       grid.dataset.group = r.name;
       section.querySelector('.group-page').dataset.group = r.name;
@@ -490,6 +538,9 @@ function render() {
     if (!byGroup.has(g)) byGroup.set(g, []);
     byGroup.get(g).push(app);
   }
+  for (const g of settings.customGroups || []) {
+    if (![...byGroup.keys()].some((k) => k.toLowerCase() === g.toLowerCase())) byGroup.set(g, []);
+  }
   const root = $('groups');
   root.replaceChildren();
   const folders = new Set((settings.groupFolders || []).map((x) => x.toLowerCase()));
@@ -516,7 +567,11 @@ function render() {
     const fold = el('button', 'group-fold');
     fold.type = 'button';
     fold.addEventListener('click', () => toggleFolder(section, fold));
-    h.append(picker, fold);
+    const remove = el('button', 'group-remove', 'Remove');
+    remove.type = 'button';
+    remove.title = 'Remove this group';
+    remove.addEventListener('click', () => removeGroupAsk(section));
+    h.append(picker, fold, remove);
     const grid = el('div', 'grid');
     grid.dataset.group = g;
     for (const app of list) grid.append(tile(app, i++, settings));
@@ -538,6 +593,10 @@ function render() {
     section.append(resizeGrip(section));
     root.append(section);
   }
+  const add = el('button', 'group-add', '+ Add group');
+  add.type = 'button';
+  add.addEventListener('click', () => addGroupInline(add));
+  root.append(add);
   $('bookmarks').replaceChildren(...(bookmarks || []).map((g) => bookmarkCard(g, settings)));
   fillGroupPickers();
 
@@ -812,6 +871,7 @@ function startEditing() {
     }),
     sortable({
       containers: () => [...document.querySelectorAll('.group:not(.hidden) .grid')], item: '.tile',
+      onChange: ({ from, to }) => { for (const g of [from, to]) g.closest('.group').querySelector('.count').textContent = String(g.querySelectorAll('.tile').length); },
       onDropTarget: ({ item }) => toast(`To move ${item.closest('.group').querySelector('h2').firstChild.textContent} to another page, pick the page next to the group's name.`),
     }),
     sortable({
