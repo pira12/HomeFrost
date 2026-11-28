@@ -46,14 +46,26 @@ Open `http://<server>:7575/admin`, enter the setup code from the log and choose 
 
 ## TrueNAS SCALE (24.10 or newer)
 
-1. Copy this repository to a dataset, for example `/mnt/tank/apps/homefrost`.
+TrueNAS's **Install via YAML** can't build an image, so you build it once in the shell and then point the app at it. Replace `tank/apps` below with your own pool and dataset (for example `/mnt/main/appData`).
+
+1. Open **System → Shell** and build the image:
+
+   ```sh
+   sudo mkdir -p /mnt/tank/apps/homefrost/data
+   cd /mnt/tank/apps/homefrost
+   sudo git clone https://github.com/pira12/HomeFrost.git src
+   cd src && sudo docker build -t homefrost:latest .
+   ```
+
+   No `git` on your system? Replace the `git clone` line with `curl -L https://github.com/pira12/HomeFrost/archive/refs/heads/main.tar.gz | sudo tar xz && sudo mv HomeFrost-main src`.
+
 2. In TrueNAS: **Apps → Discover Apps → ⋮ → Install via YAML**, name it `homefrost`, and paste:
 
    ```yaml
    services:
      homefrost:
-       build: /mnt/tank/apps/homefrost
        image: homefrost:latest
+       pull_policy: never        # use the image you just built, don't look for it online
        restart: unless-stopped
        ports:
          - "7575:7575"
@@ -64,10 +76,14 @@ Open `http://<server>:7575/admin`, enter the setup code from the log and choose 
          - no-new-privileges:true
    ```
 
+   If the install fails with `pull access denied for homefrost`, the image from step 1 is missing (check with `sudo docker images | grep homefrost`). If it says `path ... not found` or `bind source path does not exist`, a path in the YAML doesn't match your pool.
+
 3. Open the app's logs in TrueNAS to find the setup code, then go to `http://<truenas-ip>:7575/admin`.
 4. Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**). Paste it in HomeFrost under **Admin → Discovery → TrueNAS**, with your TrueNAS IP as the address.
 
 Docker discovery alone already finds your TrueNAS apps. The API key only adds TrueNAS's own metadata: official names, icons, versions and **Update** badges.
+
+**Updating:** run `cd /mnt/tank/apps/homefrost/src && sudo git pull && sudo docker build -t homefrost:latest .`, then **Apps → homefrost → Restart**. Your settings stay in the `data` folder.
 
 ## Without Docker
 
