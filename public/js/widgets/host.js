@@ -1,7 +1,8 @@
 // Widget host: builds the glass card for each widget, loads its renderer and keeps it up to date.
 //
 // Renderer contract (full version at the top of kit.js):
-//   /js/widgets/<type>.js  ->  export function render(el, data, { size, view, title }) { ... }
+//   /js/widgets/<type>.js  ->  export function render(el, data, { size, view, title, id, canEdit }) { ... }
+//   (`canEdit` is true when an admin is signed in; only local widgets such as notes use it)
 //   - uses kit.js only, never innerHTML with data, may return a cleanup function
 //   - throwing (or a missing module) shows "This widget could not be shown" for that card only
 //
@@ -56,7 +57,7 @@ export function unmountWidget(card) {
 }
 
 /** Fill `card` for `widget`. Safe to call repeatedly; the body only re-renders when the widget JSON changed. */
-export async function mountWidget(card, widget) {
+export async function mountWidget(card, widget, { canEdit = false } = {}) {
   card.classList.add('w-card', 'glass');
   card.dataset.id = widget.id;
   card.dataset.size = widget.size || 'small';
@@ -65,7 +66,7 @@ export async function mountWidget(card, widget) {
   renderHead(card, widget);
   renderFoot(card, widget);
 
-  const json = JSON.stringify([widget.data, widget.error, widget.size, widget.view, widget.title, widget.type]);
+  const json = JSON.stringify([widget.data, widget.error, widget.size, widget.view, widget.title, widget.type, canEdit]);
   if (card._json === json) return;
   card._json = json;
   const token = (card._token = (card._token || 0) + 1);
@@ -84,7 +85,7 @@ export async function mountWidget(card, widget) {
     if (card._token !== token) return; // a newer render superseded this one
     if (!mod) throw new Error('no renderer');
     body.replaceChildren();
-    const out = await mod.render(body, widget.data, { size: widget.size, view: widget.view, title: widget.title });
+    const out = await mod.render(body, widget.data, { size: widget.size, view: widget.view, title: widget.title, id: widget.id, canEdit });
     if (card._token !== token) { if (typeof out === 'function') out(); return; }
     card._cleanup = typeof out === 'function' ? out : null;
   } catch {
@@ -95,7 +96,7 @@ export async function mountWidget(card, widget) {
 }
 
 /** Keep `section` in sync with `widgets` (array from /api/widgets), keyed by widget id and in the given order. */
-export function renderWidgets(section, widgets) {
+export function renderWidgets(section, widgets, opts = {}) {
   const existing = new Map([...section.children].map((c) => [c.dataset.id, c]));
   const ids = new Set(widgets.map((w) => w.id));
   for (const [id, card] of existing) {
@@ -105,7 +106,7 @@ export function renderWidgets(section, widgets) {
     let card = existing.get(w.id);
     if (!card) card = el('article');
     if (section.children[i] !== card) section.insertBefore(card, section.children[i] || null);
-    mountWidget(card, w);
+    mountWidget(card, w, opts);
   });
   section.classList.toggle('hidden', widgets.length === 0);
 }
