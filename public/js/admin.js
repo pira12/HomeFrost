@@ -148,7 +148,12 @@ function renderApps() {
     if (app.overridden) title.append(el('span', 'chip edited', 'Edited'));
     if (app.state && app.state !== 'link') { const d = el('span', `dot ${app.state}`); d.title = app.state; title.append(d); }
     if (app.hidden) title.append(el('span', 'chip', 'Hidden'));
-    else if (isDown(app)) title.append(el('span', 'chip down', app.state === 'stopped' ? 'Stopped' : 'Not responding'));
+    else if (isDown(app)) {
+      const why = app.status && !app.status.up && app.status.error ? app.status.error : '';
+      const chip = el('span', 'chip down', app.state === 'stopped' ? 'Stopped' : why ? `Not responding: ${why}` : 'Not responding');
+      if (app.status) chip.title = `HomeFrost checks ${app.checkUrl || app.url} from its own container. Set a Check URL in the app's settings if that address only works from your browser.`;
+      title.append(chip);
+    }
     info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
     row.append(info, el('span', 'group-name', app.group || ''));
 
@@ -349,7 +354,7 @@ function fillForms() {
 
   const hf = $('host-form').elements;
   hf.publicHost.value = s.publicHost || '';
-  hf.statusChecks.checked = s.statusChecks !== false;
+  hf.statusChecks.checked = !!s.statusChecks;
 
   const secretInput = (input, isSet, label) => { input.value = ''; input.placeholder = isSet ? 'Saved. Leave empty to keep it.' : label; };
   const tf = $('traefik-form').elements;
@@ -391,6 +396,7 @@ function fillForms() {
   lk.showSystem.checked = s.showSystem;
   lk.showWidgets.checked = s.showWidgets !== false;
   lk.units.value = s.units || 'metric';
+  lk.pageWidth.value = s.pageWidth || 'standard';
   lk.groupOrder.value = (s.groupOrder || []).join('\n');
 
 
@@ -484,6 +490,7 @@ $('look-form').addEventListener('submit', (e) => {
     showSystem: f.showSystem.checked,
     showWidgets: f.showWidgets.checked,
     units: f.units.value,
+    pageWidth: f.pageWidth.value,
     groupOrder: f.groupOrder.value.split('\n').map((s) => s.trim()).filter(Boolean),
   });
 });
