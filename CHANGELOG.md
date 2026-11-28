@@ -27,6 +27,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Changed
 
+- Status checks are off until you turn them on (Admin → Discovery → Links). A down app keeps its subtitle and shows its state with a red dot and the tooltip.
 - **Safer Docker access by default**: the included compose file no longer gives HomeFrost the Docker socket. A socket proxy that only allows listing containers sits in between, on a private network. HomeFrost reads its endpoint from the new `DOCKER_HOST` variable.
 - The Docker base image is pinned to an exact Node.js and Alpine version, and Dependabot proposes updates for it and for the CI actions every week.
 - `npm run check` fails if an npm dependency is added, or if code imports anything other than Node's built-ins and HomeFrost's own files.

@@ -354,7 +354,7 @@ function fillForms() {
 
   const hf = $('host-form').elements;
   hf.publicHost.value = s.publicHost || '';
-  hf.statusChecks.checked = s.statusChecks !== false;
+  hf.statusChecks.checked = !!s.statusChecks;
 
   const secretInput = (input, isSet, label) => { input.value = ''; input.placeholder = isSet ? 'Saved. Leave empty to keep it.' : label; };
   const tf = $('traefik-form').elements;

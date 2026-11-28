@@ -135,10 +135,10 @@ Only `http(s)` URLs are accepted, from labels as from anywhere else.
 
 ## Status checks
 
-With **Discovery → Links → Check whether apps are up** on (the default), HomeFrost asks each app's address once a minute, while someone has the dashboard open:
+Status checks are **off** until you turn on **Discovery → Links → Check whether apps are up**. Then HomeFrost asks each app's address once a minute, while someone has the dashboard open:
 
 - Any HTTP answer below 500 counts as **up**, so a login page answering 401 is up. The tile's tooltip shows the response time.
-- No answer, a refused connection, a timeout or a 5xx error counts as **down**: the tile is dimmed, says "Not responding" and gets a red dot.
+- No answer, a refused connection, a timeout or a 5xx error counts as **down**: the tile gets a red dot, and its tooltip says why (for example "Down: Host not found"). The subtitle stays as it is.
 - Links you add yourself and apps found through a proxy are checked at their URL. Docker apps are checked only when **Address for discovered apps** is set, because the server can't know which address your browser uses for `{host}`; they always show their container state anyway.
 - In an app's settings you can turn the check off or give it a separate **check URL**, for example a `/health` endpoint, or a LAN address when the link itself is a public one the server can't reach.
 
