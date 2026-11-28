@@ -28,7 +28,10 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - name: Build image
-        run: docker build -t homefrost:ci .
+        # Lock the files down first, as on NAS datasets, so the image must not depend on them being world-readable.
+        run: |
+          chmod -R go-rwx .
+          docker build -t homefrost:ci .
       - name: Smoke test
         run: |
           docker run -d --name hf -p 7575:7575 -e DEMO=1 homefrost:ci
