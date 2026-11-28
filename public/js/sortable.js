@@ -2,11 +2,13 @@
 // Items move within their container and, when containers share a `group`, between them.
 // Keyboard: focus an item and use the arrow keys to move it; Home/End jump to the start or end.
 //
-//   const s = sortable({ containers: () => [...], item: '.tile', group: 'apps', onChange });
+//   const s = sortable({ containers: () => [...], item: '.tile', onChange, onDropTarget });
 //   s.destroy();
+// Elements with [data-drop-target] (navbar tabs) also accept items: dropping there calls
+// onDropTarget({ item, target }) and puts the item back where it came from.
 const DRAG_START_PX = 6;
 
-export function sortable({ containers, item, onChange = () => {} }) {
+export function sortable({ containers, item, onChange = () => {}, onDropTarget = null }) {
   let drag = null; // { el, ghost, from, dx, dy, startX, startY, started, pointerId }
   const lists = () => containers().filter(Boolean);
   const itemsOf = (c) => [...c.children].filter((n) => n.matches(item));
@@ -40,7 +42,7 @@ export function sortable({ containers, item, onChange = () => {} }) {
     if (!el || e.button > 0 || !lists().includes(el.parentElement)) return;
     if (e.target.closest('input, textarea, select, button:not(.drag-handle)')) return;
     const r = el.getBoundingClientRect();
-    drag = { el, from: el.parentElement, startX: e.clientX, startY: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, started: false, pointerId: e.pointerId };
+    drag = { el, from: el.parentElement, home: el.nextElementSibling, startX: e.clientX, startY: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, started: false, pointerId: e.pointerId };
     e.preventDefault();
   }
 
@@ -50,7 +52,8 @@ export function sortable({ containers, item, onChange = () => {} }) {
     const ghost = el.cloneNode(true);
     ghost.classList.add('drag-ghost');
     ghost.removeAttribute('id');
-    Object.assign(ghost.style, { width: `${r.width}px`, height: `${r.height}px` });
+    // shrink toward the grab point when hovering a drop target, so it stays under the pointer
+    Object.assign(ghost.style, { width: `${r.width}px`, height: `${r.height}px`, transformOrigin: `${drag.dx}px ${drag.dy}px` });
     document.body.append(ghost);
     drag.ghost = ghost;
     el.classList.add('drag-source');
@@ -65,8 +68,10 @@ export function sortable({ containers, item, onChange = () => {} }) {
       begin();
     }
     e.preventDefault();
-    drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px)`;
-    place(e.clientX, e.clientY);
+    const target = onDropTarget ? document.elementFromPoint(e.clientX, e.clientY)?.closest('[data-drop-target]') : null;
+    drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px)${target ? ' scale(0.35)' : ''}`;
+    if (target !== drag.target) { drag.target?.classList.remove('drop-hover'); target?.classList.add('drop-hover'); drag.target = target; }
+    if (target) drag.ghost.classList.add('over-target'); else { drag.ghost.classList.remove('over-target'); place(e.clientX, e.clientY); }
     // scroll near the window edges
     const edge = 60;
     if (e.clientY < edge) window.scrollBy(0, -12); else if (e.clientY > innerHeight - edge) window.scrollBy(0, 12);
@@ -74,16 +79,23 @@ export function sortable({ containers, item, onChange = () => {} }) {
 
   function end(e) {
     if (!drag || (e && e.pointerId !== drag.pointerId)) return;
-    const { el, ghost, from, started } = drag;
+    const { el, ghost, from, home, started, target } = drag;
     drag = null;
     if (!started) return;
     ghost.remove();
+    target?.classList.remove('drop-hover');
     el.classList.remove('drag-source');
     document.documentElement.classList.remove('is-dragging');
     // the click that follows a drag must not open the tile
     const block = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
     el.addEventListener('click', block, { capture: true, once: true });
     setTimeout(() => el.removeEventListener('click', block, { capture: true }), 50);
+    if (target) {
+      // back to where it started; the page change is the caller's job
+      if (home && home.parentElement === from) from.insertBefore(el, home); else from.append(el);
+      onDropTarget({ item: el, target });
+      return;
+    }
     onChange({ item: el, from, to: el.parentElement });
   }
 

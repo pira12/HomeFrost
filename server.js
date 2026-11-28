@@ -461,6 +461,25 @@ async function api(req, res, url) {
     };
     reorder(state.widgets, b.widgets);
     reorder(state.bookmarks, b.bookmarks);
+    // Moves to another page (dropped on a navbar tab, or a group's page picker). '' = the first page.
+    const pageIds = new Set(state.settings.pages.map((p) => p.id));
+    const pageOk = (v) => typeof v === 'string' && (v === '' || pageIds.has(v));
+    for (const [id, pg] of Object.entries(b.widgetPages && typeof b.widgetPages === 'object' ? b.widgetPages : {}).slice(0, 200)) {
+      const w = state.widgets.find((x) => x.id === id);
+      if (w && pageOk(pg)) w.page = pg === state.settings.pages[0]?.id ? '' : pg;
+    }
+    for (const [id, pg] of Object.entries(b.bookmarkPages && typeof b.bookmarkPages === 'object' ? b.bookmarkPages : {}).slice(0, 200)) {
+      const g = state.bookmarks.find((x) => x.id === id);
+      if (g && pageOk(pg)) g.page = pg === state.settings.pages[0]?.id ? '' : pg;
+    }
+    for (const [group, pg] of Object.entries(b.groupPages && typeof b.groupPages === 'object' ? b.groupPages : {}).slice(0, 200)) {
+      const name = str(group, 40);
+      if (!name || !pageOk(pg)) continue;
+      // a group lives on one page: take it off the others first
+      for (const p of state.settings.pages) p.groups = p.groups.filter((x) => x.toLowerCase() !== name.toLowerCase());
+      const target = state.settings.pages.find((p) => p.id === pg) || state.settings.pages[0];
+      if (target) target.groups.push(name);
+    }
     persist();
     return send(res, 200, { ok: true });
   }

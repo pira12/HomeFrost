@@ -60,3 +60,14 @@ test('normalize fills new sections into an old settings file', () => {
   assert.deepEqual(s.notes, {});
   assert.deepEqual(s.settings.pages, []);
 });
+
+test('navbar position and page icons: chosen, guessed from the name, or rejected', async () => {
+  const { guessPageIcon } = await import('../../lib/settings.js');
+  const s = applySettings(base(), { navPosition: 'side', pages: [{ name: 'Media' }, { name: 'Lab', icon: 'gamepad' }, { name: 'Odd', icon: '<svg>' }] }).settings;
+  assert.equal(s.navPosition, 'side');
+  assert.deepEqual(s.pages.map((p) => p.icon), ['film', 'gamepad', 'grid']);
+  assert.equal(applySettings(base(), { navPosition: 'floating' }).settings.navPosition, 'bottom');
+  assert.equal(publicView(s).navPosition, 'side');
+  assert.equal(publicView(s).pages[1].icon, 'gamepad');
+  assert.deepEqual(['Home & IoT', 'Downloads', 'Monitoring', 'Photos'].map(guessPageIcon), ['house', 'download', 'activity', 'image']);
+});

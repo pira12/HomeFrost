@@ -140,3 +140,18 @@ test('backup and restore round-trip; secrets only on request; admin-only', async
   const stored = JSON.parse(fs.readFileSync(path.join(dataDir, 'homefrost.json'), 'utf8'));
   assert.ok(stored.admin && stored.admin.hash);
 });
+
+test('layout: widgets, bookmark groups and whole app groups move to another page', async () => {
+  await call('PUT', '/api/admin/settings', { body: { pages: [{ name: 'Main', groups: ['Network'] }, { name: 'Lab' }] } });
+  const bm = (await call('POST', '/api/admin/bookmarks', { body: { name: 'Links', links: [] } })).json;
+  const r = await call('POST', '/api/admin/layout', { body: { widgetPages: { n1: 'lab', nope: 'lab' }, bookmarkPages: { [bm.id]: 'lab' }, groupPages: { Network: 'lab', Media: 'missing-page' } } });
+  assert.equal(r.status, 200);
+  const st = (await call('GET', '/api/admin/state')).json;
+  assert.deepEqual(st.settings.pages.map((p) => p.groups), [[], ['Network']]);
+  assert.equal(st.bookmarks.find((b) => b.id === bm.id).page, 'lab');
+  const w = (await call('GET', '/api/admin/widgets')).json.widgets.find((x) => x.id === 'n1');
+  assert.equal(w.page, 'lab');
+  // moving back to the first page stores '' (= first page, whatever it is called)
+  await call('POST', '/api/admin/layout', { body: { widgetPages: { n1: 'main' } } });
+  assert.equal((await call('GET', '/api/admin/widgets')).json.widgets.find((x) => x.id === 'n1').page, '');
+});

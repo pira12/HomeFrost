@@ -8,7 +8,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 - **Status checks**: every tile, including your own links, is checked once a minute; down apps are marked and the tooltip shows the response time. Per-app opt-out and separate check URL.
 - **Web search** from the search bar (DuckDuckGo, Google, Bing, Brave, Startpage, Kagi or a custom URL such as SearXNG), opening typed addresses, and optional suggestions fetched by the server.
-- **Pages**: split the dashboard into tabs; groups, widgets and bookmarks each choose their page.
+- **Pages with a navbar** at the bottom (a floating dock), the side (a rail) or the top. Each page has an icon. Pages can be set up in one click from the app groups, or on the dashboard in edit mode: add a page from the navbar, drop widgets and bookmark groups on a page, move app groups with a menu. Alt+1…9 and swiping switch pages.
 - **Bookmarks**: compact link lists below the apps, included in search.
 - **Edit layout on the dashboard**: drag (or move with the keyboard) widgets, tiles and bookmark groups; drop a tile in another group to move it.
 - **Single sign-on** with OpenID Connect, and sign-in through an authenticating reverse proxy's user header.
