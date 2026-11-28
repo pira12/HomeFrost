@@ -38,6 +38,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Fixed
 
+- Web search: after a folder had been opened, Enter opened an app from that folder instead of searching the web, and search suggestions stopped appearing.
 - A folder's "down" count now matches the dots on its tiles: a running container whose status check can't reach it no longer counts as down.
 - Dragging in a single column (or a full-width widget) now uses the top and bottom half of each item to decide where it lands.
 - In edit mode, pressing or holding a tile no longer opens the app.
