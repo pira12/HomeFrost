@@ -27,7 +27,7 @@ You need Node.js 22.4 or newer. There are no dependencies to install and no buil
 1. Fork the repository and create a branch from `main`.
 2. Keep the change focused: one fix or feature per pull request.
 3. Add or update tests. Widget types need a test with a recorded fixture.
-4. Run `npm run check` and make sure it passes: it checks every JavaScript file for syntax errors and runs the tests. There is no hosted CI, so this is the check.
+4. Run `npm run check` and make sure it passes: it checks every JavaScript file for syntax errors and runs the tests. GitHub Actions runs the same check, plus a Docker build, on every push and pull request.
 5. Update the docs if behaviour or settings change.
 6. Use a [Conventional Commits](https://www.conventionalcommits.org) title, e.g. `feat(widgets): add Example widget` or `fix(admin): keep group order after rename`.
 

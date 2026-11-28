@@ -1,4 +1,4 @@
-// Pre-push check (there is no hosted CI): every JavaScript file must parse.
+// Pre-push check (CI runs it too): every JavaScript file must parse.
 // `npm run check` runs this and then the test suite.
 import { execFileSync } from 'node:child_process';
 import fs from 'node:fs';
