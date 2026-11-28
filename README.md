@@ -9,6 +9,7 @@ It finds your apps by itself, shows live widgets for the services you run, and i
 [![Node.js 22.4+](https://img.shields.io/badge/node-%E2%89%A522.4-339933?logo=node.js&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](compose.yaml)
 [![Zero dependencies](https://img.shields.io/badge/npm%20dependencies-0-brightgreen)](package.json)
+[![Tests](https://github.com/pira12/HomeFrost/actions/workflows/ci.yml/badge.svg)](https://github.com/pira12/HomeFrost/actions/workflows/ci.yml)
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
 
