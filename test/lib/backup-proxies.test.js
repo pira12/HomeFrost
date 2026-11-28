@@ -132,3 +132,14 @@ test('mergeProxied: matching container apps take the proxy address; others becom
   assert.equal(docker[1].url, 'https://mine.example.com');
   assert.deepEqual(extra.map((a) => a.id), ['traefik:graf']);
 });
+
+test('restore gives odd or duplicate ids fresh ones', () => {
+  const b = createBackup(sample());
+  b.data.widgets[0].id = '../../evil id';
+  b.data.widgets.push({ ...b.data.widgets[0] });
+  b.data.bookmarks[0].id = '<b>';
+  const { state } = restoreBackup(defaults(), b, { getType });
+  assert.match(state.widgets[0].id, /^[\w-]{1,80}$/);
+  assert.match(state.bookmarks[0].id, /^[\w-]{1,80}$/);
+  assert.equal(new Set(state.widgets.map((w) => w.id)).size, state.widgets.length);
+});

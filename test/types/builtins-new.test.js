@@ -169,3 +169,39 @@ test('custom api: @name paths read extra requests; headers only go to the same o
   assert.deepEqual(list.data.rows.map((x) => x.title), ['5', '6']);
   assert.ok(customApi.validate({ extra: [{ name: 'ok' }, { name: 'OK' }] }).some((e) => /unique/.test(e)));
 });
+
+// ---------- hostile input stays fast (the server has one thread: a slow parser would freeze it) ----------
+const fast = (fn, ms = 1500) => { const t = performance.now(); try { fn(); } catch { /* errors are fine */ } return performance.now() - t < ms; };
+
+test('feed parser stays linear on unclosed tags, comments and huge items', () => {
+  const n = 100000;
+  assert.ok(fast(() => parseFeed('<rss><channel>' + '<item>x'.repeat(n))));
+  assert.ok(fast(() => parseFeed('<feed>' + '<entry>x'.repeat(n))));
+  assert.ok(fast(() => parseFeed('<rss>' + '<!--x'.repeat(n))));
+  assert.ok(fast(() => parseFeed('<rss><channel><item><title>' + '<![CDATA['.repeat(n) + '</title></item></channel></rss>')));
+  // a missing closing tag ends the list instead of eating the rest
+  assert.equal(parseFeed('<rss><channel><item><title>a</title></item><item><title>b</title>').items.length, 1);
+});
+
+test('ical reader stays fast on hostile lines and on thousands of old recurring events', () => {
+  assert.ok(fast(() => parseEvents('BEGIN:VCALENDAR\nX;A="' + '":"'.repeat(300000) + '\nEND:VCALENDAR')));
+  const many = 'BEGIN:VCALENDAR\n' + 'BEGIN:VEVENT\nSUMMARY:x\nDTSTART:19000101T090000Z\nRRULE:FREQ=DAILY\nEND:VEVENT\n'.repeat(5000) + 'END:VCALENDAR';
+  assert.ok(fast(() => expand(parseEvents(many), Date.UTC(2026, 10, 1), Date.UTC(2026, 11, 1))));
+  // quoted colons in parameters don't end the name
+  assert.equal(parseEvents('BEGIN:VEVENT\nDTSTART;X-A="a:b":20260101T100000Z\nSUMMARY:q\nEND:VEVENT')[0].start, Date.UTC(2026, 0, 1, 10));
+});
+
+test('ical: skipping ahead in old recurring events gives the same dates', () => {
+  const from = Date.UTC(2026, 10, 1), to = Date.UTC(2026, 11, 1);
+  const iso = (list) => list.map((t) => new Date(t).toISOString());
+  const daily = { start: Date.UTC(1990, 0, 1, 8), rrule: 'FREQ=DAILY;INTERVAL=3', exdates: [] };
+  const got = occurrences(daily, from, to);
+  assert.ok(got.length >= 9 && got.length <= 11);
+  for (const t of got) assert.equal(Math.round((t - daily.start) / 86400000) % 3, 0);
+  const weekly = { start: Date.UTC(2001, 0, 1, 18), rrule: 'FREQ=WEEKLY;BYDAY=MO,FR', exdates: [] };
+  assert.deepEqual(iso(occurrences(weekly, from, to)).map((s) => new Date(s).getUTCDay()).filter((d, i, a) => a.indexOf(d) === i).sort(), [1, 5]);
+  const monthly = { start: Date.UTC(1995, 0, 15, 12), rrule: 'FREQ=MONTHLY', exdates: [] };
+  assert.deepEqual(iso(occurrences(monthly, from, to)), ['2026-11-15T12:00:00.000Z']);
+  const yearly = { start: Date.UTC(1980, 10, 20), rrule: 'FREQ=YEARLY', exdates: [] };
+  assert.deepEqual(iso(occurrences(yearly, from, to)), ['2026-11-20T00:00:00.000Z']);
+});

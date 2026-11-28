@@ -499,12 +499,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- edit mode: drag and drop ----------
-let editState = { widgetOrder: [], widgetPages: {}, bookmarkPages: {}, groupPages: {} };
+let editState = { widgetOrder: [], widgetPages: {}, bookmarkPages: {}, groupPages: {}, grids: {} };
+// group name -> tile ids in order, to save only the groups that changed
+const gridSnapshot = () => Object.fromEntries([...document.querySelectorAll('.group .grid')].map((g) => [g.dataset.group, [...g.querySelectorAll('.tile')].map((t) => t.dataset.appid).join('\n')]));
 
 function startEditing() {
   if (editing || !data?.admin) return;
   q.value = ''; closeSuggest(); showPage();
-  editState = { widgetOrder: widgetList.map((w) => w.id), widgetPages: {}, bookmarkPages: {}, groupPages: {} };
+  editState = { widgetOrder: widgetList.map((w) => w.id), widgetPages: {}, bookmarkPages: {}, groupPages: {}, grids: gridSnapshot() };
   document.documentElement.classList.add('is-editing');
   $('editbar').classList.remove('hidden');
   $('edit').setAttribute('aria-pressed', 'true');
@@ -546,7 +548,9 @@ async function stopEditing(save) {
   const body = { apps: [], widgets: [], bookmarks: [] };
   if (save) {
     syncWidgetOrder();
+    const now = gridSnapshot();
     for (const grid of document.querySelectorAll('.group .grid')) {
+      if (now[grid.dataset.group] === editState.grids[grid.dataset.group]) continue; // untouched group: leave its apps alone
       [...grid.querySelectorAll('.tile')].forEach((t, i) => body.apps.push({ id: t.dataset.appid, group: grid.dataset.group, order: i * 10 }));
     }
     body.widgets = editState.widgetOrder;

@@ -35,6 +35,6 @@ export function pageIcon(name) {
   span.className = 'page-icon';
   span.setAttribute('aria-hidden', 'true');
   // static markup from the table above, never from data
-  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${P[name] || P.grid}</svg>`;
+  span.innerHTML = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${Object.hasOwn(P, name) ? P[name] : P.grid}</svg>`;
   return span;
 }
