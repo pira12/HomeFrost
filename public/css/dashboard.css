@@ -129,8 +129,8 @@ html[data-nav="side"] .page-new { width: 76px; font-size: 12px; padding: 8px; }
 
 /* groups */
 /* layout grid: see "one shared grid" at the end */
-.group h2 { margin: 0 0 14px 6px; font-size: 15px; font-weight: 650; color: var(--text-2); display: flex; align-items: center; gap: 10px; }
-.group h2 .count { font-size: 12px; font-weight: 600; color: var(--text-3); }
+.group h2, .folder-row h2 { margin: 0 0 14px 6px; font-size: 15px; font-weight: 650; color: var(--text-2); display: flex; align-items: center; gap: 10px; }
+.group h2 .count, .folder-row h2 .count { font-size: 12px; font-weight: 600; color: var(--text-3); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 14px; }
 
 /* tiles */
@@ -230,7 +230,7 @@ html[data-width="full"] { --page-width: none; }
 }
 .group-resize:hover::before, .group-resize:focus-visible::before, .is-resizing .group-resize::before { background: var(--accent); height: 64px; }
 .is-editing .group-resize { display: block; }
-.is-editing #groups > .group { outline: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent); outline-offset: 10px; border-radius: 6px; }
+.is-editing #groups > .group { outline: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent); outline-offset: 6px; border-radius: calc(var(--radius-l) + 6px); }
 .is-resizing, .is-resizing * { cursor: ew-resize !important; user-select: none; }
 @media (max-width: 760px) { .is-editing .group-resize { display: none; } }
 
@@ -247,39 +247,34 @@ html[data-width="full"] { --page-width: none; }
 .is-editing .group .grid:empty::before { content: "Drag apps here"; grid-column: 1 / -1; display: grid; place-items: center; min-height: 84px; color: var(--text-3); font-size: 13.5px; }
 
 
-/* ---------- one shared grid: widgets, folders, app groups and bookmarks pack together ----------
-   Everything sits in a 12-column grid and fills gaps (dense), so small things share rows.
-   #widgets, .apps, #groups and #bookmarks don't make boxes of their own (display: contents). */
-.content { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 30px 20px; align-items: start; }
+/* ---------- one shared grid ----------
+   The page is one grid whose columns are exactly one app tile wide. Everything snaps to them:
+   an app tile, a small widget and a bookmark group take 1 column, a medium widget 2, a large widget
+   the full row, and a group as many columns as it has apps (set by dashboard.js). Groups use subgrid,
+   so their tiles sit on the same columns as everything around them. #widgets, .apps, #groups and
+   #bookmarks don't make boxes of their own (display: contents). */
+.content {
+  --unit: 230px;
+  display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--unit), 100%), 1fr));
+  grid-auto-flow: row dense; column-gap: 20px; row-gap: 30px; align-items: stretch;
+}
 .content > #widgets, .content > .apps, .apps > #groups, .apps > #bookmarks { display: contents; }
 .content #widgets > *, .apps > *, #groups > *, #bookmarks > * { grid-column: 1 / -1; min-width: 0; }
-.content #widgets > .w-card[data-size="small"] { grid-column: span 3; }
-.content #widgets > .w-card[data-size="medium"] { grid-column: span 6; }
-#bookmarks > .bm-group { grid-column: span 3; }
-#groups > [data-span="3"] { grid-column: span 3; }
-#groups > [data-span="4"] { grid-column: span 4; }
-#groups > [data-span="5"] { grid-column: span 5; }
-#groups > [data-span="6"] { grid-column: span 6; }
-#groups > [data-span="7"] { grid-column: span 7; }
-#groups > [data-span="8"] { grid-column: span 8; }
-#groups > [data-span="9"] { grid-column: span 9; }
-#groups > [data-span="10"] { grid-column: span 10; }
-#groups > [data-span="11"] { grid-column: span 11; }
-@media (max-width: 1099px) {
-  .content #widgets > .w-card[data-size="small"], #bookmarks > .bm-group { grid-column: span 4; }
-  .content #widgets > .w-card[data-size="medium"] { grid-column: span 8; }
-}
-@media (max-width: 760px) {
-  #groups > [data-span] { grid-column: 1 / -1; }
-  .content #widgets > .w-card[data-size="small"], #bookmarks > .bm-group { grid-column: span 6; }
-  .content #widgets > .w-card[data-size="medium"] { grid-column: 1 / -1; }
-}
-@media (max-width: 419px) { .content #widgets > .w-card[data-size], #bookmarks > .bm-group { grid-column: 1 / -1; } }
+.content #widgets > .w-card[data-size="small"], #bookmarks > .bm-group { grid-column: span 1; }
+.content #widgets > .w-card[data-size="medium"] { grid-column: span 2; }
+@media (max-width: 559px) { .content #widgets > .w-card[data-size] { grid-column: 1 / -1; } }
+
+/* A group (and the folder row): its heading on top, its tiles on the page's own columns. */
+#groups > .group, #groups > .folder-row { display: grid; grid-template-columns: subgrid; align-content: start; row-gap: 0; }
+#groups > .group > h2, #groups > .folder-row > h2, #groups > .group > .grid, #groups > .folder-row > .grid { grid-column: 1 / -1; }
+#groups > .group > .grid, #groups > .folder-row > .grid { display: grid; grid-template-columns: subgrid; row-gap: 14px; column-gap: inherit; }
+#groups .tile { min-width: 0; }
+#groups > .group > h2 { flex-wrap: wrap; row-gap: 6px; }
 
 /* Widgets in a column left or right of the apps (wide screens, when there are widgets). */
 @media (min-width: 1100px) {
   html[data-widgets="left"] .content:has(> #widgets:not(.hidden)),
-  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) { grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 440px); gap: 32px; }
+  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) { grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 440px); column-gap: 32px; align-items: start; }
   html[data-widgets="left"] .content:has(> #widgets:not(.hidden)) { grid-template-columns: clamp(300px, 30%, 440px) minmax(0, 1fr); }
   html[data-widgets="left"] .content:has(> #widgets:not(.hidden)) > #widgets,
   html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) > #widgets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; grid-column: auto; margin: 0; }
@@ -288,6 +283,7 @@ html[data-width="full"] { --page-width: none; }
   html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) > #widgets > .w-card { grid-column: 1 / -1; }
   html[data-widgets="left"] .content:has(> #widgets:not(.hidden)) > .apps,
   html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) > .apps {
-    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 30px 20px; align-items: start; grid-column: auto;
+    --unit: 230px; display: grid; grid-template-columns: repeat(auto-fill, minmax(min(var(--unit), 100%), 1fr));
+    grid-auto-flow: row dense; column-gap: 20px; row-gap: 30px; align-items: stretch; grid-column: auto;
   }
 }

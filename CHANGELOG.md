@@ -29,7 +29,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Changed
 
-- **One shared layout**: widgets, folders, app groups and bookmarks sit in one grid and fill empty space next to each other, instead of each starting a new row.
+- **One clean grid**: the page has columns exactly one app tile wide, and app tiles, widgets, folders and bookmark groups all snap to them, so everything lines up. They fill empty space next to each other instead of each starting a new row, and cards in a row are equally tall. Folders got a heading like other groups.
 - **System widget**: real CPU use instead of the load average, memory without the ZFS cache (shown apart, like TrueNAS does), your TrueNAS pools with their usable space instead of HomeFrost's data folder, and the TrueNAS name instead of the container's ID.
 - Status checks are off until you turn them on (Admin → Discovery → Links). A down app keeps its subtitle and shows its state with a red dot and the tooltip.
 - **Safer Docker access by default**: the included compose file no longer gives HomeFrost the Docker socket. A socket proxy that only allows listing containers sits in between, on a private network. HomeFrost reads its endpoint from the new `DOCKER_HOST` variable.
