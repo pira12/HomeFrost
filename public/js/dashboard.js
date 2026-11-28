@@ -321,8 +321,12 @@ function applySpans() {
     grip?.setAttribute('aria-valuetext', `${SPAN_NAMES[span]}${section.dataset.size ? '' : ' (automatic)'}`);
   }
 }
-let spanTimer = 0;
-window.addEventListener('resize', () => { clearTimeout(spanTimer); spanTimer = setTimeout(applySpans, 150); });
+// The row width changes with the window, and when widgets appear in a column beside the apps.
+let spanWidth = 0;
+new ResizeObserver(([e]) => {
+  const w = Math.round(e.contentRect.width);
+  if (w && w !== spanWidth) { spanWidth = w; applySpans(); }
+}).observe($('groups'));
 
 // A handle on the group's right edge: drag it to make the group a third, half, two thirds or all of the row.
 function resizeGrip(section) {
@@ -550,6 +554,7 @@ function render() {
   const { settings, apps, system, bookmarks } = data;
   document.title = settings.title || 'Home';
   document.documentElement.dataset.width = settings.pageWidth || 'standard';
+  document.documentElement.dataset.widgets = settings.widgetsPosition || 'top';
   applyWallpaper(settings);
   const hours = JSON.stringify(hourOptions(settings));
   if (hours !== lastHours) { lastHours = hours; setTimeFormat(hourOptions(settings)); shownWidgetsKey = ''; }

@@ -254,7 +254,7 @@ The theme is applied before the page draws, so the dashboard never flashes the d
 
 ![Choosing the clock font, weight and time format](images/admin-fonts.webp)
 
-Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
+Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, where **widgets** go (above the apps, or in a column left or right of them on wide screens), the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
 
 ### Custom CSS
 
