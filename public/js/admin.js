@@ -1,4 +1,5 @@
 import { initWidgets, refreshWidgets } from './admin-widgets.js';
+import { initMore, fillMore } from './admin-more.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -23,6 +24,17 @@ const svgButton = (svg, label) => {
 // ---------------- auth ----------------
 async function boot() {
   const s = await api('/api/session');
+  if (s.oidc) {
+    $('sso-btn').classList.remove('hidden');
+    $('sso-btn').textContent = `Sign in with ${s.oidc.label}`;
+    $('sso-btn').href = `/api/auth/oidc/start?next=${next === '/' ? '/' : '/admin'}`;
+  }
+  const ssoError = new URLSearchParams(location.search).get('sso_error');
+  if (ssoError) {
+    $('auth-error').textContent = ssoError;
+    $('auth-error').classList.remove('hidden');
+    history.replaceState(null, '', location.pathname);
+  }
   if (s.authenticated) {
     if (next === '/') { location.href = '/'; return; }
     return openPanel();
@@ -40,6 +52,7 @@ function showAuth(setup) {
   $('pw-label').textContent = setup ? 'New password' : 'Password';
   $('password').autocomplete = setup ? 'new-password' : 'current-password';
   $('auth-submit').textContent = setup ? 'Create password' : 'Sign in';
+  if (setup) $('sso-btn').classList.add('hidden');
   $('auth-form').dataset.mode = setup ? 'setup' : 'login';
   (setup ? $('code') : $('password')).focus();
 }
@@ -69,6 +82,8 @@ $('auth-form').addEventListener('submit', async (e) => {
 
 $('logout').addEventListener('click', async () => {
   await api('/api/logout', { method: 'POST' });
+  const s = await api('/api/session');
+  if (s.authenticated) { toast(`Signed in by your proxy as ${s.proxyUser}: sign out there`); return; }
   showAuth(false);
 });
 
@@ -101,7 +116,7 @@ for (const b of document.querySelectorAll('[role=tab]')) {
 }
 
 // ---------------- apps tab ----------------
-const SOURCE = { docker: 'Docker', truenas: 'TrueNAS', manual: 'Manual' };
+const SOURCE = { docker: 'Docker', truenas: 'TrueNAS', manual: 'Manual', traefik: 'Traefik', npm: 'Nginx Proxy Manager', k8s: 'Kubernetes' };
 
 function renderApps() {
   const list = $('app-list');
@@ -188,6 +203,8 @@ function openEditor(app) {
   $('editor-delete').classList.toggle('hidden', !(app && !discovered));
   $('editor-reset').classList.toggle('hidden', !(discovered && app.overridden));
 
+  f.check.checked = !app || app.check !== false;
+  f.checkUrl.value = app?.checkUrl || '';
   for (const k of ['title', 'url', 'icon', 'group', 'description']) {
     if (discovered) {
       // show only what the user changed; detected values appear as placeholders
@@ -215,6 +232,8 @@ form.addEventListener('submit', async (e) => {
   const body = {};
   for (const k of ['title', 'url', 'icon', 'group', 'description']) body[k] = f[k].value.trim();
   body.order = f.order.value === '' ? 100 : Number(f.order.value);
+  body.check = f.check.checked;
+  body.checkUrl = f.checkUrl.value.trim();
   try {
     if (editing) await api(`/api/admin/apps/${encodeURIComponent(editing.id)}`, { method: 'PUT', body });
     else await api('/api/admin/apps', { method: 'POST', body });
@@ -268,7 +287,43 @@ function fillForms() {
   $('clear-key').classList.toggle('hidden', !s.truenas.apiKeySet);
   statusLine($('truenas-status'), st.status.truenas);
 
-  $('host-form').elements.publicHost.value = s.publicHost || '';
+  const hf = $('host-form').elements;
+  hf.publicHost.value = s.publicHost || '';
+  hf.statusChecks.checked = s.statusChecks !== false;
+
+  const secretInput = (input, isSet, label) => { input.value = ''; input.placeholder = isSet ? 'Saved. Leave empty to keep it.' : label; };
+  const tf = $('traefik-form').elements;
+  tf.enabled.checked = s.traefik.enabled; tf.url.value = s.traefik.url; tf.username.value = s.traefik.username;
+  tf.entrypoints.value = s.traefik.entrypoints; tf.verifyTls.checked = s.traefik.verifyTls;
+  secretInput(tf.password, s.traefik.passwordSet, '');
+  $('traefik-form').querySelector('[data-clear]').classList.toggle('hidden', !s.traefik.passwordSet);
+  statusLine($('traefik-status'), st.status.traefik);
+  const nf = $('npm-form').elements;
+  nf.enabled.checked = s.npm.enabled; nf.url.value = s.npm.url; nf.email.value = s.npm.email; nf.verifyTls.checked = s.npm.verifyTls;
+  secretInput(nf.password, s.npm.passwordSet, '');
+  $('npm-form').querySelector('[data-clear]').classList.toggle('hidden', !s.npm.passwordSet);
+  statusLine($('npm-status'), st.status.npm);
+  const kf = $('kubernetes-form').elements;
+  kf.enabled.checked = s.kubernetes.enabled; kf.apiUrl.value = s.kubernetes.apiUrl; kf.verifyTls.checked = s.kubernetes.verifyTls;
+  secretInput(kf.token, s.kubernetes.tokenSet, '');
+  $('kubernetes-form').querySelector('[data-clear]').classList.toggle('hidden', !s.kubernetes.tokenSet);
+  statusLine($('kubernetes-status'), st.status.kubernetes);
+
+  const of = $('oidc-form').elements;
+  of.enabled.checked = s.oidc.enabled; of.issuer.value = s.oidc.issuer; of.clientId.value = s.oidc.clientId; of.label.value = s.oidc.label;
+  of.allowedUsers.value = s.oidc.allowedUsers.join('\n'); of.allowedGroups.value = s.oidc.allowedGroups.join('\n');
+  secretInput(of.clientSecret, s.oidc.clientSecretSet, '');
+  $('oidc-form').querySelector('[data-clear]').classList.toggle('hidden', !s.oidc.clientSecretSet);
+  $('oidc-redirect').value = st.redirectUri || '';
+  const xf = $('header-form').elements;
+  xf.enabled.checked = s.headerAuth.enabled; xf.header.value = s.headerAuth.header; xf.allowedUsers.value = s.headerAuth.allowedUsers.join('\n');
+  $('header-warning').textContent = st.trustProxy ? '' : 'HomeFrost must run with TRUST_PROXY=1 for this to work, and must only be reachable through the proxy.';
+  $('header-warning').classList.toggle('hidden', !!st.trustProxy);
+
+  const sf = $('search-form').elements;
+  sf.engine.value = s.search.engine; sf.customUrl.value = s.search.customUrl; sf.suggestions.checked = s.search.suggestions;
+  $('search-custom').classList.toggle('hidden', s.search.engine !== 'custom');
+  $('css-form').elements.customCss.value = s.customCss || '';
 
   const lk = $('look-form').elements;
   lk.title.value = s.title;
@@ -279,9 +334,12 @@ function fillForms() {
   lk.showWidgets.checked = s.showWidgets !== false;
   lk.units.value = s.units || 'metric';
   lk.groupOrder.value = (s.groupOrder || []).join('\n');
+  lk.accent.value = s.accent || '#0a84ff';
+  lk.accent.dataset.set = s.accent ? '1' : '';
   $('wall-url-field').classList.toggle('hidden', s.wallpaper !== 'custom');
 
   $('privacy-form').elements.requireLogin.checked = s.requireLogin;
+  fillMore(st);
 }
 
 async function saveSettings(body, message = 'Saved') {
@@ -314,9 +372,61 @@ $('clear-key').addEventListener('click', () => {
 
 $('host-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  saveSettings({ publicHost: e.target.elements.publicHost.value.trim() });
+  const f = e.target.elements;
+  saveSettings({ publicHost: f.publicHost.value.trim(), statusChecks: f.statusChecks.checked });
 });
 
+// Traefik, Nginx Proxy Manager, Kubernetes, single sign-on: same pattern, secrets are write-only.
+const lines = (v) => v.split('\n').map((x) => x.trim()).filter(Boolean);
+const forms = {
+  traefik: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), username: f.username.value.trim(), password: f.password.value, entrypoints: f.entrypoints.value, verifyTls: f.verifyTls.checked }),
+  npm: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), email: f.email.value.trim(), password: f.password.value, verifyTls: f.verifyTls.checked }),
+  kubernetes: (f) => ({ enabled: f.enabled.checked, apiUrl: f.apiUrl.value.trim(), token: f.token.value.trim(), verifyTls: f.verifyTls.checked }),
+  oidc: (f) => ({ enabled: f.enabled.checked, issuer: f.issuer.value.trim(), clientId: f.clientId.value.trim(), clientSecret: f.clientSecret.value.trim(), label: f.label.value.trim(), allowedUsers: lines(f.allowedUsers.value), allowedGroups: lines(f.allowedGroups.value) }),
+};
+for (const [key, read] of Object.entries(forms)) {
+  const form = $(`${key}-form`);
+  form.addEventListener('submit', (e) => {
+    e.preventDefault();
+    const btn = e.submitter; if (btn) btn.disabled = true;
+    saveSettings({ [key]: read(form.elements) }).finally(() => { if (btn) btn.disabled = false; });
+  });
+  const clear = form.querySelector('[data-clear]');
+  clear?.addEventListener('click', () => {
+    const name = clear.dataset.clear;
+    if (confirm('Remove the saved value?')) saveSettings({ [key]: { [`clear${name[0].toUpperCase()}${name.slice(1)}`]: true } }, 'Removed');
+  });
+}
+$('header-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  saveSettings({ headerAuth: { enabled: f.enabled.checked, header: f.header.value.trim(), allowedUsers: lines(f.allowedUsers.value) } });
+});
+$('search-form').addEventListener('change', (e) => {
+  if (e.target.name === 'engine') $('search-custom').classList.toggle('hidden', e.target.value !== 'custom');
+});
+$('search-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  saveSettings({ search: { engine: f.engine.value, customUrl: f.customUrl.value.trim(), suggestions: f.suggestions.checked } });
+});
+$('css-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  saveSettings({ customCss: e.target.elements.customCss.value }).then((ok) => { if (ok) reloadCustomCss(); });
+});
+function reloadCustomCss() {
+  const link = document.querySelector('link[href^="/custom.css"]');
+  if (link) link.href = `/custom.css?v=${Date.now()}`;
+}
+$('accent-reset').addEventListener('click', () => {
+  const a = $('look-form').elements.accent;
+  a.value = '#0a84ff'; a.dataset.set = '';
+  document.documentElement.style.removeProperty('--accent');
+});
+
+$('look-form').addEventListener('input', (e) => {
+  if (e.target.name === 'accent') { e.target.dataset.set = '1'; document.documentElement.style.setProperty('--accent', e.target.value); }
+});
 $('look-form').addEventListener('change', (e) => {
   if (e.target.name === 'wallpaper') {
     $('wall-url-field').classList.toggle('hidden', e.target.value !== 'custom');
@@ -335,7 +445,8 @@ $('look-form').addEventListener('submit', (e) => {
     showWidgets: f.showWidgets.checked,
     units: f.units.value,
     groupOrder: f.groupOrder.value.split('\n').map((s) => s.trim()).filter(Boolean),
-  });
+    accent: f.accent.dataset.set ? f.accent.value : '',
+  }).then((ok) => { if (ok) { document.documentElement.style.removeProperty('--accent'); reloadCustomCss(); } });
 });
 
 $('privacy-form').addEventListener('submit', (e) => {
@@ -361,4 +472,5 @@ $('logout-all').addEventListener('click', async () => {
 });
 
 initWidgets({ getState: () => st, svgButton, ICONS });
+initMore({ getState: () => st, refresh, saveSettings, svgButton, ICONS });
 boot().catch((e) => toast(e.message, true));

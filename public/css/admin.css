@@ -86,8 +86,8 @@ dialog::backdrop { background: rgba(5, 6, 15, .35); -webkit-backdrop-filter: blu
 #editor-form { display: grid; gap: 16px; }
 .sheet-head { display: flex; align-items: center; gap: 14px; }
 .sheet-head p { margin-top: 2px; }
-.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
-.narrow { max-width: 160px; }
+.two { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; align-items: start; }
+.narrow { max-width: 280px; }
 @media (max-width: 560px) { .two { grid-template-columns: 1fr; } .row .group-name { display: none; } .toolbar { flex-wrap: wrap; } }
 
 /* widgets tab */
@@ -135,3 +135,26 @@ dialog.sheet.wide { overflow: hidden; }
 .weather-place-search { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
 .weather-place-search .input { flex: 1 1 100%; }
 .weather-place-search small { flex: 1 1 160px; }
+
+/* accent, custom css, pages, backup */
+.accent-row { display: flex; align-items: center; gap: 12px; }
+.accent-row input[type="color"] { width: 52px; height: 36px; padding: 0; border: 0; border-radius: 10px; background: none; cursor: pointer; }
+.accent-row input[type="color"]::-webkit-color-swatch-wrapper { padding: 0; }
+.accent-row input[type="color"]::-webkit-color-swatch { border: 0; border-radius: 10px; }
+textarea.code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; }
+code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 0.92em; padding: 1px 5px; border-radius: 6px; background: rgba(127,127,140,.18); }
+.page-rows { display: grid; gap: 10px; }
+.page-row { display: grid; gap: 10px; padding: 12px; border-radius: 16px; background: rgba(0,0,0,.12); }
+.page-row-head { display: flex; gap: 8px; align-items: center; }
+.page-row-head .input { flex: 1; }
+.page-row-head button { width: 34px; height: 34px; flex: none; border-radius: 50%; border: 0; background: none; color: var(--text-2); cursor: pointer; display: grid; place-items: center; }
+.page-row-head button:hover:not(:disabled) { background: rgba(255,255,255,.1); color: var(--text); }
+.page-row-head button:disabled { opacity: .3; cursor: default; }
+.page-row-head svg { width: 18px; height: 18px; }
+.group-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.group-chips label { display: inline-flex; align-items: center; gap: 6px; padding: 6px 12px; border-radius: 999px; font-size: 13px; font-weight: 600; background: rgba(127,127,140,.18); cursor: pointer; }
+.group-chips input { accent-color: var(--accent); margin: 0; }
+.group-chips label:has(input:checked) { background: color-mix(in srgb, var(--accent) 35%, transparent); }
+.file-btn { cursor: pointer; }
+.btn.wide { justify-content: center; }
+a.btn.wide { margin-top: -4px; }
