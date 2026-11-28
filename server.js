@@ -24,7 +24,7 @@ import { WidgetEngine } from './lib/widgets/engine.js';
 import { widgetRoutes } from './lib/widgets/routes.js';
 import { createHttp } from './lib/widgets/http.js';
 import { geocode } from './lib/widgets/geocode.js';
-import { renameGroup, groupName } from './lib/groups.js';
+import { renameGroup, groupName, addGroup, removeGroup } from './lib/groups.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -460,6 +460,28 @@ async function api(req, res, url) {
   if (p === '/api/admin/groups/rename' && m === 'POST') {
     const b = await readJson(req, 4096);
     const r = renameGroup(state, typeof b.from === 'string' ? b.from : '', b.to);
+    if (r.error) return fail(res, 400, r.error);
+    persist();
+    return send(res, 200, { name: r.name, settings: adminView(state.settings) });
+  }
+
+  // ---- add an empty group, or remove one (its apps move to another group) ----
+  if (p === '/api/admin/groups' && m === 'POST') {
+    const b = await readJson(req, 4096);
+    const r = addGroup(state, b.name);
+    if (r.error) return fail(res, 400, r.error);
+    // Put it on the page it was added from (groups on no page show on the first).
+    const page = state.settings.pages.find((pg) => pg.id === b.page);
+    if (page && page !== state.settings.pages[0] && !page.groups.some((g) => g.toLowerCase() === r.name.toLowerCase()) && page.groups.length < 100) {
+      for (const pg of state.settings.pages) pg.groups = pg.groups.filter((g) => g.toLowerCase() !== r.name.toLowerCase());
+      page.groups.push(r.name);
+    }
+    persist();
+    return send(res, 200, { name: r.name, settings: adminView(state.settings) });
+  }
+  if (p === '/api/admin/groups/remove' && m === 'POST') {
+    const b = await readJson(req, 4096);
+    const r = removeGroup(state, typeof b.name === 'string' ? b.name : '', typeof b.into === 'string' ? b.into : undefined);
     if (r.error) return fail(res, 400, r.error);
     persist();
     return send(res, 200, { name: r.name, settings: adminView(state.settings) });

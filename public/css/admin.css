@@ -252,3 +252,5 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .group-row .input { flex: 1; min-width: 0; max-width: 320px; border-radius: 12px; padding: 8px 12px; }
 .group-row .group-name { margin-left: auto; }
 .group-row .fold { display: flex; align-items: center; gap: 10px; font-size: 14px; font-weight: 600; color: var(--text-2); cursor: pointer; }
+.group-row .btn.small { flex: none; }
+.group-add-row .input { max-width: 320px; }
