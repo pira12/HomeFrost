@@ -155,3 +155,23 @@ test('layout: widgets, bookmark groups and whole app groups move to another page
   await call('POST', '/api/admin/layout', { body: { widgetPages: { n1: 'main' } } });
   assert.equal((await call('GET', '/api/admin/widgets')).json.widgets.find((x) => x.id === 'n1').page, '');
 });
+
+test('theme: pages are pre-rendered with the theme; wallpaper upload, serving and removal', async () => {
+  await call('PUT', '/api/admin/settings', { body: { themeMode: 'light', wallpaper: 'rose', wallMotion: false, navPosition: 'side' } });
+  const html = await call('GET', '/', { auth: false });
+  assert.match(html.text, /<html lang="en" data-wall="rose" data-motion="off" data-theme="light" data-nav="side">/);
+  assert.match((await call('GET', '/admin', { auth: false })).text, /data-theme="light"/);
+  const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4d40000000049454e44ae426082', 'hex');
+  assert.equal((await call('POST', '/api/admin/wallpaper', { auth: false, body: { dataUrl: `data:image/png;base64,${png.toString('base64')}` } })).status, 401);
+  const up = await call('POST', '/api/admin/wallpaper', { body: { dataUrl: `data:image/png;base64,${png.toString('base64')}` } });
+  assert.equal(up.status, 200);
+  assert.equal(up.json.settings.wallpaper, 'custom');
+  const img = await call('GET', `/wallpaper/${up.json.settings.wallImage}`, { auth: false });
+  assert.equal(img.status, 200);
+  assert.equal(img.headers.get('content-type'), 'image/png');
+  assert.match((await call('GET', '/custom.css', { auth: false })).text, new RegExp(`/wallpaper/${up.json.settings.wallImage}`));
+  assert.equal((await call('GET', '/wallpaper/..%2Fhomefrost.json', { auth: false })).status, 404);
+  const del = await call('DELETE', '/api/admin/wallpaper');
+  assert.equal(del.json.settings.wallpaper, 'aurora');
+  assert.equal((await call('GET', `/wallpaper/${up.json.settings.wallImage}`, { auth: false })).status, 404);
+});

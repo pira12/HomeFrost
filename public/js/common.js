@@ -76,13 +76,8 @@ export function el(tag, cls, text) {
   return e;
 }
 
-export function applyWallpaper(settings) {
-  const root = document.documentElement;
-  root.dataset.wall = settings.wallpaper || 'aurora';
-  const wall = document.querySelector('.wall');
-  if (wall) wall.style.backgroundImage = settings.wallpaper === 'custom' && settings.wallpaperUrl
-    ? `url(${JSON.stringify(settings.wallpaperUrl)})` : '';
-}
+// The whole theme (wallpaper, colours, glass), see theme.js.
+export { applyTheme as applyWallpaper } from './theme.js';
 
 export function sortGroups(names, order = []) {
   const idx = (g) => { const i = order.findIndex((o) => o.toLowerCase() === g.toLowerCase()); return i < 0 ? 1e6 : i; };

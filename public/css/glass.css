@@ -4,9 +4,9 @@
   --text: rgba(255, 255, 255, 0.96);
   --text-2: rgba(255, 255, 255, 0.68);
   --text-3: rgba(255, 255, 255, 0.45);
-  --glass: rgba(255, 255, 255, 0.10);
-  --glass-strong: rgba(255, 255, 255, 0.16);
-  --glass-hover: rgba(255, 255, 255, 0.18);
+  --glass: rgba(255, 255, 255, calc(0.10 * var(--glass-k, 1)));
+  --glass-strong: rgba(255, 255, 255, calc(0.16 * var(--glass-k, 1)));
+  --glass-hover: rgba(255, 255, 255, calc(0.18 * var(--glass-k, 1)));
   --rim-top: rgba(255, 255, 255, 0.55);
   --rim-low: rgba(255, 255, 255, 0.06);
   --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.55), 0 2px 10px -4px rgba(0, 0, 0, 0.25);
@@ -17,21 +17,21 @@
   --warn: #ffd60a;
   --bad: #ff453a;
   --idle: rgba(255, 255, 255, 0.35);
-  --radius-xl: 32px;
-  --radius-l: 24px;
-  --radius-m: 16px;
+  --radius-xl: calc(32px * var(--radius-k, 1));
+  --radius-l: calc(24px * var(--radius-k, 1));
+  --radius-m: calc(16px * var(--radius-k, 1));
   --ease: cubic-bezier(0.2, 0.8, 0.2, 1);
   color-scheme: dark;
 }
 
 @media (prefers-color-scheme: light) {
-  :root {
+  :root:not([data-theme="dark"]) {
     --text: rgba(10, 12, 20, 0.92);
     --text-2: rgba(10, 12, 20, 0.62);
     --text-3: rgba(10, 12, 20, 0.42);
-    --glass: rgba(255, 255, 255, 0.42);
-    --glass-strong: rgba(255, 255, 255, 0.58);
-    --glass-hover: rgba(255, 255, 255, 0.62);
+    --glass: rgba(255, 255, 255, calc(0.42 * var(--glass-k, 1)));
+    --glass-strong: rgba(255, 255, 255, calc(0.58 * var(--glass-k, 1)));
+    --glass-hover: rgba(255, 255, 255, calc(0.62 * var(--glass-k, 1)));
     --rim-top: rgba(255, 255, 255, 0.95);
     --rim-low: rgba(255, 255, 255, 0.25);
     --shadow: 0 24px 60px -28px rgba(30, 30, 80, 0.45), 0 2px 10px -4px rgba(30, 30, 80, 0.15);
@@ -40,6 +40,20 @@
     color-scheme: light;
   }
 }
+:root[data-theme="light"] {
+    --text: rgba(10, 12, 20, 0.92);
+    --text-2: rgba(10, 12, 20, 0.62);
+    --text-3: rgba(10, 12, 20, 0.42);
+    --glass: rgba(255, 255, 255, calc(0.42 * var(--glass-k, 1)));
+    --glass-strong: rgba(255, 255, 255, calc(0.58 * var(--glass-k, 1)));
+    --glass-hover: rgba(255, 255, 255, calc(0.62 * var(--glass-k, 1)));
+    --rim-top: rgba(255, 255, 255, 0.95);
+    --rim-low: rgba(255, 255, 255, 0.25);
+    --shadow: 0 24px 60px -28px rgba(30, 30, 80, 0.45), 0 2px 10px -4px rgba(30, 30, 80, 0.15);
+    --inner: inset 0 1px 1px rgba(255, 255, 255, 0.9), inset 0 -10px 30px rgba(255, 255, 255, 0.12);
+    --idle: rgba(10, 12, 20, 0.3);
+    color-scheme: light;
+  }
 
 * { box-sizing: border-box; }
 html, body { margin: 0; min-height: 100%; }
@@ -58,7 +72,9 @@ button, input, select, textarea { font: inherit; color: inherit; }
 
 /* ---------- wallpaper ---------- */
 .wall {
-  position: fixed; inset: 0; z-index: -1; overflow: hidden;
+  /* --wall-blur and --wall-bright come from Appearance → Theme; the negative inset hides blurred edges */
+  position: fixed; inset: calc(var(--wall-blur, 0px) * -2); z-index: -1; overflow: hidden;
+  filter: blur(var(--wall-blur, 0px)) brightness(var(--wall-bright, 1));
   background: var(--w-base);
   background-size: cover; background-position: center;
 }
@@ -84,13 +100,37 @@ html, html[data-wall="aurora"] { --w-base: radial-gradient(120% 120% at 50% 0%, 
 html[data-wall="ocean"]    { --w-base: radial-gradient(120% 120% at 50% 0%, #062a4a 0%, #020814 70%); --w1: #0077ff; --w2: #00e1d9; --w3: #3a5bff; --w4: #00ffa3; }
 html[data-wall="sunset"]   { --w-base: radial-gradient(120% 120% at 50% 0%, #3a1030 0%, #12040c 70%); --w1: #ff6a3d; --w2: #ff2d87; --w3: #ffc93c; --w4: #8b3dff; }
 html[data-wall="graphite"] { --w-base: radial-gradient(120% 120% at 50% 0%, #2a2d36 0%, #0c0d10 70%); --w1: #5b6170; --w2: #3a3f4b; --w3: #8a90a0; --w4: #2b6cff; }
+html[data-wall="forest"]   { --w-base: radial-gradient(120% 120% at 50% 0%, #0c2a1e 0%, #03100b 70%); --w1: #1fa36b; --w2: #b6d84a; --w3: #0f7a6a; --w4: #e0b24a; }
+html[data-wall="rose"]     { --w-base: radial-gradient(120% 120% at 50% 0%, #3a1426 0%, #12050b 70%); --w1: #ff6fa5; --w2: #ffb4a2; --w3: #c13cff; --w4: #ff3d6e; }
+html[data-wall="midnight"] { --w-base: radial-gradient(120% 120% at 50% 0%, #0b1030 0%, #02030a 70%); --w1: #2a3cff; --w2: #6a1bff; --w3: #0a6cff; --w4: #1a1f5c; }
+html[data-wall="dawn"]     { --w-base: radial-gradient(120% 120% at 50% 0%, #2c1c3a 0%, #0c0814 70%); --w1: #ff9a6b; --w2: #8fb3ff; --w3: #ffd28a; --w4: #c48bff; }
+/* "colors": the five colours you pick in Appearance, set as --c0 (background) and --c1..--c4 (glows) */
+html[data-wall="colors"]   { --w-base: radial-gradient(120% 120% at 50% 0%, color-mix(in srgb, var(--c0, #1a1446) 80%, white) 0%, var(--c0, #1a1446) 70%); --w1: var(--c1, #6a3cff); --w2: var(--c2, #00c2ff); --w3: var(--c3, #ff4fa0); --w4: var(--c4, #19e6b0); }
+html[data-motion="off"] .wall::before, html[data-motion="off"] .wall::after, html[data-motion="off"] .wall span { animation: none; }
 html[data-wall="custom"] .wall::before, html[data-wall="custom"] .wall::after, html[data-wall="custom"] .wall span:not(.grain) { display: none; }
 @media (prefers-color-scheme: light) {
-  html, html[data-wall="aurora"] { --w-base: radial-gradient(120% 120% at 50% 0%, #eef0ff 0%, #d9def5 70%); --w1: #a68bff; --w2: #6fd6ff; --w3: #ff9ccc; --w4: #7ff0cf; }
-  html[data-wall="ocean"]    { --w-base: radial-gradient(120% 120% at 50% 0%, #e7f4ff 0%, #cfe3f5 70%); --w1: #6db3ff; --w2: #7ff5ee; --w3: #8fa2ff; --w4: #84ffd0; }
-  html[data-wall="sunset"]   { --w-base: radial-gradient(120% 120% at 50% 0%, #fff0ea 0%, #f6d9df 70%); --w1: #ffa27e; --w2: #ff86b8; --w3: #ffe08a; --w4: #c19bff; }
-  html[data-wall="graphite"] { --w-base: radial-gradient(120% 120% at 50% 0%, #f2f3f6 0%, #dcdee4 70%); --w1: #b9bfcc; --w2: #cfd3dc; --w3: #a2a9b8; --w4: #9bb8ff; }
+  html:not([data-theme="dark"]), html:not([data-theme="dark"])[data-wall="aurora"] { --w-base: radial-gradient(120% 120% at 50% 0%, #eef0ff 0%, #d9def5 70%); --w1: #a68bff; --w2: #6fd6ff; --w3: #ff9ccc; --w4: #7ff0cf; }
+  html:not([data-theme="dark"])[data-wall="ocean"] { --w-base: radial-gradient(120% 120% at 50% 0%, #e7f4ff 0%, #cfe3f5 70%); --w1: #6db3ff; --w2: #7ff5ee; --w3: #8fa2ff; --w4: #84ffd0; }
+  html:not([data-theme="dark"])[data-wall="sunset"] { --w-base: radial-gradient(120% 120% at 50% 0%, #fff0ea 0%, #f6d9df 70%); --w1: #ffa27e; --w2: #ff86b8; --w3: #ffe08a; --w4: #c19bff; }
+  html:not([data-theme="dark"])[data-wall="graphite"] { --w-base: radial-gradient(120% 120% at 50% 0%, #f2f3f6 0%, #dcdee4 70%); --w1: #b9bfcc; --w2: #cfd3dc; --w3: #a2a9b8; --w4: #9bb8ff; }
 }
+html[data-theme="light"], html[data-theme="light"][data-wall="aurora"] { --w-base: radial-gradient(120% 120% at 50% 0%, #eef0ff 0%, #d9def5 70%); --w1: #a68bff; --w2: #6fd6ff; --w3: #ff9ccc; --w4: #7ff0cf; }
+html[data-theme="light"][data-wall="ocean"] { --w-base: radial-gradient(120% 120% at 50% 0%, #e7f4ff 0%, #cfe3f5 70%); --w1: #6db3ff; --w2: #7ff5ee; --w3: #8fa2ff; --w4: #84ffd0; }
+html[data-theme="light"][data-wall="sunset"] { --w-base: radial-gradient(120% 120% at 50% 0%, #fff0ea 0%, #f6d9df 70%); --w1: #ffa27e; --w2: #ff86b8; --w3: #ffe08a; --w4: #c19bff; }
+html[data-theme="light"][data-wall="graphite"] { --w-base: radial-gradient(120% 120% at 50% 0%, #f2f3f6 0%, #dcdee4 70%); --w1: #b9bfcc; --w2: #cfd3dc; --w3: #a2a9b8; --w4: #9bb8ff; }
+
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"])[data-wall="forest"] { --w-base: radial-gradient(120% 120% at 50% 0%, #eef8f0 0%, #d3e9da 70%); --w1: #6fd3a3; --w2: #d4ec8a; --w3: #69c9b8; --w4: #f3d68a; }
+  html:not([data-theme="dark"])[data-wall="rose"] { --w-base: radial-gradient(120% 120% at 50% 0%, #fff0f5 0%, #f6d9e4 70%); --w1: #ffa6c8; --w2: #ffd1c4; --w3: #dd9bff; --w4: #ff9db6; }
+  html:not([data-theme="dark"])[data-wall="midnight"] { --w-base: radial-gradient(120% 120% at 50% 0%, #eef0ff 0%, #d5daf5 70%); --w1: #8f9cff; --w2: #b48cff; --w3: #7fb4ff; --w4: #a4abe0; }
+  html:not([data-theme="dark"])[data-wall="dawn"] { --w-base: radial-gradient(120% 120% at 50% 0%, #fff4ee 0%, #ecdff0 70%); --w1: #ffc0a0; --w2: #b9cdff; --w3: #ffe2ad; --w4: #dcb8ff; }
+  html:not([data-theme="dark"])[data-wall="colors"] { --w-base: radial-gradient(120% 120% at 50% 0%, color-mix(in srgb, var(--c0, #d9def5) 30%, white) 0%, color-mix(in srgb, var(--c0, #d9def5) 45%, white) 70%); --w1: color-mix(in srgb, var(--c1, #6a3cff) 55%, white); --w2: color-mix(in srgb, var(--c2, #00c2ff) 55%, white); --w3: color-mix(in srgb, var(--c3, #ff4fa0) 55%, white); --w4: color-mix(in srgb, var(--c4, #19e6b0) 55%, white); }
+}
+html[data-theme="light"][data-wall="forest"] { --w-base: radial-gradient(120% 120% at 50% 0%, #eef8f0 0%, #d3e9da 70%); --w1: #6fd3a3; --w2: #d4ec8a; --w3: #69c9b8; --w4: #f3d68a; }
+html[data-theme="light"][data-wall="rose"] { --w-base: radial-gradient(120% 120% at 50% 0%, #fff0f5 0%, #f6d9e4 70%); --w1: #ffa6c8; --w2: #ffd1c4; --w3: #dd9bff; --w4: #ff9db6; }
+html[data-theme="light"][data-wall="midnight"] { --w-base: radial-gradient(120% 120% at 50% 0%, #eef0ff 0%, #d5daf5 70%); --w1: #8f9cff; --w2: #b48cff; --w3: #7fb4ff; --w4: #a4abe0; }
+html[data-theme="light"][data-wall="dawn"] { --w-base: radial-gradient(120% 120% at 50% 0%, #fff4ee 0%, #ecdff0 70%); --w1: #ffc0a0; --w2: #b9cdff; --w3: #ffe2ad; --w4: #dcb8ff; }
+html[data-theme="light"][data-wall="colors"] { --w-base: radial-gradient(120% 120% at 50% 0%, color-mix(in srgb, var(--c0, #d9def5) 30%, white) 0%, color-mix(in srgb, var(--c0, #d9def5) 45%, white) 70%); --w1: color-mix(in srgb, var(--c1, #6a3cff) 55%, white); --w2: color-mix(in srgb, var(--c2, #00c2ff) 55%, white); --w3: color-mix(in srgb, var(--c3, #ff4fa0) 55%, white); --w4: color-mix(in srgb, var(--c4, #19e6b0) 55%, white); }
 
 /* ---------- glass material ---------- */
 .glass {
@@ -139,7 +179,10 @@ html[data-wall="custom"] .wall::before, html[data-wall="custom"] .wall::after, h
   background: rgba(0, 0, 0, 0.18); box-shadow: inset 0 1px 2px rgba(0,0,0,0.25), 0 1px 0 rgba(255,255,255,0.08);
   transition: border-color .2s, background .2s;
 }
-@media (prefers-color-scheme: light) { .input { background: rgba(255,255,255,0.55); box-shadow: inset 0 1px 2px rgba(0,0,0,0.08); } }
+@media (prefers-color-scheme: light) {
+  html:not([data-theme="dark"]) .input { background: rgba(255,255,255,0.55); box-shadow: inset 0 1px 2px rgba(0,0,0,0.08); }
+}
+html[data-theme="light"] .input { background: rgba(255,255,255,0.55); box-shadow: inset 0 1px 2px rgba(0,0,0,0.08); }
 .input:focus { border-color: var(--accent); background: rgba(0,0,0,0.24); }
 .input::placeholder { color: var(--text-3); }
 textarea.input { resize: vertical; min-height: 90px; }

@@ -17,6 +17,8 @@ import { StatusChecker, checkTarget } from './lib/status.js';
 import { createSuggester } from './lib/search.js';
 import * as oidc from './lib/oidc.js';
 import { startIconLibrary, handleIconRequest } from './lib/icons.js';
+import { saveWallpaper, pruneWallpapers, readWallpaper } from './lib/wallpaper.js';
+import { themeCss, themeParts } from './public/js/theme.js';
 import * as registry from './lib/widgets/registry.js';
 import { WidgetEngine } from './lib/widgets/engine.js';
 import { widgetRoutes } from './lib/widgets/routes.js';
@@ -484,6 +486,24 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true });
   }
 
+  // ---- wallpaper upload ----
+  if (p === '/api/admin/wallpaper' && m === 'POST') {
+    const b = await readJson(req, 15 * 1024 * 1024);
+    const name = saveWallpaper(b.dataUrl);
+    state.settings.wallImage = name;
+    state.settings.wallpaper = 'custom';
+    persist();
+    pruneWallpapers(name);
+    return send(res, 200, { settings: adminView(state.settings) });
+  }
+  if (p === '/api/admin/wallpaper' && m === 'DELETE') {
+    state.settings.wallImage = '';
+    if (state.settings.wallpaper === 'custom' && !state.settings.wallpaperUrl) state.settings.wallpaper = 'aurora';
+    persist();
+    pruneWallpapers('');
+    return send(res, 200, { settings: adminView(state.settings) });
+  }
+
   // ---- backup ----
   if (p === '/api/admin/backup' && m === 'GET') {
     const withSecrets = url.searchParams.get('secrets') === '1';
@@ -528,10 +548,18 @@ async function api(req, res, url) {
 
 // ---------- generated files ----------
 function customCss() {
+  return `/* Generated from Admin → Appearance */\n${themeCss(state.settings)}${state.settings.customCss || ''}`;
+}
+
+// The dashboard and admin pages get the theme's attributes on <html> before anything renders, so they never
+// flash the default look while the scripts load.
+const escAttr = (v) => String(v).replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"': '&quot;', '<': '&lt;', '>': '&gt;' })[c]);
+function themed(html) {
   const s = state.settings;
-  let css = '/* Generated from Admin → Appearance */\n';
-  if (s.accent) css += `:root { --accent: ${s.accent}; }\n`;
-  return css + (s.customCss || '');
+  const { attrs } = themeParts(s);
+  const all = { ...attrs, 'data-nav': ['bottom', 'side', 'top'].includes(s.navPosition) ? s.navPosition : 'bottom' };
+  const text = Object.entries(all).map(([k, v]) => ` ${k}="${escAttr(v)}"`).join('');
+  return html.toString('utf8').replace('<html lang="en">', `<html lang="en"${text}>`);
 }
 
 function manifest() {
@@ -560,7 +588,8 @@ function serveStatic(req, res, url) {
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return fail(res, 403, 'Forbidden');
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
-    send(res, 200, data, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    const page = rel === '/index.html' || rel === '/admin.html';
+    send(res, 200, page ? themed(data) : data, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
   });
 }
 
@@ -571,6 +600,12 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'Method not allowed');
     if (url.pathname.startsWith('/icons/')) return await handleIconRequest(req, res, url.pathname);
     if (url.pathname === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
+    if (url.pathname.startsWith('/wallpaper/')) {
+      if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
+      const img = readWallpaper(url.pathname.slice('/wallpaper/'.length));
+      if (!img) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
+      return send(res, 200, img.body, { 'Content-Type': img.type, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+    }
     if (url.pathname === '/custom.css') return send(res, 200, customCss(), { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
     if (url.pathname === '/manifest.webmanifest') return send(res, 200, manifest(), { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' });
     serveStatic(req, res, url);

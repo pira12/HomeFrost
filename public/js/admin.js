@@ -1,5 +1,6 @@
 import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { initMore, fillMore } from './admin-more.js';
+import { initTheme, fillTheme } from './admin-theme.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
 
 const $ = (id) => document.getElementById(id);
@@ -327,19 +328,16 @@ function fillForms() {
 
   const lk = $('look-form').elements;
   lk.title.value = s.title;
-  lk.wallpaper.value = s.wallpaper;
-  lk.wallpaperUrl.value = s.wallpaperUrl || '';
   lk.openInNewTab.checked = s.openInNewTab;
   lk.showSystem.checked = s.showSystem;
   lk.showWidgets.checked = s.showWidgets !== false;
   lk.units.value = s.units || 'metric';
   lk.groupOrder.value = (s.groupOrder || []).join('\n');
-  lk.accent.value = s.accent || '#0a84ff';
-  lk.accent.dataset.set = s.accent ? '1' : '';
-  $('wall-url-field').classList.toggle('hidden', s.wallpaper !== 'custom');
+
 
   $('privacy-form').elements.requireLogin.checked = s.requireLogin;
   fillMore(st);
+  fillTheme(st);
 }
 
 async function saveSettings(body, message = 'Saved') {
@@ -418,35 +416,17 @@ function reloadCustomCss() {
   const link = document.querySelector('link[href^="/custom.css"]');
   if (link) link.href = `/custom.css?v=${Date.now()}`;
 }
-$('accent-reset').addEventListener('click', () => {
-  const a = $('look-form').elements.accent;
-  a.value = '#0a84ff'; a.dataset.set = '';
-  document.documentElement.style.removeProperty('--accent');
-});
-
-$('look-form').addEventListener('input', (e) => {
-  if (e.target.name === 'accent') { e.target.dataset.set = '1'; document.documentElement.style.setProperty('--accent', e.target.value); }
-});
-$('look-form').addEventListener('change', (e) => {
-  if (e.target.name === 'wallpaper') {
-    $('wall-url-field').classList.toggle('hidden', e.target.value !== 'custom');
-    applyWallpaper({ wallpaper: e.target.value, wallpaperUrl: $('look-form').elements.wallpaperUrl.value });
-  }
-});
 $('look-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
   saveSettings({
     title: f.title.value.trim(),
-    wallpaper: f.wallpaper.value,
-    wallpaperUrl: f.wallpaperUrl.value.trim(),
     openInNewTab: f.openInNewTab.checked,
     showSystem: f.showSystem.checked,
     showWidgets: f.showWidgets.checked,
     units: f.units.value,
     groupOrder: f.groupOrder.value.split('\n').map((s) => s.trim()).filter(Boolean),
-    accent: f.accent.dataset.set ? f.accent.value : '',
-  }).then((ok) => { if (ok) { document.documentElement.style.removeProperty('--accent'); reloadCustomCss(); } });
+  });
 });
 
 $('privacy-form').addEventListener('submit', (e) => {
@@ -473,4 +453,5 @@ $('logout-all').addEventListener('click', async () => {
 
 initWidgets({ getState: () => st, svgButton, ICONS });
 initMore({ getState: () => st, refresh, saveSettings, svgButton, ICONS });
+initTheme({ getState: () => st, setState: (settings) => { st.settings = settings; }, saveSettings });
 boot().catch((e) => toast(e.message, true));
