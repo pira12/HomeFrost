@@ -8,7 +8,7 @@
 
 ## Checklist
 
-- [ ] `npm test` passes
+- [ ] `npm run check` passes
 - [ ] Tests added or updated
 - [ ] Docs updated if behaviour or settings changed
 - [ ] No new npm dependencies

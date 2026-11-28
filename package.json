@@ -7,7 +7,8 @@
   "scripts": {
     "start": "node server.js",
     "demo": "DEMO=1 DATA_DIR=./data-demo node server.js",
-    "test": "node --test \"test/**/*.test.js\""
+    "test": "node --test \"test/**/*.test.js\"",
+    "check": "node scripts/check.js && npm test"
   },
   "engines": {
     "node": ">=22.4"
