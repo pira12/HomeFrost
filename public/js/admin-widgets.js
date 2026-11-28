@@ -10,6 +10,7 @@
 // element holding all generic and type fields (append extra UI to it or to handle.root).
 import { api, el, iconEl, toast } from './common.js';
 import { mountWidget, unmountWidget } from './widgets/host.js';
+import { pageOptions } from './admin-more.js';
 
 export const fieldEnhancers = {};
 
@@ -361,7 +362,13 @@ function openEditor(type, widget) {
   // title
   g.title = el('input', 'input');
   g.title.maxLength = 60; g.title.placeholder = type.name; g.title.value = widget?.title || '';
-  form.append(labelWrap({ label: 'Title' }, g.title));
+  g.page = el('select', 'input');
+  const hasPages = pageOptions(g.page, widget?.page || '');
+  if (hasPages) {
+    const two = el('div', 'two');
+    two.append(labelWrap({ label: 'Title' }, g.title), labelWrap({ label: 'Page' }, g.page));
+    form.append(two);
+  } else form.append(labelWrap({ label: 'Title' }, g.title));
 
   // view + size
   const views = Object.entries(type.views || {});
@@ -438,6 +445,7 @@ function collect() {
   const g = ed.generic;
   const body = { type: ed.type.id, config: {}, options: {}, secrets: {}, verifyTls: g.verifyTls ? g.verifyTls.checked : true };
   body.title = g.title.value.trim() || ed.type.name;
+  body.page = g.page.value;
   if (g.view) body.view = g.view.value;
   if (g.size) body.size = g.size.querySelector('input:checked')?.value;
   if (g.interval.value !== '') body.interval = Number(g.interval.value);

@@ -9,6 +9,8 @@
   <link rel="stylesheet" href="/css/glass.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/widgets.css">
+  <link rel="stylesheet" href="/custom.css">
+  <link rel="manifest" href="/manifest.webmanifest">
   <script type="module" src="/js/admin.js"></script>
 </head>
 <body>
@@ -33,6 +35,7 @@
       </label>
       <p id="auth-error" class="error hidden" role="alert"></p>
       <button class="btn wide" id="auth-submit" type="submit">Sign in</button>
+      <a class="btn ghost wide hidden" id="sso-btn" href="/api/auth/oidc/start?next=/admin">Sign in with single sign-on</a>
       <a class="muted back-link" href="/">← Back to dashboard</a>
     </form>
   </main>
@@ -50,6 +53,7 @@
     <nav class="tabs glass" role="tablist">
       <button role="tab" data-tab="apps" aria-selected="true">Apps</button>
       <button role="tab" data-tab="widgets">Widgets</button>
+      <button role="tab" data-tab="bookmarks">Bookmarks</button>
       <button role="tab" data-tab="discovery">Discovery</button>
       <button role="tab" data-tab="appearance">Appearance</button>
       <button role="tab" data-tab="security">Security</button>
@@ -76,6 +80,16 @@
       <p class="hint">Widgets show live info from your services above the apps. Keys and passwords are stored on the server and never sent back to the browser.</p>
     </section>
 
+    <!-- BOOKMARKS -->
+    <section class="tab hidden" data-tab="bookmarks">
+      <div class="toolbar">
+        <span class="spacer"></span>
+        <button class="btn" id="add-bm" type="button">+ Add bookmark group</button>
+      </div>
+      <div class="card glass list" id="bm-list"></div>
+      <p class="hint">Bookmarks are compact lists of links, shown below your apps: documentation, your router, sites you use every day.</p>
+    </section>
+
     <!-- DISCOVERY -->
     <section class="tab hidden" data-tab="discovery">
       <form class="card glass" id="docker-form">
@@ -86,7 +100,7 @@
         <div class="status" id="docker-status"></div>
         <label class="field"><span>Docker endpoint</span>
           <input class="input" name="endpoint" placeholder="/var/run/docker.sock" spellcheck="false">
-          <small>Leave empty to use the mounted socket, or use tcp://socket-proxy:2375.</small>
+          <small>Leave empty to use the mounted socket, or use tcp://socket-proxy:2375. Podman works too: mount its socket (for example /run/podman/podman.sock) and enter that path.</small>
         </label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
@@ -113,11 +127,63 @@
         </div>
       </form>
 
+      <form class="card glass" id="traefik-form">
+        <div class="card-head">
+          <div><h2>Traefik</h2><p class="muted">Adds every router's host name, and gives matching Docker apps their https:// address.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Enable Traefik discovery">
+        </div>
+        <div class="status" id="traefik-status"></div>
+        <label class="field"><span>Traefik API URL</span>
+          <input class="input" name="url" placeholder="http://traefik:8080" spellcheck="false">
+          <small>The API must be enabled (api.insecure or a router to api@internal).</small>
+        </label>
+        <div class="two">
+          <label class="field"><span>Username</span><input class="input" name="username" autocomplete="off" spellcheck="false"><small>Only if the API is behind basic auth.</small></label>
+          <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="off"></label>
+        </div>
+        <label class="field"><span>Only these entrypoints</span>
+          <input class="input" name="entrypoints" placeholder="websecure" spellcheck="false">
+          <small>Optional, comma-separated. Leave empty for all.</small>
+        </label>
+        <label class="row-toggle"><span>Verify certificate</span><input type="checkbox" class="switch" name="verifyTls"></label>
+        <div class="actions"><button class="btn ghost hidden" type="button" data-clear="password">Remove password</button><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="npm-form">
+        <div class="card-head">
+          <div><h2>Nginx Proxy Manager</h2><p class="muted">Adds every enabled proxy host.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Enable Nginx Proxy Manager discovery">
+        </div>
+        <div class="status" id="npm-status"></div>
+        <label class="field"><span>URL</span><input class="input" name="url" placeholder="http://192.168.1.2:81" spellcheck="false"></label>
+        <div class="two">
+          <label class="field"><span>Email</span><input class="input" name="email" autocomplete="off" spellcheck="false"><small>A user with at least "view" access to proxy hosts.</small></label>
+          <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="off"></label>
+        </div>
+        <label class="row-toggle"><span>Verify certificate</span><input type="checkbox" class="switch" name="verifyTls"></label>
+        <div class="actions"><button class="btn ghost hidden" type="button" data-clear="password">Remove password</button><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="kubernetes-form">
+        <div class="card-head">
+          <div><h2>Kubernetes</h2><p class="muted">Adds every Ingress host. Set <code>homefrost.io/name</code>, <code>/group</code>, <code>/icon</code> or <code>/hide</code> annotations to fine-tune.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Enable Kubernetes discovery">
+        </div>
+        <div class="status" id="kubernetes-status"></div>
+        <label class="field"><span>API URL</span><input class="input" name="apiUrl" placeholder="Empty when HomeFrost runs inside the cluster" spellcheck="false"></label>
+        <label class="field"><span>Service account token</span><input class="input" name="token" type="password" autocomplete="off"><small>Empty inside the cluster: the pod's own service account is used. It needs list access to ingresses.</small></label>
+        <label class="row-toggle"><span>Verify certificate</span><input type="checkbox" class="switch" name="verifyTls"></label>
+        <div class="actions"><button class="btn ghost hidden" type="button" data-clear="token">Remove token</button><button class="btn" type="submit">Save</button></div>
+      </form>
+
       <form class="card glass" id="host-form">
         <h2>Links</h2>
         <label class="field"><span>Address for discovered apps</span>
           <input class="input" name="publicHost" placeholder="Same as the address you open the dashboard on" spellcheck="false">
           <small>Discovered apps link to this host. Leave empty to use whatever address you browse from.</small>
+        </label>
+        <label class="row-toggle"><span>Check whether apps are up<small>HomeFrost asks each app's address once a minute and marks apps that don't answer. Docker apps are only checked when the address above is set or when they have their own check URL.</small></span>
+          <input type="checkbox" class="switch" name="statusChecks">
         </label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
@@ -145,10 +211,47 @@
         <label class="field narrow"><span>Units</span>
           <select class="input" name="units"><option value="metric">Metric (°C, km/h)</option><option value="imperial">Imperial (°F, mph)</option></select>
         </label>
+        <div class="field"><span>Accent colour</span>
+          <div class="accent-row">
+            <input type="color" name="accent" aria-label="Accent colour">
+            <button class="btn ghost small" type="button" id="accent-reset">Default</button>
+          </div>
+        </div>
         <label class="field"><span>Group order</span>
           <textarea class="input" name="groupOrder" placeholder="Media&#10;Files &amp; Photos&#10;Network"></textarea>
           <small>One group per line. Groups not listed come after, A to Z.</small>
         </label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="pages-form">
+        <h2>Pages</h2>
+        <p class="muted">Split the dashboard into tabs. Each page shows the groups you tick; groups you don't put on any page go on the first one. Widgets and bookmark groups choose their page in their own settings.</p>
+        <div id="page-rows" class="page-rows"></div>
+        <div class="actions"><button class="btn ghost" type="button" id="add-page">+ Add page</button><span class="spacer"></span></div>
+        <label class="field narrow"><span>Installed app opens on</span><select class="input" name="startPage"><option value="">First page</option></select>
+          <small>When HomeFrost is installed on a phone or desktop (Add to Home Screen).</small></label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="search-form">
+        <h2>Search</h2>
+        <p class="muted">When nothing on the dashboard matches, Enter searches the web. Typing an address opens it.</p>
+        <label class="field narrow"><span>Search engine</span>
+          <select class="input" name="engine">
+            <option value="duckduckgo">DuckDuckGo</option><option value="google">Google</option><option value="bing">Bing</option>
+            <option value="brave">Brave Search</option><option value="startpage">Startpage</option><option value="kagi">Kagi</option>
+            <option value="custom">Custom…</option><option value="off">Off (apps only)</option>
+          </select></label>
+        <label class="field" id="search-custom"><span>Search URL</span><input class="input" name="customUrl" placeholder="https://search.example.com/?q=%s" spellcheck="false"><small>Use %s where the search terms go, for example a SearXNG instance.</small></label>
+        <label class="row-toggle"><span>Show suggestions<small>HomeFrost's server asks the search engine for suggestions while you type, so what you type is sent to it.</small></span><input type="checkbox" class="switch" name="suggestions"></label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="css-form">
+        <h2>Custom CSS</h2>
+        <p class="muted">Loaded after HomeFrost's own styles on the dashboard and this page. For example <code>.tile .sub { display: none; }</code> or <code>:root { --radius-l: 12px; }</code>.</p>
+        <label class="field"><span class="sr-only">Custom CSS</span><textarea class="input code" name="customCss" spellcheck="false" rows="8" maxlength="20000"></textarea></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
     </section>
@@ -169,6 +272,47 @@
         <label class="field"><span>Confirm new password</span><input class="input" type="password" name="confirm" autocomplete="new-password" required></label>
         <div class="actions"><button class="btn" type="submit">Change password</button></div>
       </form>
+      <form class="card glass" id="oidc-form">
+        <div class="card-head">
+          <div><h2>Single sign-on (OpenID Connect)</h2><p class="muted">Sign in with Authentik, Authelia, Keycloak, Pocket ID, Google or any OpenID provider. Password sign-in keeps working.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Enable single sign-on">
+        </div>
+        <label class="field"><span>Redirect URI</span><input class="input" id="oidc-redirect" readonly><small>Register this exact address with your provider. Open this page through the address people will use.</small></label>
+        <label class="field"><span>Issuer URL</span><input class="input" name="issuer" placeholder="https://auth.example.com/application/o/homefrost/" spellcheck="false"></label>
+        <div class="two">
+          <label class="field"><span>Client ID</span><input class="input" name="clientId" autocomplete="off" spellcheck="false"></label>
+          <label class="field"><span>Client secret</span><input class="input" name="clientSecret" type="password" autocomplete="off"><small>Empty for a public client.</small></label>
+        </div>
+        <label class="field narrow"><span>Button label</span><input class="input" name="label" placeholder="Authentik" maxlength="40"></label>
+        <div class="two">
+          <label class="field"><span>Allowed users</span><textarea class="input" name="allowedUsers" rows="3" placeholder="me@example.com"></textarea><small>Email or username, one per line.</small></label>
+          <label class="field"><span>Allowed groups</span><textarea class="input" name="allowedGroups" rows="3" placeholder="admins"></textarea><small>Leave both empty to let in everyone your provider allows.</small></label>
+        </div>
+        <div class="actions"><button class="btn ghost hidden" type="button" data-clear="clientSecret">Remove secret</button><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="header-form">
+        <div class="card-head">
+          <div><h2>Sign-in through your reverse proxy</h2><p class="muted">Trust the user name an authenticating proxy (Authelia, Authentik outpost, oauth2-proxy) sends in a header.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Enable proxy header sign-in">
+        </div>
+        <p class="status" id="header-warning"></p>
+        <label class="field narrow"><span>Header</span><input class="input" name="header" placeholder="Remote-User" spellcheck="false"></label>
+        <label class="field"><span>Allowed users</span><textarea class="input" name="allowedUsers" rows="3" placeholder="alice"></textarea><small>One per line. Only these users get admin access.</small></label>
+        <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <div class="card glass">
+        <h2>Backup</h2>
+        <p class="muted">Download all settings, apps, widgets, bookmarks and notes as one file, or restore one. The admin password is never included.</p>
+        <label class="row-toggle"><span>Include API keys and passwords<small>Keep a backup with secrets somewhere safe: anyone with the file can use them.</small></span><input type="checkbox" class="switch" id="backup-secrets"></label>
+        <div class="actions">
+          <label class="btn ghost file-btn">Restore…<input type="file" id="restore-file" accept="application/json,.json" class="sr-only"></label>
+          <span class="spacer"></span>
+          <a class="btn" id="backup-download" href="/api/admin/backup" download>Download backup</a>
+        </div>
+      </div>
+
       <div class="card glass">
         <h2>Sessions</h2>
         <p class="muted">Sign out every browser that's signed in, including this one.</p>
@@ -192,6 +336,8 @@
       </div>
       <label class="field"><span>Description</span><input class="input" name="description" maxlength="140" placeholder="Optional"></label>
       <label class="field narrow"><span>Order</span><input class="input" name="order" type="number" min="0" max="9999" placeholder="100"><small>Lower numbers come first.</small></label>
+      <label class="row-toggle"><span>Check if it's up<small>Uses the URL, or the check URL below.</small></span><input type="checkbox" class="switch" name="check"></label>
+      <label class="field"><span>Check URL</span><input class="input" name="checkUrl" placeholder="Optional, e.g. http://192.168.1.10:8096/health" spellcheck="false"><small>For apps whose link isn't reachable from the server, or a dedicated health endpoint.</small></label>
       <p class="hint hidden" id="editor-hint">Leave a field empty to use what was detected.</p>
       <p class="error hidden" id="editor-error" role="alert"></p>
       <div class="actions">
@@ -229,6 +375,26 @@
         <span class="spacer"></span>
         <button class="btn ghost" type="button" id="wedit-cancel">Cancel</button>
         <button class="btn" type="submit" id="wedit-save">Save</button>
+      </div>
+    </form>
+  </dialog>
+  <!-- bookmark group editor -->
+  <dialog id="bm-editor" class="sheet glass wide" aria-labelledby="bm-title">
+    <form id="bm-form" method="dialog" class="sheet-body">
+      <div class="sheet-head"><div><h2 id="bm-title">Add bookmark group</h2><p class="muted">A titled list of links.</p></div></div>
+      <div class="two">
+        <label class="field"><span>Name</span><input class="input" name="name" maxlength="40" required></label>
+        <label class="field" id="bm-page-field"><span>Page</span><select class="input" name="page"></select></label>
+      </div>
+      <div class="field list-field"><span class="list-label">Links</span><div class="list-rows" id="bm-links"></div>
+        <button class="btn ghost small" type="button" id="bm-add-link">Add link</button>
+        <small>Icon is optional: an icon name from dashboardicons.com or an image URL.</small></div>
+      <p class="error hidden" id="bm-error" role="alert"></p>
+      <div class="actions">
+        <button class="btn danger hidden" type="button" id="bm-delete">Delete</button>
+        <span class="spacer"></span>
+        <button class="btn ghost" type="button" id="bm-cancel">Cancel</button>
+        <button class="btn" type="submit">Save</button>
       </div>
     </form>
   </dialog>
