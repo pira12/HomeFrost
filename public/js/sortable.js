@@ -53,7 +53,11 @@ export function sortable({ containers, item, onChange = () => {}, onDropTarget =
     ghost.classList.add('drag-ghost');
     ghost.removeAttribute('id');
     // shrink toward the grab point when hovering a drop target, so it stays under the pointer
-    Object.assign(ghost.style, { width: `${r.width}px`, height: `${r.height}px`, transformOrigin: `${drag.dx}px ${drag.dy}px` });
+    // Start exactly where the item is; otherwise it would appear at the top-left corner and slide in.
+    Object.assign(ghost.style, {
+      width: `${r.width}px`, height: `${r.height}px`, transformOrigin: `${drag.dx}px ${drag.dy}px`,
+      transform: `translate(${r.left}px, ${r.top}px)`, transition: 'none',
+    });
     document.body.append(ghost);
     drag.ghost = ghost;
     el.classList.add('drag-source');
