@@ -203,7 +203,8 @@ function hideButton(app) {
 // The parts of a tile that change with every status check. Updated in place, so polling never rebuilds the page.
 function updateTile(a, app) {
   const down = app.status && !app.status.up;
-  const text = app.state === 'stopped' ? 'Stopped' : down ? 'Not responding' : app.state === 'error' ? 'Needs attention' : a.dataset.host;
+  // A failed status check shows in the dot and tooltip only; the subtitle stays. A stopped or unhealthy container says so.
+  const text = app.state === 'stopped' ? 'Stopped' : app.state === 'error' && !down ? 'Needs attention' : a.dataset.host;
   const sub = a.querySelector('.sub');
   if (sub.textContent !== text) sub.textContent = text;
   a.title = [app.description || app.title, statusText(app)].filter(Boolean).join(' — ');
