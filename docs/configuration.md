@@ -224,6 +224,10 @@ Everything about the look is under **Appearance → Theme**. Every change shows 
 | **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
 | **Glass** | **Tint** makes cards clearer or more frosted, **Blur** sets how much the background blurs behind them, **Corner roundness** goes from crisp to pill-shaped. |
 
+For example, an uploaded night-sky photo in dark mode, with a blue accent, the background at 90% brightness and the glass tint at 90%:
+
+![An uploaded photo as the wallpaper](images/wallpaper-photo.webp)
+
 The theme is applied before the page draws, so the dashboard never flashes the default look first. All fonts except System are bundled with HomeFrost (open-source, SIL Open Font License) and served by your server: nothing is loaded from Google Fonts or any other site, and a page only downloads the fonts it uses.
 
 ![Choosing the clock font, weight and time format](images/admin-fonts.webp)
