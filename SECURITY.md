@@ -22,7 +22,7 @@ Only the latest version on the `main` branch receives security fixes.
 - Passwords are hashed with **scrypt**. Sessions use random tokens in `HttpOnly`, `SameSite=Strict` cookies, which are also `Secure` when served over HTTPS.
 - Login attempts are **rate-limited per IP** (per /64 for IPv6): after 5 attempts, an increasing lockout of up to 15 minutes. Attempts are counted before the password is checked, so parallel requests can't slip past the limit.
 - **Sign out everywhere** (Admin → Security) ends all sessions.
-- **Single sign-on** uses the OpenID Connect authorization code flow with PKCE, `state` and `nonce`. The ID token's signature is checked against the provider's published keys, along with its issuer, audience and expiry. Only listed users or groups get in, if you list any. Failed sign-ins count towards the login rate limit. See [Sign-in](docs/sign-in.md).
+- **Single sign-on** uses the OpenID Connect authorization code flow with PKCE, `state` and `nonce`. Each sign-in is tied to the browser that started it by a short-lived cookie, so a sign-in link can't be finished elsewhere, and starting sign-ins is rate-limited. The ID token's signature is checked against the provider's published keys, along with its issuer, audience and expiry. Only listed users or groups get in, if you list any. Failed sign-ins count towards the login rate limit. See [Sign-in](docs/sign-in.md).
 - **Reverse-proxy header sign-in** only works with `TRUST_PROXY=1` and only for users you list. Run it only when HomeFrost is reachable through the proxy alone.
 
 ### Web security
@@ -50,7 +50,12 @@ Only the latest version on the `main` branch receives security fixes.
 
 - **Status checks** send a plain GET without credentials to each app's address and don't verify certificates, since they only ask whether something answers.
 - **Search suggestions** are off by default. When on, HomeFrost's server sends what you type to the chosen search engine, so the engine sees HomeFrost's address, not yours, but it does see the text.
-- **Feeds and calendars** are fetched by the server with the same size limits and timeouts as every other widget.
+- **Feeds and calendars** are fetched by the server with the same size limits and timeouts as every other widget, and read by parsers built to stay fast on broken or hostile input, so a bad feed can't stall HomeFrost.
+- Status checks go to any address an app tile has, including addresses from Docker labels. Only "up", the response time and a short error reach the dashboard.
+
+### Visible without signing in
+
+With **Require sign-in** on, everything is locked except what the sign-in page itself needs: `/custom.css` (your theme and custom CSS), the web app manifest (the dashboard title), fonts, icons and static files. Don't put anything secret in custom CSS.
 
 ### Container
 

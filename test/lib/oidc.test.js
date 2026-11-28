@@ -76,30 +76,35 @@ test('full flow: PKCE + state + nonce, client secret sent, user allowed via user
   let nonce;
   const http = provider({ idToken: () => sign(claims({ nonce })), groups: ['homelab'] });
   const cfg = { issuer: ISSUER, clientId: CLIENT, clientSecret: 'SECRET', allowedUsers: [], allowedGroups: ['homelab'] };
-  const url = new URL(await oidc.beginLogin(cfg, { redirectUri: 'https://hf.test/api/auth/oidc/callback', next: '/admin', http }));
+  const started = await oidc.beginLogin(cfg, { redirectUri: 'https://hf.test/api/auth/oidc/callback', next: '/admin', http });
+  const url = new URL(started.url);
   assert.equal(url.origin + url.pathname, 'https://id.test/authorize');
   assert.equal(url.searchParams.get('code_challenge_method'), 'S256');
   nonce = url.searchParams.get('nonce');
   const state = url.searchParams.get('state');
-  const r = await oidc.finishLogin(cfg, new URLSearchParams({ state, code: 'C' }), { http });
+  // a different browser (no or wrong cookie) can't finish this sign-in, and that doesn't use it up
+  await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state, code: 'C' }), { http, binding: 'someone-else' }), /another browser/);
+  const r = await oidc.finishLogin(cfg, new URLSearchParams({ state, code: 'C' }), { http, binding: started.binding });
   assert.deepEqual(r, { user: 'me', next: '/admin' });
   const tokenCall = http.calls.find((c) => c.m === 'POST');
   assert.equal(tokenCall.body.get('code_verifier').length > 40, true);
   assert.equal(tokenCall.opts.auth.pass, 'SECRET');
   // the same state can't be used twice
-  await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state, code: 'C' }), { http }), /expired/);
+  await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state, code: 'C' }), { http, binding: started.binding }), /expired/);
 });
 
 test('full flow: wrong nonce, unknown state, provider error and disallowed users are refused', async () => {
   const cfg = { issuer: ISSUER, clientId: CLIENT, allowedUsers: ['boss@example.com'], allowedGroups: [] };
   const http = provider({ idToken: () => sign(claims({ nonce: 'attacker' })) });
-  const url = new URL(await oidc.beginLogin(cfg, { redirectUri: 'https://hf.test/cb', http }));
-  await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state: url.searchParams.get('state'), code: 'C' }), { http }), /nonce/);
+  const s1 = await oidc.beginLogin(cfg, { redirectUri: 'https://hf.test/cb', http });
+  const url = new URL(s1.url);
+  await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state: url.searchParams.get('state'), code: 'C' }), { http, binding: s1.binding }), /nonce/);
   await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state: 'nope', code: 'C' }), { http }), /expired/);
   await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ error: 'access_denied' }), { http }), /refused/);
   let nonce;
   const http2 = provider({ idToken: () => sign(claims({ nonce })) });
-  const u2 = new URL(await oidc.beginLogin(cfg, { redirectUri: 'https://hf.test/cb', http: http2 }));
+  const s2 = await oidc.beginLogin(cfg, { redirectUri: 'https://hf.test/cb', http: http2 });
+  const u2 = new URL(s2.url);
   nonce = u2.searchParams.get('nonce');
-  await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state: u2.searchParams.get('state'), code: 'C' }), { http: http2 }), /not allowed/);
+  await assert.rejects(oidc.finishLogin(cfg, new URLSearchParams({ state: u2.searchParams.get('state'), code: 'C' }), { http: http2, binding: s2.binding }), /not allowed/);
 });

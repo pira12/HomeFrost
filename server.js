@@ -216,6 +216,20 @@ function redirectUri(req) {
   if (!/^[a-z0-9.:[\]-]+$/i.test(host)) return null;
   return `${isHttps(req) ? 'https' : 'http'}://${host}/api/auth/oidc/callback`;
 }
+// The sign-in in progress is tied to this browser by a cookie. SameSite=Lax, because the provider sends the
+// browser back with a cross-site redirect, on which Strict cookies are not sent.
+function oidcCookie(req, value, maxAge) {
+  return `hf_oidc=${value}; Path=/api/auth/oidc; HttpOnly; SameSite=Lax; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`;
+}
+// Starting a sign-in is open to anyone: limit it per address so pending sign-ins can't be crowded out.
+const oidcStarts = new Map(); // throttle key -> { n, since }
+function oidcStartAllowed(ip) {
+  const k = auth.throttleKey(ip);
+  const now = Date.now();
+  const e = oidcStarts.get(k);
+  if (!e || now - e.since > 60000) { oidcStarts.set(k, { n: 1, since: now }); if (oidcStarts.size > 5000) oidcStarts.clear(); return true; }
+  return ++e.n <= 20;
+}
 const oidcReady = () => state.settings.oidc.enabled && !!state.settings.oidc.issuer && !!state.settings.oidc.clientId;
 const safeNext = (v) => (v === '/admin' ? '/admin' : '/');
 
@@ -259,8 +273,10 @@ async function api(req, res, url) {
     if (!oidcReady()) return fail(res, 404, 'Single sign-on is not set up');
     const uri = redirectUri(req);
     if (!uri) return fail(res, 400, 'Bad host');
+    if (!oidcStartAllowed(clientIp(req))) return redirect(res, `/admin?sso_error=${encodeURIComponent('Too many sign-in attempts. Wait a minute.')}`);
     try {
-      return redirect(res, await oidc.beginLogin(state.settings.oidc, { redirectUri: uri, next: safeNext(url.searchParams.get('next')) }));
+      const { url: to, binding } = await oidc.beginLogin(state.settings.oidc, { redirectUri: uri, next: safeNext(url.searchParams.get('next')) });
+      return redirect(res, to, { 'Set-Cookie': oidcCookie(req, binding, 600) });
     } catch (e) {
       console.warn(`[homefrost] single sign-on: ${e.message}`);
       return redirect(res, `/admin?sso_error=${encodeURIComponent('Could not reach the sign-in provider')}`);
@@ -272,13 +288,13 @@ async function api(req, res, url) {
     const wait = auth.throttleAttempt(ip);
     if (wait) return redirect(res, `/admin?sso_error=${encodeURIComponent(`Too many attempts. Try again in ${wait}s.`)}`);
     try {
-      const r = await oidc.finishLogin(state.settings.oidc, url.searchParams, {});
+      const r = await oidc.finishLogin(state.settings.oidc, url.searchParams, { binding: getCookie(req, 'hf_oidc') });
       auth.throttleClear(ip);
       console.log(`[homefrost] ${r.user} signed in with single sign-on`);
-      return redirect(res, r.next, { 'Set-Cookie': sessionCookie(req, auth.createSession(), auth.SESSION_TTL_MS / 1000) });
+      return redirect(res, r.next, { 'Set-Cookie': [sessionCookie(req, auth.createSession(), auth.SESSION_TTL_MS / 1000), oidcCookie(req, '', 0)] });
     } catch (e) {
       console.warn(`[homefrost] single sign-on failed: ${e.message}`);
-      return redirect(res, `/admin?sso_error=${encodeURIComponent(e.message)}`);
+      return redirect(res, `/admin?sso_error=${encodeURIComponent(e.message)}`, { 'Set-Cookie': oidcCookie(req, '', 0) });
     }
   }
 
@@ -480,7 +496,7 @@ async function api(req, res, url) {
       // a group lives on one page: take it off the others first
       for (const p of state.settings.pages) p.groups = p.groups.filter((x) => x.toLowerCase() !== name.toLowerCase());
       const target = state.settings.pages.find((p) => p.id === pg) || state.settings.pages[0];
-      if (target) target.groups.push(name);
+      if (target && target.groups.length < 100) target.groups.push(name);
     }
     persist();
     return send(res, 200, { ok: true });
