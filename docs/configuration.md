@@ -218,7 +218,7 @@ Typing filters apps and bookmarks as you go. When nothing matches, `Enter` searc
 
 HomeFrost has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com).
 
-Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If no icon is found, a coloured letter tile is shown.
+Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If the library has no icon for an app, HomeFrost uses the **icon of the app's own website** (the one your browser shows in its tab, e.g. for `https://www.miruro.to/`). Only if that fails too, a coloured letter tile is shown.
 
 The server downloads the library index once a week and each icon the first time it is shown, and keeps them in `/data/icons`. Your browser only talks to HomeFrost, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
 

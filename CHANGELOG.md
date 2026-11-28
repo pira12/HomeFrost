@@ -21,6 +21,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - New widgets: **Calendar** (iCal plus Sonarr/Radarr/Lidarr), **RSS feeds**, **Notes / to-do** (edited on the dashboard), **Beszel**, **Actual Budget** (via actual-http-api), **Ollama**, **Open WebUI**, **Glances**, **Tautulli**, **Speedtest Tracker**, **Paperless-ngx**, **Audiobookshelf**, **Frigate** and **Portainer**.
 - Custom API widget: **extra requests**, reached with `@name.` paths.
 - **Small groups side by side**: groups with a few apps take only the width they need and share a row (Appearance → General can turn it off). In edit mode, drag a group's right edge to set its width yourself, or double-click it to go back to automatic.
+- **Website icons**: apps the icon library doesn't know get the icon of their own website.
 - **Widgets beside the apps**: show widgets in a column left or right of the apps on wide screens (Appearance → General → Widgets).
 - **Page width** setting (Narrow, Standard, Wide, Full screen width) under Admin → Appearance → General.
 - **Groups you control**: add your own groups (kept even while empty), remove groups (their apps move to Apps), rename a group (also for apps discovered into it later), merge two groups, and show any group as an **iOS-style folder** that opens on click. From edit mode on the dashboard or Admin → Apps → Groups.
@@ -28,6 +29,8 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Changed
 
+- **One shared layout**: widgets, folders, app groups and bookmarks sit in one grid and fill empty space next to each other, instead of each starting a new row.
+- **System widget**: real CPU use instead of the load average, memory without the ZFS cache (shown apart, like TrueNAS does), your TrueNAS pools with their usable space instead of HomeFrost's data folder, and the TrueNAS name instead of the container's ID.
 - Status checks are off until you turn them on (Admin → Discovery → Links). A down app keeps its subtitle and shows its state with a red dot and the tooltip.
 - **Safer Docker access by default**: the included compose file no longer gives HomeFrost the Docker socket. A socket proxy that only allows listing containers sits in between, on a private network. HomeFrost reads its endpoint from the new `DOCKER_HOST` variable.
 - The Docker base image is pinned to an exact Node.js and Alpine version, and Dependabot proposes updates for it and for the CI actions every week.

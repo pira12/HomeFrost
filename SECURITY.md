@@ -63,6 +63,7 @@ With **Require sign-in** on, everything is locked except what the sign-in page i
 - The container runs as the unprivileged `node` user. If you mount the socket directly instead, it starts as root only to join the socket's group.
 - The included compose file sets `no-new-privileges`.
 - Icons are downloaded by the server and cached, so no third party learns which apps you run.
+- **Website icons** (for apps the icon library doesn't know) are fetched by the server only from the address of an app on your dashboard, never from an address a visitor supplies. Only real images are kept (checked by their first bytes), and they are served with a sandboxing Content-Security-Policy. Certificates aren't verified for this, as for status checks: it only downloads a picture.
 
 ## Keeping up to date
 

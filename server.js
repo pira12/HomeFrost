@@ -25,6 +25,7 @@ import { widgetRoutes } from './lib/widgets/routes.js';
 import { createHttp } from './lib/widgets/http.js';
 import { geocode } from './lib/widgets/geocode.js';
 import { renameGroup, groupName, addGroup, removeGroup } from './lib/groups.js';
+import { siteIcon } from './lib/siteicon.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -649,11 +650,29 @@ function serveStatic(req, res, url) {
   });
 }
 
+// GET /icons/site/<app id>: the icon from an app's own website. Only addresses of apps on the dashboard are
+// fetched, so nobody can make HomeFrost request an address of their choosing.
+const SITE_ICON_HEADERS = { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin' };
+async function siteIconRequest(req, res, pathname) {
+  if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
+  const none = () => send(res, 404, 'Not found', { ...SITE_ICON_HEADERS, 'Content-Type': 'text/plain', 'Cache-Control': 'public, max-age=3600' });
+  let id;
+  try { id = decodeURIComponent(pathname.slice('/icons/site/'.length)); } catch { return none(); }
+  const app = id.length <= 200 ? allApps({ includeHidden: false }).find((a) => a.id === id) : null;
+  let target = app?.url || '';
+  if (target.includes('{host}')) target = state.settings.publicHost ? target.replaceAll('{host}', state.settings.publicHost) : '';
+  if (!/^https?:\/\//i.test(target)) return none();
+  const icon = await siteIcon(target);
+  if (!icon) return none();
+  return send(res, 200, req.method === 'HEAD' ? '' : icon.body, { ...SITE_ICON_HEADERS, 'Content-Type': icon.type, 'Cache-Control': 'public, max-age=86400' });
+}
+
 const server = http.createServer(async (req, res) => {
   const url = new URL(req.url, 'http://localhost');
   try {
     if (url.pathname.startsWith('/api/')) return await api(req, res, url);
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'Method not allowed');
+    if (url.pathname.startsWith('/icons/site/')) return await siteIconRequest(req, res, url.pathname);
     if (url.pathname.startsWith('/icons/')) return await handleIconRequest(req, res, url.pathname);
     if (url.pathname === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
     if (url.pathname.startsWith('/wallpaper/')) {
