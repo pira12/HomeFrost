@@ -176,6 +176,29 @@ function statusText(app) {
   return s.up ? `Up${s.ms != null ? ` · ${s.ms} ms` : ''}` : `Down${s.error ? `: ${s.error}` : ''}`;
 }
 
+// In edit mode each tile gets a hide button: for apps that are down for now, or sites a proxy still lists.
+function hideButton(app) {
+  const b = el('button', 'tile-hide', 'Hide');
+  b.type = 'button';
+  b.setAttribute('aria-label', `Hide ${app.title}`);
+  b.addEventListener('click', async (e) => {
+    e.preventDefault(); e.stopPropagation();
+    b.disabled = true;
+    try {
+      await api(`/api/admin/apps/${encodeURIComponent(app.id)}`, { method: 'PUT', body: { hidden: true } });
+      const t = b.closest('.tile');
+      const grid = t.parentElement;
+      t.remove();
+      const g = grid.dataset.group;
+      // Not a layout change: keep the group counted as untouched unless something else in it moved.
+      if (g in editState.grids) editState.grids[g] = editState.grids[g].split('\n').filter((id) => id !== app.id).join('\n');
+      showPage();
+      toast(`${app.title} hidden. Show it again under Admin → Apps → Hidden.`);
+    } catch (err) { b.disabled = false; toast(err.message, true); }
+  });
+  return b;
+}
+
 // The parts of a tile that change with every status check. Updated in place, so polling never rebuilds the page.
 function updateTile(a, app) {
   const down = app.status && !app.status.up;
@@ -222,6 +245,7 @@ function tile(app, i, settings) {
   meta.append(name, el('div', 'sub'));
   a.append(meta);
   a.append(el('span', `dot ${app.state}`));
+  if (data.admin && app.id) a.append(hideButton(app));
   updateTile(a, app);
 
   a.addEventListener('pointermove', (e) => {

@@ -360,7 +360,7 @@ async function api(req, res, url) {
 
   if (p === '/api/admin/state' && m === 'GET') {
     return send(res, 200, {
-      settings: adminView(state.settings), apps: allApps({ includeHidden: true }), status: discovery.status,
+      settings: adminView(state.settings), apps: withStatus(allApps({ includeHidden: true })), status: discovery.status,
       bookmarks: state.bookmarks, redirectUri: redirectUri(req), trustProxy: TRUST_PROXY,
     });
   }

@@ -64,11 +64,17 @@
     <section class="tab" data-tab="apps">
       <div class="toolbar">
         <input class="input" id="app-filter" type="search" placeholder="Filter apps" autocomplete="off">
+        <select class="input app-show" id="app-show" aria-label="Show">
+          <option value="all">All apps</option>
+          <option value="down">Not responding</option>
+          <option value="hidden">Hidden</option>
+        </select>
         <button class="btn ghost" id="scan" type="button">Scan now</button>
         <button class="btn" id="add-app" type="button">+ Add app</button>
       </div>
+      <div class="bulk hidden" id="app-bulk"><span id="app-bulk-text"></span><button class="btn ghost" id="app-hide-down" type="button">Hide all</button></div>
       <div class="card glass list" id="app-list"></div>
-      <p class="hint">Apps found automatically can be renamed, regrouped or hidden. Your changes are kept when discovery runs again.</p>
+      <p class="hint">Apps found automatically can be renamed, regrouped or hidden. Hide an app that's down for now, or a site your proxy still lists after you removed it: it stays here, greyed out, and you can show it again any time. Your changes are kept when discovery runs again.</p>
     </section>
 
     <!-- WIDGETS -->

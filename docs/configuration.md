@@ -22,7 +22,7 @@ Open the gear button on the dashboard, or go to `/admin` directly. The page has 
 
 | Tab | What you do there |
 |---|---|
-| **Apps** | See every discovered app and your own links. Rename, regroup, change the URL, icon or status check, hide, or add a new link. **Scan now** runs discovery immediately. |
+| **Apps** | See every discovered app and your own links. Rename, regroup, change the URL, icon or status check, hide, or add a new link. Show only apps that are **not responding** (and hide them all at once) or only **hidden** ones. **Scan now** runs discovery immediately. |
 | **Widgets** | Add, edit, reorder and remove widgets. See [Widgets](widgets.md). |
 | **Bookmarks** | Add and edit bookmark groups. |
 | **Discovery** | Docker, TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes; the host name used in app links; status checks. |
@@ -185,6 +185,7 @@ When you're signed in as admin, the dashboard shows an extra **Edit layout** but
 - drop an app into **another group** to move it there,
 - drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
 - or focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end).
+- press **Hide** on a tile to take an app off the dashboard right away (for example one that's down for now). It stays in **Admin → Apps**, under **Hidden**, where you can show it again.
 
 **Done** saves the new order; **Cancel** throws it away. Changes to discovered apps are stored as overrides, like edits in the admin page.
 
