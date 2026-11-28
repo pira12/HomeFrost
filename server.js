@@ -8,7 +8,13 @@ import * as store from './lib/store.js';
 import * as auth from './lib/auth.js';
 import { Discovery } from './lib/discovery.js';
 import { slugify } from './lib/util.js';
-import { str, validUrl, validIcon, validHost } from './lib/validate.js';
+import { str, validUrl, validIcon } from './lib/validate.js';
+import { applySettings, adminView, publicView } from './lib/settings.js';
+import { appFields, cleanBookmarkGroup, MAX_BOOKMARK_GROUPS } from './lib/apps.js';
+import { createBackup, restoreBackup, cleanNotes } from './lib/backup.js';
+import { StatusChecker, checkTarget } from './lib/status.js';
+import { createSuggester } from './lib/search.js';
+import * as oidc from './lib/oidc.js';
 import { startIconLibrary, handleIconRequest } from './lib/icons.js';
 import * as registry from './lib/widgets/registry.js';
 import { WidgetEngine } from './lib/widgets/engine.js';
@@ -19,6 +25,7 @@ import { geocode } from './lib/widgets/geocode.js';
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
 const PUBLIC_DIR = path.join(path.dirname(fileURLToPath(import.meta.url)), 'public');
+const DISCOVERED = /^(docker|truenas|traefik|npm|k8s):/;
 
 let state = store.load();
 const persist = () => store.save(state);
@@ -49,20 +56,29 @@ const discovery = new Discovery(() => state.settings);
 discovery.start();
 startIconLibrary();
 
+const DEMO_NOTES = {
+  text: 'Router admin is on 192.168.1.1.\nBackups run nightly at 03:00.',
+  items: [{ id: 'd1', text: 'Renew the domain', done: false }, { id: 'd2', text: 'Swap the old 4 TB disk', done: false }, { id: 'd3', text: 'Update Proxmox', done: true }],
+};
 const widgetTypes = await registry.loadTypes();
 const engine = new WidgetEngine({
   registry: widgetTypes,
   getWidgets: () => state.widgets,
   getSettings: () => state.settings,
-  services: { truenas: () => discovery.client, system: () => discovery.system },
+  services: {
+    truenas: () => discovery.client,
+    system: () => discovery.system,
+    notes: (id) => state.notes[id] || (discovery.demo && id.startsWith('demo-') ? DEMO_NOTES : null),
+  },
   demo: discovery.demo,
 });
 engine.start();
 const geocodeHttp = createHttp({ timeout: 5000, maxBytes: 256 * 1024 });
+const suggest = createSuggester();
 
 // ---------- helpers ----------
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src * data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; img-src * data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
@@ -81,6 +97,7 @@ function send(res, status, body, headers = {}) {
   res.end(isJson ? JSON.stringify(body) : body);
 }
 const fail = (res, status, error) => send(res, status, { error });
+const redirect = (res, location, headers = {}) => send(res, 302, '', { Location: location, ...headers });
 
 function clientIp(req) {
   // Use the right-most entry: that's the address your proxy saw. Earlier entries come from
@@ -103,14 +120,23 @@ function getCookie(req, name) {
 function sessionCookie(req, token, maxAge) {
   return `hf_session=${token}; Path=/; HttpOnly; SameSite=Strict; Max-Age=${maxAge}${isHttps(req) ? '; Secure' : ''}`;
 }
-const authed = (req) => auth.checkSession(getCookie(req, 'hf_session'));
 
-function readJson(req) {
+// Signed in by a trusted reverse proxy (Authelia, Authentik, oauth2-proxy…). Only with TRUST_PROXY=1,
+// since without a proxy in front anyone could send the header.
+function headerUser(req) {
+  const h = state.settings.headerAuth;
+  if (!TRUST_PROXY || !h.enabled || !h.allowedUsers.length) return '';
+  const v = String(req.headers[String(h.header || 'Remote-User').toLowerCase()] || '').trim();
+  return v && h.allowedUsers.some((u) => u.toLowerCase() === v.toLowerCase()) ? v : '';
+}
+const authed = (req) => auth.checkSession(getCookie(req, 'hf_session')) || !!headerUser(req);
+
+function readJson(req, limit = 64 * 1024) {
   return new Promise((resolve, reject) => {
     let size = 0; const chunks = [];
     req.on('data', (c) => {
       size += c.length;
-      if (size > 64 * 1024) { reject(Object.assign(new Error('Request too large'), { status: 413 })); req.destroy(); return; }
+      if (size > limit) { reject(Object.assign(new Error('Request too large'), { status: 413 })); req.destroy(); return; }
       chunks.push(c);
     });
     req.on('end', () => {
@@ -132,23 +158,6 @@ function sameOrigin(req) {
   try { return new URL(origin).host === req.headers.host; } catch { return false; }
 }
 
-function appFields(body, { requireCore }) {
-  const out = {};
-  const errors = [];
-  if ('title' in body) out.title = str(body.title, 80);
-  if ('url' in body) { const u = validUrl(body.url); if (u === null) errors.push('URL must start with http:// or https://'); else out.url = u; }
-  if ('icon' in body) { const i = validIcon(body.icon); if (i === null) errors.push('Icon must be an icon name or an http(s) URL'); else out.icon = i; }
-  if ('group' in body) out.group = str(body.group, 40);
-  if ('description' in body) out.description = str(body.description, 140);
-  if ('order' in body) { const n = Number(body.order); out.order = Number.isFinite(n) ? Math.max(0, Math.min(9999, Math.round(n))) : 100; }
-  if ('hidden' in body) out.hidden = body.hidden === true;
-  if (requireCore) {
-    if (!out.title) errors.push('Name is required');
-    if (!out.url) errors.push('URL is required');
-  }
-  return { fields: out, errors };
-}
-
 // ---------- app list ----------
 function allApps({ includeHidden }) {
   const out = [];
@@ -156,11 +165,13 @@ function allApps({ includeHidden }) {
     const o = state.overrides[a.id] || {};
     if (o.hidden && !includeHidden) continue;
     const merged = { ...a, order: 100, hidden: !!o.hidden };
-    // Discovered values come from container labels / TrueNAS, so they get the same checks as user input.
+    delete merged.labelUrl;
+    // Discovered values come from container labels / TrueNAS / proxies, so they get the same checks as user input.
     merged.url = validUrl(a.url) || '';
     merged.icon = validIcon(a.icon) || '';
     for (const k of ['title', 'group', 'description']) merged[k] = str(a[k], k === 'description' ? 140 : 80);
-    for (const k of ['title', 'url', 'icon', 'group', 'description']) if (o[k]) merged[k] = o[k];
+    for (const k of ['title', 'url', 'icon', 'group', 'description', 'checkUrl']) if (o[k]) merged[k] = o[k];
+    if (o.check === false) merged.check = false;
     if (Number.isFinite(o.order)) merged.order = o.order;
     if (includeHidden) { merged.detected = a; merged.overridden = Object.keys(o).length > 0; }
     out.push(merged);
@@ -175,29 +186,35 @@ function allApps({ includeHidden }) {
   return out;
 }
 
-function publicSettings() {
-  const s = state.settings;
-  return {
-    title: s.title, publicHost: s.publicHost, openInNewTab: s.openInNewTab, showSystem: s.showSystem,
-    wallpaper: s.wallpaper, wallpaperUrl: s.wallpaperUrl, groupOrder: s.groupOrder,
-    showWidgets: s.showWidgets, units: s.units,
-  };
-}
+const statusChecker = new StatusChecker({
+  getTargets: () => (state.settings.statusChecks ? allApps({ includeHidden: false }).map((a) => checkTarget(a, state.settings.publicHost)).filter(Boolean) : []),
+});
+statusChecker.start();
 
-function adminSettings() {
-  const s = state.settings;
-  return {
-    ...publicSettings(),
-    requireLogin: s.requireLogin,
-    docker: { ...s.docker },
-    truenas: { enabled: s.truenas.enabled, host: s.truenas.host, verifyTls: s.truenas.verifyTls, apiKeySet: !!s.truenas.apiKey },
-  };
+function withStatus(apps) {
+  if (!state.settings.statusChecks) return apps;
+  return apps.map((a) => {
+    const target = checkTarget(a, state.settings.publicHost);
+    const r = target ? statusChecker.get(target) : null;
+    if (!r) return a;
+    const status = { up: r.up, ms: r.ms, error: r.error };
+    // Links and proxy apps have no container state of their own: the check decides.
+    return a.state === 'link' ? { ...a, status, state: r.up ? 'running' : 'error' } : { ...a, status };
+  });
 }
 
 // ---------- routes ----------
 const handleWidgets = widgetRoutes({
   getState: () => state, persist, engine, registry, authed, send, fail, readJson,
 });
+
+function redirectUri(req) {
+  const host = String(req.headers.host || '');
+  if (!/^[a-z0-9.:[\]-]+$/i.test(host)) return null;
+  return `${isHttps(req) ? 'https' : 'http'}://${host}/api/auth/oidc/callback`;
+}
+const oidcReady = () => state.settings.oidc.enabled && !!state.settings.oidc.issuer && !!state.settings.oidc.clientId;
+const safeNext = (v) => (v === '/admin' ? '/admin' : '/');
 
 async function api(req, res, url) {
   const p = url.pathname;
@@ -206,17 +223,60 @@ async function api(req, res, url) {
   if (m !== 'GET' && !sameOrigin(req)) return fail(res, 403, 'Cross-site request blocked');
 
   if (p === '/api/session' && m === 'GET') {
-    return send(res, 200, { authenticated: authed(req), needsSetup: !state.admin, requireLogin: state.settings.requireLogin });
+    return send(res, 200, {
+      authenticated: authed(req), needsSetup: !state.admin, requireLogin: state.settings.requireLogin,
+      oidc: oidcReady() ? { label: state.settings.oidc.label || 'single sign-on' } : null,
+      proxyUser: headerUser(req) || null,
+    });
   }
 
   if (p === '/api/dashboard' && m === 'GET') {
-    if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
+    const admin = authed(req);
+    if (state.settings.requireLogin && !admin) return fail(res, 401, 'Sign in required');
+    statusChecker.touch();
     return send(res, 200, {
-      settings: publicSettings(),
-      apps: allApps({ includeHidden: false }),
+      settings: publicView(state.settings),
+      apps: withStatus(allApps({ includeHidden: false })),
+      bookmarks: [...state.bookmarks].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
       system: state.settings.showSystem ? discovery.system : null,
       needsSetup: !state.admin,
+      admin,
     });
+  }
+
+  if (p === '/api/search/suggest' && m === 'GET') {
+    if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
+    const view = publicView(state.settings).search;
+    if (!view.suggestions) return send(res, 200, []);
+    return send(res, 200, await suggest(view.engine, url.searchParams.get('q')));
+  }
+
+  // ---- single sign-on ----
+  if (p === '/api/auth/oidc/start' && m === 'GET') {
+    if (!oidcReady()) return fail(res, 404, 'Single sign-on is not set up');
+    const uri = redirectUri(req);
+    if (!uri) return fail(res, 400, 'Bad host');
+    try {
+      return redirect(res, await oidc.beginLogin(state.settings.oidc, { redirectUri: uri, next: safeNext(url.searchParams.get('next')) }));
+    } catch (e) {
+      console.warn(`[homefrost] single sign-on: ${e.message}`);
+      return redirect(res, `/admin?sso_error=${encodeURIComponent('Could not reach the sign-in provider')}`);
+    }
+  }
+  if (p === '/api/auth/oidc/callback' && m === 'GET') {
+    if (!oidcReady()) return fail(res, 404, 'Single sign-on is not set up');
+    const ip = clientIp(req);
+    const wait = auth.throttleAttempt(ip);
+    if (wait) return redirect(res, `/admin?sso_error=${encodeURIComponent(`Too many attempts. Try again in ${wait}s.`)}`);
+    try {
+      const r = await oidc.finishLogin(state.settings.oidc, url.searchParams, {});
+      auth.throttleClear(ip);
+      console.log(`[homefrost] ${r.user} signed in with single sign-on`);
+      return redirect(res, r.next, { 'Set-Cookie': sessionCookie(req, auth.createSession(), auth.SESSION_TTL_MS / 1000) });
+    } catch (e) {
+      console.warn(`[homefrost] single sign-on failed: ${e.message}`);
+      return redirect(res, `/admin?sso_error=${encodeURIComponent(e.message)}`);
+    }
   }
 
   if (p === '/api/setup' && m === 'POST') {
@@ -259,6 +319,17 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true }, { 'Set-Cookie': sessionCookie(req, '', 0) });
   }
 
+  // ---- notes widget: anyone may read it with the dashboard, only the admin may change it ----
+  const notesMatch = p.match(/^\/api\/notes\/([\w-]{1,80})$/);
+  if (notesMatch && m === 'PUT') {
+    if (!authed(req)) return fail(res, 401, 'Sign in to edit notes');
+    const w = state.widgets.find((x) => x.id === notesMatch[1] && x.type === 'notes');
+    if (!w) return fail(res, 404, 'Notes widget not found');
+    state.notes[w.id] = cleanNotes(await readJson(req, 256 * 1024));
+    persist();
+    return send(res, 200, state.notes[w.id]);
+  }
+
   if (await handleWidgets(req, res, url)) return;
 
   // ---- everything below requires an admin session ----
@@ -266,7 +337,10 @@ async function api(req, res, url) {
   if (!authed(req)) return fail(res, 401, 'Sign in required');
 
   if (p === '/api/admin/state' && m === 'GET') {
-    return send(res, 200, { settings: adminSettings(), apps: allApps({ includeHidden: true }), status: discovery.status });
+    return send(res, 200, {
+      settings: adminView(state.settings), apps: allApps({ includeHidden: true }), status: discovery.status,
+      bookmarks: state.bookmarks, redirectUri: redirectUri(req), trustProxy: TRUST_PROXY,
+    });
   }
 
   if (p === '/api/admin/geocode' && m === 'GET') {
@@ -278,43 +352,16 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/admin/settings' && m === 'PUT') {
-    const b = await readJson(req);
-    const s = structuredClone(state.settings);
-    const errors = [];
-    if ('title' in b) s.title = str(b.title, 60) || 'Home';
-    if ('publicHost' in b) { const h = validHost(b.publicHost); if (h === null) errors.push('Public host should be a hostname or IP'); else s.publicHost = h; }
-    for (const k of ['openInNewTab', 'requireLogin', 'showSystem', 'showWidgets']) if (k in b) s[k] = b[k] === true;
-    if ('units' in b && ['metric', 'imperial'].includes(b.units)) s.units = b.units;
-    if ('wallpaper' in b && ['aurora', 'ocean', 'sunset', 'graphite', 'custom'].includes(b.wallpaper)) s.wallpaper = b.wallpaper;
-    if ('wallpaperUrl' in b) { const u = validUrl(b.wallpaperUrl); if (u === null) errors.push('Wallpaper must be an http(s) URL'); else s.wallpaperUrl = u; }
-    if ('groupOrder' in b && Array.isArray(b.groupOrder)) s.groupOrder = b.groupOrder.map((g) => str(g, 40)).filter(Boolean).slice(0, 50);
-    if (b.docker && typeof b.docker === 'object') {
-      if ('enabled' in b.docker) s.docker.enabled = b.docker.enabled === true;
-      if ('endpoint' in b.docker) {
-        const e = str(b.docker.endpoint, 255);
-        if (e && !/^(\/[\w./-]+|tcp:\/\/[\w.-]+(:\d+)?|https?:\/\/[\w.-]+(:\d+)?)$/.test(e)) errors.push('Docker endpoint must be a socket path or tcp://host:port');
-        else s.docker.endpoint = e;
-      }
-    }
-    if (b.truenas && typeof b.truenas === 'object') {
-      if ('enabled' in b.truenas) s.truenas.enabled = b.truenas.enabled === true;
-      if ('verifyTls' in b.truenas) s.truenas.verifyTls = b.truenas.verifyTls === true;
-      if ('host' in b.truenas) {
-        const h = validHost(str(b.truenas.host, 255).replace(/^(wss?|https?):\/\//, '').replace(/\/.*$/, ''));
-        if (h === null) errors.push('TrueNAS host should be a hostname or IP'); else s.truenas.host = h;
-      }
-      if (typeof b.truenas.apiKey === 'string' && b.truenas.apiKey.trim()) s.truenas.apiKey = b.truenas.apiKey.trim().slice(0, 512);
-      if (b.truenas.clearApiKey === true) s.truenas.apiKey = '';
-    }
+    const { settings, errors } = applySettings(state.settings, await readJson(req));
     if (errors.length) return fail(res, 400, errors.join('. '));
-    state.settings = s;
+    state.settings = settings;
     persist();
-    await discovery.refresh();
-    return send(res, 200, { settings: adminSettings(), status: discovery.status });
+    await discovery.refresh({ force: true });
+    return send(res, 200, { settings: adminView(state.settings), status: discovery.status });
   }
 
   if (p === '/api/admin/discover' && m === 'POST') {
-    await discovery.refresh();
+    await discovery.refresh({ force: true });
     return send(res, 200, { status: discovery.status, apps: allApps({ includeHidden: true }) });
   }
 
@@ -344,21 +391,93 @@ async function api(req, res, url) {
         state.apps[idx] = next; persist();
         return send(res, 200, next);
       }
-    } else if (/^(docker|truenas):/.test(id)) {
+    } else if (DISCOVERED.test(id)) {
       // Discovered apps: edits are stored as overrides; DELETE resets to detected values.
       if (m === 'DELETE') { delete state.overrides[id]; persist(); return send(res, 200, { ok: true }); }
       if (m === 'PUT') {
         const { fields, errors } = appFields(await readJson(req), { requireCore: false });
         if (errors.length) return fail(res, 400, errors.join('. '));
         const o = { ...(state.overrides[id] || {}), ...fields };
-        for (const k of Object.keys(o)) if (o[k] === '' || o[k] === false) delete o[k];
+        for (const k of Object.keys(o)) if (o[k] === '' || (o[k] === false && k !== 'check')) delete o[k];
         if (o.order === 100) delete o.order;
+        if (o.check === true) delete o.check;
         if (Object.keys(o).length) state.overrides[id] = o; else delete state.overrides[id];
         persist();
         return send(res, 200, { ok: true });
       }
     }
     return fail(res, 404, 'Not found');
+  }
+
+  // ---- bookmarks ----
+  if (p === '/api/admin/bookmarks' && m === 'POST') {
+    if (state.bookmarks.length >= MAX_BOOKMARK_GROUPS) return fail(res, 400, `You can add at most ${MAX_BOOKMARK_GROUPS} bookmark groups`);
+    const body = await readJson(req, 256 * 1024);
+    const { group, errors } = cleanBookmarkGroup(body, { order: state.bookmarks.reduce((mx, b) => Math.max(mx, b.order + 1), 0) });
+    if (errors.length) return fail(res, 400, errors.join('. '));
+    state.bookmarks.push(group); persist();
+    return send(res, 201, group);
+  }
+  const bmMatch = p.match(/^\/api\/admin\/bookmarks\/([\w-]{1,80})$/);
+  if (bmMatch) {
+    const idx = state.bookmarks.findIndex((b) => b.id === bmMatch[1]);
+    if (idx < 0) return fail(res, 404, 'Bookmark group not found');
+    if (m === 'DELETE') { state.bookmarks.splice(idx, 1); persist(); return send(res, 200, { ok: true }); }
+    if (m === 'PUT') {
+      const { group, errors } = cleanBookmarkGroup(await readJson(req, 256 * 1024), state.bookmarks[idx]);
+      if (errors.length) return fail(res, 400, errors.join('. '));
+      state.bookmarks[idx] = group; persist();
+      return send(res, 200, group);
+    }
+    return fail(res, 405, 'Method not allowed');
+  }
+
+  // ---- layout from the dashboard's edit mode: order and group of tiles, order of widgets and bookmarks ----
+  if (p === '/api/admin/layout' && m === 'POST') {
+    const b = await readJson(req, 256 * 1024);
+    const known = new Map(allApps({ includeHidden: true }).map((a) => [a.id, a]));
+    for (const item of (Array.isArray(b.apps) ? b.apps : []).slice(0, 2000)) {
+      if (!item || typeof item.id !== 'string' || !known.has(item.id)) continue;
+      const { fields } = appFields({ order: item.order, ...(typeof item.group === 'string' ? { group: item.group } : {}) }, { requireCore: false });
+      if (item.id.startsWith('manual:')) {
+        const a = state.apps.find((x) => x.id === item.id);
+        if (a) Object.assign(a, fields);
+      } else if (DISCOVERED.test(item.id)) {
+        const o = { ...(state.overrides[item.id] || {}), ...fields };
+        if (o.group && o.group === known.get(item.id).detected?.group) delete o.group;
+        if (o.group === '') delete o.group;
+        state.overrides[item.id] = o;
+      }
+    }
+    const reorder = (items, ids) => {
+      if (!Array.isArray(ids)) return;
+      const pos = new Map(ids.filter((id) => typeof id === 'string').map((id, i) => [id, i]));
+      [...items].sort((x, y) => (pos.get(x.id) ?? Infinity) - (pos.get(y.id) ?? Infinity) || (x.order ?? 0) - (y.order ?? 0))
+        .forEach((x, i) => { x.order = i; });
+    };
+    reorder(state.widgets, b.widgets);
+    reorder(state.bookmarks, b.bookmarks);
+    persist();
+    return send(res, 200, { ok: true });
+  }
+
+  // ---- backup ----
+  if (p === '/api/admin/backup' && m === 'GET') {
+    const withSecrets = url.searchParams.get('secrets') === '1';
+    const day = new Date().toISOString().slice(0, 10);
+    return send(res, 200, JSON.stringify(createBackup(state, { includeSecrets: withSecrets }), null, 2), {
+      'Content-Type': 'application/json; charset=utf-8',
+      'Content-Disposition': `attachment; filename="homefrost-backup-${day}${withSecrets ? '-with-secrets' : ''}.json"`,
+    });
+  }
+  if (p === '/api/admin/restore' && m === 'POST') {
+    const { state: next, errors, warnings } = restoreBackup(state, await readJson(req, 8 * 1024 * 1024), { getType: registry.getType });
+    if (!next) return fail(res, 400, errors.join('. '));
+    state = next;
+    persist();
+    for (const w of engine.widgets()) engine.forget(w.id);
+    await discovery.refresh({ force: true });
+    return send(res, 200, { ok: true, warnings });
   }
 
   if (p === '/api/admin/password' && m === 'POST') {
@@ -384,6 +503,28 @@ async function api(req, res, url) {
   return fail(res, 404, 'Not found');
 }
 
+// ---------- generated files ----------
+function customCss() {
+  const s = state.settings;
+  let css = '/* Generated from Admin → Appearance */\n';
+  if (s.accent) css += `:root { --accent: ${s.accent}; }\n`;
+  return css + (s.customCss || '');
+}
+
+function manifest() {
+  const s = state.settings;
+  return JSON.stringify({
+    name: s.title || 'HomeFrost', short_name: (s.title || 'HomeFrost').slice(0, 12), id: '/',
+    start_url: s.startPage ? `/#${s.startPage}` : '/', scope: '/', display: 'standalone',
+    background_color: '#0b0d1a', theme_color: '#0b0d1a', description: 'Your homelab start page',
+    icons: [
+      { src: '/icons-app/icon-192.png', sizes: '192x192', type: 'image/png' },
+      { src: '/icons-app/icon-512.png', sizes: '512x512', type: 'image/png' },
+      { src: '/icons-app/maskable-512.png', sizes: '512x512', type: 'image/png', purpose: 'maskable' },
+    ],
+  });
+}
+
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
@@ -407,6 +548,8 @@ const server = http.createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return fail(res, 405, 'Method not allowed');
     if (url.pathname.startsWith('/icons/')) return await handleIconRequest(req, res, url.pathname);
     if (url.pathname === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
+    if (url.pathname === '/custom.css') return send(res, 200, customCss(), { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
+    if (url.pathname === '/manifest.webmanifest') return send(res, 200, manifest(), { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' });
     serveStatic(req, res, url);
   } catch (e) {
     if (!res.headersSent) fail(res, e.status || 500, e.status ? e.message : 'Server error');

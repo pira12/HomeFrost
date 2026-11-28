@@ -162,7 +162,7 @@ test('ctx and per-widget http', async () => {
   engine.touch();
   await flush();
   const ctx = seen[0];
-  assert.deepEqual(Object.keys(ctx).sort(), ['config', 'http', 'image', 'options', 'secrets', 'services', 'settings', 'size', 'view']);
+  assert.deepEqual(Object.keys(ctx).sort(), ['config', 'http', 'image', 'options', 'secrets', 'services', 'settings', 'size', 'view', 'widgetId']);
   assert.equal(ctx.view, 'main');
   assert.deepEqual(ctx.options, { days: 3 });
   assert.deepEqual(ctx.settings, { units: 'metric' });
