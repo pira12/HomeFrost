@@ -284,6 +284,74 @@ const byOrder = (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeC
 const groupApps = (name) => (data?.apps || []).filter((a) => (a.group || 'Apps') === name).sort(byOrder);
 const isDown = (app) => (app.status && !app.status.up) || app.state === 'stopped' || app.state === 'error';
 
+// ---------- group widths (edit mode) ----------
+const SPANS = [2, 3, 4, 6]; // sixths of the row: a third, half, two thirds, full
+const SPAN_NAMES = { 2: 'a third', 3: 'half', 4: 'two thirds', 6: 'the full width' };
+
+function setSpan(section, span) {
+  if (section.dataset.span === String(span)) return;
+  section.dataset.span = String(span);
+  const name = section.querySelector('.grid').dataset.group;
+  editState.groupSizes[name.toLowerCase()] = span;
+  const grip = section.querySelector('.group-resize');
+  grip.setAttribute('aria-valuenow', String(span));
+  grip.setAttribute('aria-valuetext', SPAN_NAMES[span]);
+}
+
+// A handle on the group's right edge: drag it to make the group a third, half, two thirds or all of the row.
+function resizeGrip(section) {
+  const grip = el('button', 'group-resize');
+  grip.type = 'button';
+  grip.setAttribute('role', 'slider');
+  grip.setAttribute('aria-label', 'Group width. Drag, or use the left and right arrow keys.');
+  grip.setAttribute('aria-valuemin', '2');
+  grip.setAttribute('aria-valuemax', '6');
+  grip.setAttribute('aria-valuenow', section.dataset.span || '6');
+  grip.title = 'Drag to resize this group';
+  grip.addEventListener('pointerdown', (e) => {
+    if (!editing) return;
+    e.preventDefault();
+    e.stopPropagation();
+    grip.setPointerCapture(e.pointerId);
+    document.documentElement.classList.add('is-resizing');
+    // Measured from where the drag started: the group may jump next to its neighbour while it shrinks.
+    const row = $('groups').getBoundingClientRect().width;
+    const startX = e.clientX;
+    const startW = section.getBoundingClientRect().width;
+    const move = (ev) => {
+      const frac = (startW + ev.clientX - startX) / row;
+      const span = SPANS.reduce((best, s) => (Math.abs(s / 6 - frac) < Math.abs(best / 6 - frac) ? s : best), 6);
+      setSpan(section, span);
+    };
+    const up = () => {
+      grip.removeEventListener('pointermove', move);
+      grip.removeEventListener('pointerup', up);
+      grip.removeEventListener('pointercancel', up);
+      document.documentElement.classList.remove('is-resizing');
+    };
+    grip.addEventListener('pointermove', move);
+    grip.addEventListener('pointerup', up);
+    grip.addEventListener('pointercancel', up);
+  });
+  grip.addEventListener('keydown', (e) => {
+    const i = SPANS.indexOf(Number(section.dataset.span) || 6);
+    const next = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? SPANS[Math.max(0, i - 1)]
+      : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? SPANS[Math.min(SPANS.length - 1, i + 1)] : null;
+    if (next == null) return;
+    e.preventDefault();
+    e.stopPropagation();
+    setSpan(section, next);
+  });
+  return grip;
+}
+
+// In edit mode a click on a tile or link must never open it, even a press that didn't become a drag.
+document.addEventListener('click', (e) => {
+  if (!editing) return;
+  const link = e.target.closest('a');
+  if (link && !e.target.closest('.tile-hide')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
 // ---------- folders ----------
 function folderTile(name, apps, page, i) {
   const b = el('button', 'tile glass folder-tile');
@@ -390,7 +458,7 @@ function renameGroupInline(section) {
       title.textContent = r.name;
       grid.dataset.group = r.name;
       section.querySelector('.group-page').dataset.group = r.name;
-      for (const map of [editState.grids, editState.groupPages]) {
+      for (const map of [editState.grids, editState.groupPages, editState.groupSizes]) {
         if (old in map) { map[r.name] = map[old]; delete map[old]; }
       }
       toast(`Renamed to ${r.name}`);
@@ -406,6 +474,7 @@ function renameGroupInline(section) {
 function render() {
   const { settings, apps, system, bookmarks } = data;
   document.title = settings.title || 'Home';
+  document.documentElement.dataset.width = settings.pageWidth || 'standard';
   applyWallpaper(settings);
   const hours = JSON.stringify(hourOptions(settings));
   if (hours !== lastHours) { lastHours = hours; setTimeFormat(hourOptions(settings)); shownWidgetsKey = ''; }
@@ -464,6 +533,8 @@ function render() {
       folderGrid.append(folderTile(g, list, section.dataset.page, i++));
     }
     setFoldButton(section, fold);
+    section.dataset.span = String(settings.groupSizes?.[g.toLowerCase()] || 6);
+    section.append(resizeGrip(section));
     root.append(section);
   }
   $('bookmarks').replaceChildren(...(bookmarks || []).map((g) => bookmarkCard(g, settings)));
@@ -714,14 +785,14 @@ document.addEventListener('keydown', (e) => {
 });
 
 // ---------- edit mode: drag and drop ----------
-let editState = { widgetOrder: [], widgetPages: {}, bookmarkPages: {}, groupPages: {}, grids: {} };
+let editState = { widgetOrder: [], widgetPages: {}, bookmarkPages: {}, groupPages: {}, groupSizes: {}, grids: {} };
 // group name -> tile ids in order, to save only the groups that changed
 const gridSnapshot = () => Object.fromEntries([...document.querySelectorAll('.group .grid')].map((g) => [g.dataset.group, [...g.querySelectorAll('.tile')].map((t) => t.dataset.appid).join('\n')]));
 
 function startEditing() {
   if (editing || !data?.admin) return;
   q.value = ''; closeSuggest(); showPage();
-  editState = { widgetOrder: widgetList.map((w) => w.id), widgetPages: {}, bookmarkPages: {}, groupPages: {}, grids: gridSnapshot() };
+  editState = { widgetOrder: widgetList.map((w) => w.id), widgetPages: {}, bookmarkPages: {}, groupPages: {}, groupSizes: {}, grids: gridSnapshot() };
   document.documentElement.classList.add('is-editing');
   $('editbar').classList.remove('hidden');
   $('edit').setAttribute('aria-pressed', 'true');
@@ -773,6 +844,7 @@ async function stopEditing(save) {
     body.widgetPages = editState.widgetPages;
     body.bookmarkPages = editState.bookmarkPages;
     body.groupPages = editState.groupPages;
+    body.groupSizes = editState.groupSizes;
   }
   for (const s of editing) s.destroy();
   editing = null;
