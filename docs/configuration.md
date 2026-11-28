@@ -22,7 +22,7 @@ Open the gear button on the dashboard, or go to `/admin` directly. The page has 
 
 | Tab | What you do there |
 |---|---|
-| **Apps** | See every discovered app and your own links. Rename, regroup, change the URL, icon or status check, hide, or add a new link. **Scan now** runs discovery immediately. |
+| **Apps** | See every discovered app and your own links. Rename, regroup, change the URL, icon or status check, hide, or add a new link. Under **Groups**, rename or merge groups and show them as folders. Show only apps that are **not responding** (and hide them all at once) or only **hidden** ones. **Scan now** runs discovery immediately. |
 | **Widgets** | Add, edit, reorder and remove widgets. See [Widgets](widgets.md). |
 | **Bookmarks** | Add and edit bookmark groups. |
 | **Discovery** | Docker, TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes; the host name used in app links; status checks. |
@@ -184,11 +184,21 @@ When you're signed in as admin, the dashboard shows an extra **Edit layout** but
 - **drag** widgets, app tiles and bookmark groups to reorder them,
 - drop an app into **another group** to move it there,
 - drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
-- or focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end).
+- focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end),
+- **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile,
+- press **Hide** on a tile to take an app off the dashboard right away (for example one that's down for now). It stays in **Admin → Apps**, under **Hidden**, where you can show it again.
 
-**Done** saves the new order; **Cancel** throws it away. Changes to discovered apps are stored as overrides, like edits in the admin page.
+**Done** saves the new order; **Cancel** throws it away. Renaming a group, making a folder and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
 
 ![Editing the layout](images/edit-mode.webp)
+
+### Groups and folders
+
+HomeFrost sorts discovered apps into groups by what they do (Media, Network, Monitoring…). You decide the rest:
+
+- **Move an app** to another group by dragging its tile there in edit mode, or by changing **Group** when you edit it.
+- **Rename a group** by clicking its name in edit mode, or under **Admin → Apps → Groups**. The new name sticks for apps discovered into the group later. Rename it to the name of another group to merge the two.
+- **Show a group as a folder**, like on an iPhone: one tile with small icons of its apps, which opens on click. The folder shows how many of its apps are down. Folders sit next to each other, and search still finds the apps inside them.
 
 ## Search
 

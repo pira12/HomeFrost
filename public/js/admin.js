@@ -8,8 +8,6 @@ const next = new URLSearchParams(location.search).get('next');
 let st = null; // { settings, apps, status }
 
 const ICONS = {
-  eye: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg>',
-  eyeOff: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M17.94 17.94A10.07 10.07 0 0 1 12 19c-6.5 0-10-7-10-7a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A9.12 9.12 0 0 1 12 4c6.5 0 10 7 10 7a18.5 18.5 0 0 1-2.16 3.19M1 1l22 22"/><path d="M14.12 14.12a3 3 0 1 1-4.24-4.24"/></svg>',
   edit: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4z"/></svg>',
 };
 const svgButton = (svg, label) => {
@@ -98,6 +96,7 @@ async function refresh() {
   }
   applyWallpaper(st.settings);
   renderApps();
+  renderGroups();
   fillForms();
   if (!$('panel').classList.contains('hidden')) refreshWidgets();
 }
@@ -123,13 +122,23 @@ function renderApps() {
   const list = $('app-list');
   list.replaceChildren();
   const term = $('app-filter').value.trim().toLowerCase();
+  const show = $('app-show').value;
+  const isDown = (a) => !a.hidden && ((a.status && !a.status.up) || a.state === 'stopped' || a.state === 'error');
+  const counts = { all: st.apps.length, down: st.apps.filter(isDown).length, hidden: st.apps.filter((a) => a.hidden).length };
+  for (const o of $('app-show').options) o.textContent = `${{ all: 'All apps', down: 'Not responding', hidden: 'Hidden' }[o.value]} (${counts[o.value]})`;
   const apps = [...st.apps]
+    .filter((a) => show === 'all' || (show === 'down' ? isDown(a) : a.hidden))
     .filter((a) => !term || `${a.title} ${a.group} ${a.url}`.toLowerCase().includes(term))
     .sort((a, b) => (a.group || '').localeCompare(b.group || '') || a.title.localeCompare(b.title));
 
   if (!apps.length) {
-    list.append(el('div', 'empty-row', st.apps.length ? 'No apps match.' : 'No apps yet. Turn on discovery or add one.'));
+    const none = { down: 'Every visible app is responding.', hidden: 'No hidden apps.' }[show];
+    list.append(el('div', 'empty-row', !st.apps.length ? 'No apps yet. Turn on discovery or add one.' : !term && none ? none : 'No apps match.'));
   }
+  const downShown = show === 'down' ? apps : [];
+  $('app-bulk').classList.toggle('hidden', !downShown.length);
+  $('app-bulk-text').textContent = `${downShown.length} app${downShown.length === 1 ? '' : 's'} not responding.`;
+  $('app-hide-down').onclick = () => hideApps(downShown);
   for (const app of apps) {
     const row = el('div', `row${app.hidden ? ' is-hidden' : ''}`);
     row.append(iconEl(app, true));
@@ -138,12 +147,16 @@ function renderApps() {
     title.append(el('span', `chip ${app.source}`, SOURCE[app.source] || app.source));
     if (app.overridden) title.append(el('span', 'chip edited', 'Edited'));
     if (app.state && app.state !== 'link') { const d = el('span', `dot ${app.state}`); d.title = app.state; title.append(d); }
+    if (app.hidden) title.append(el('span', 'chip', 'Hidden'));
+    else if (isDown(app)) title.append(el('span', 'chip down', app.state === 'stopped' ? 'Stopped' : 'Not responding'));
     info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
     row.append(info, el('span', 'group-name', app.group || ''));
 
     const actions = el('div', 'row-actions');
-    const vis = svgButton(app.hidden ? ICONS.eyeOff : ICONS.eye, app.hidden ? 'Show on dashboard' : 'Hide from dashboard');
-    vis.addEventListener('click', () => saveApp(app, { hidden: !app.hidden }, app.hidden ? 'Shown' : 'Hidden'));
+    const vis = el('button', 'btn ghost small', app.hidden ? 'Show' : 'Hide');
+    vis.type = 'button';
+    vis.title = app.hidden ? 'Show on the dashboard again' : 'Hide from the dashboard';
+    vis.addEventListener('click', () => saveApp(app, { hidden: !app.hidden }, app.hidden ? `${app.title} is shown again` : `${app.title} hidden`));
     const edit = svgButton(ICONS.edit, 'Edit');
     edit.addEventListener('click', () => openEditor(app));
     actions.append(vis, edit);
@@ -155,6 +168,52 @@ function renderApps() {
   $('group-list').replaceChildren(...groups.map((g) => { const o = el('option'); o.value = g; return o; }));
 }
 $('app-filter').addEventListener('input', renderApps);
+$('app-show').addEventListener('change', renderApps);
+
+function renderGroups() {
+  const counts = new Map();
+  for (const a of st.apps) if (!a.hidden) counts.set(a.group || 'Apps', (counts.get(a.group || 'Apps') || 0) + 1);
+  const folders = new Set((st.settings.groupFolders || []).map((g) => g.toLowerCase()));
+  const rows = [...counts.keys()].sort((a, b) => a.localeCompare(b)).map((g) => {
+    const row = el('div', 'row group-row');
+    const name = el('input', 'input');
+    name.value = g;
+    name.maxLength = 40;
+    name.setAttribute('aria-label', `Name of the ${g} group`);
+    name.addEventListener('change', async () => {
+      const to = name.value.trim();
+      if (!to || to === g) { name.value = g; return; }
+      try {
+        const r = await api('/api/admin/groups/rename', { method: 'POST', body: { from: g, to } });
+        await refresh();
+        toast(counts.has(r.name) && r.name.toLowerCase() !== g.toLowerCase() ? `Merged ${g} into ${r.name}` : `Renamed to ${r.name}`);
+      } catch (e) { name.value = g; toast(e.message, true); }
+    });
+    const n = counts.get(g);
+    const fold = el('label', 'fold');
+    const box = el('input', 'switch');
+    box.type = 'checkbox';
+    box.checked = folders.has(g.toLowerCase());
+    box.addEventListener('change', async () => {
+      const list = (st.settings.groupFolders || []).filter((x) => x.toLowerCase() !== g.toLowerCase());
+      if (box.checked) list.push(g);
+      if (!(await saveSettings({ groupFolders: list }, box.checked ? `${g} is now a folder` : `${g} shows its apps again`))) box.checked = !box.checked;
+    });
+    fold.append(el('span', null, 'Folder'), box);
+    row.append(name, el('span', 'group-name', `${n} app${n === 1 ? '' : 's'}`), fold);
+    return row;
+  });
+  $('group-rows').replaceChildren(...(rows.length ? rows : [el('div', 'empty-row', 'No groups yet.')]));
+}
+
+async function hideApps(apps) {
+  if (!apps.length) return;
+  try {
+    for (const app of apps) await api(`/api/admin/apps/${encodeURIComponent(app.id)}`, { method: 'PUT', body: { hidden: true } });
+    await refresh();
+    toast(`Hid ${apps.length} app${apps.length === 1 ? '' : 's'}. Find them under Hidden.`);
+  } catch (e) { toast(e.message, true); await refresh(); }
+}
 
 async function saveApp(app, fields, message) {
   try {
