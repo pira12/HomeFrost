@@ -38,6 +38,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Fixed
 
+- A folder's "down" count now matches the dots on its tiles: a running container whose status check can't reach it no longer counts as down.
 - Dragging in a single column (or a full-width widget) now uses the top and bottom half of each item to decide where it lands.
 - In edit mode, pressing or holding a tile no longer opens the app.
 - Dragging in edit mode: the dragged item no longer slides in from the top-left corner; it starts right under the pointer.
