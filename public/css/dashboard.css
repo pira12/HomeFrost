@@ -238,3 +238,15 @@ html[data-width="full"] { --page-width: none; }
 .is-editing #groups > .group { outline: 1.5px dashed color-mix(in srgb, var(--text) 18%, transparent); outline-offset: 10px; border-radius: 6px; }
 .is-resizing, .is-resizing * { cursor: ew-resize !important; user-select: none; }
 @media (max-width: 760px) { .is-editing .group-resize { display: none; } }
+
+/* ---------- add / remove groups (edit mode) ---------- */
+.group-remove { display: none; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text); border: 0; border-radius: 999px; padding: 5px 10px; background: color-mix(in srgb, #ff453a 22%, var(--glass-strong)); box-shadow: var(--inner); cursor: pointer; }
+.is-editing .group-remove { display: inline-block; }
+.group-add {
+  display: none; justify-self: start; font: inherit; font-size: 14px; font-weight: 650; color: var(--text); cursor: pointer;
+  border: 1.5px dashed color-mix(in srgb, var(--text) 30%, transparent); border-radius: var(--radius-l); padding: 14px 22px; background: var(--glass);
+}
+.group-add:hover { background: var(--glass-strong); }
+.is-editing .group-add { display: block; }
+.group-new { width: 16em; padding: 12px 14px; }
+.is-editing .group .grid:empty::before { content: "Drag apps here"; grid-column: 1 / -1; display: grid; place-items: center; min-height: 84px; color: var(--text-3); font-size: 13.5px; }

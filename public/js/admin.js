@@ -169,7 +169,7 @@ function renderApps() {
     list.append(row);
   }
 
-  const groups = [...new Set(st.apps.map((a) => a.group).filter(Boolean))].sort();
+  const groups = [...new Set([...st.apps.map((a) => a.group), ...(st.settings.customGroups || [])].filter(Boolean))].sort();
   $('group-list').replaceChildren(...groups.map((g) => { const o = el('option'); o.value = g; return o; }));
 }
 $('app-filter').addEventListener('input', renderApps);
@@ -178,6 +178,7 @@ $('app-show').addEventListener('change', renderApps);
 function renderGroups() {
   const counts = new Map();
   for (const a of st.apps) if (!a.hidden) counts.set(a.group || 'Apps', (counts.get(a.group || 'Apps') || 0) + 1);
+  for (const g of st.settings.customGroups || []) if (![...counts.keys()].some((k) => k.toLowerCase() === g.toLowerCase())) counts.set(g, 0);
   const folders = new Set((st.settings.groupFolders || []).map((g) => g.toLowerCase()));
   const rows = [...counts.keys()].sort((a, b) => a.localeCompare(b)).map((g) => {
     const row = el('div', 'row group-row');
@@ -205,10 +206,38 @@ function renderGroups() {
       if (!(await saveSettings({ groupFolders: list }, box.checked ? `${g} is now a folder` : `${g} shows its apps again`))) box.checked = !box.checked;
     });
     fold.append(el('span', null, 'Folder'), box);
-    row.append(name, el('span', 'group-name', `${n} app${n === 1 ? '' : 's'}`), fold);
+    const remove = el('button', 'btn ghost small', 'Remove');
+    remove.type = 'button';
+    remove.addEventListener('click', async () => {
+      const into = g.toLowerCase() === 'apps' ? 'Other' : 'Apps';
+      if (n && !confirm(`Remove ${g}? Its ${n} app${n === 1 ? '' : 's'} move to ${into}, and so do apps found for it later.`)) return;
+      try {
+        await api('/api/admin/groups/remove', { method: 'POST', body: { name: g, into } });
+        await refresh();
+        toast(`Removed ${g}`);
+      } catch (e) { toast(e.message, true); }
+    });
+    row.append(name, el('span', 'group-name', `${n} app${n === 1 ? '' : 's'}`), fold, remove);
     return row;
   });
-  $('group-rows').replaceChildren(...(rows.length ? rows : [el('div', 'empty-row', 'No groups yet.')]));
+  const add = el('form', 'row group-row group-add-row');
+  const input = el('input', 'input');
+  input.placeholder = 'New group';
+  input.maxLength = 40;
+  input.setAttribute('aria-label', 'Name of a new group');
+  const btn = el('button', 'btn small', 'Add group');
+  btn.type = 'submit';
+  add.append(input, btn);
+  add.addEventListener('submit', async (e) => {
+    e.preventDefault();
+    if (!input.value.trim()) return;
+    try {
+      const r = await api('/api/admin/groups', { method: 'POST', body: { name: input.value } });
+      await refresh();
+      toast(`Added ${r.name}. Move apps into it by editing them, or drag them there on the dashboard.`);
+    } catch (err) { toast(err.message, true); }
+  });
+  $('group-rows').replaceChildren(...rows, add);
 }
 
 async function hideApps(apps) {

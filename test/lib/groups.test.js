@@ -56,3 +56,29 @@ test('a group keeps its width when renamed', () => {
   renameGroup(s, 'Media', 'Movies');
   assert.deepEqual(s.settings.groupSizes, { movies: 3 });
 });
+
+test('adding a group keeps it even without apps', async () => {
+  const { addGroup } = await import('../../lib/groups.js');
+  const s = state();
+  assert.deepEqual(addGroup(s, 'Games'), { name: 'Games' });
+  addGroup(s, 'games');
+  assert.deepEqual(s.settings.customGroups, ['Games']);
+  assert.ok(addGroup(s, ' ').error);
+});
+
+test('removing a group moves its apps and forgets its settings', async () => {
+  const { removeGroup, addGroup } = await import('../../lib/groups.js');
+  const s = state();
+  addGroup(s, 'Media');
+  s.settings.groupSizes = { media: 3 };
+  assert.deepEqual(removeGroup(s, 'Media'), { name: 'Apps' });
+  assert.equal(s.apps[0].group, 'Apps');
+  assert.equal(s.overrides['docker:a'].group, 'Apps');
+  assert.equal(groupName(s.settings.groupNames, 'Media'), 'Apps'); // apps discovered later
+  assert.deepEqual(s.settings.groupOrder, ['Tools']);
+  assert.deepEqual(s.settings.groupFolders, []);
+  assert.deepEqual(s.settings.customGroups, []);
+  assert.deepEqual(s.settings.groupSizes, {});
+  assert.deepEqual(s.settings.pages[1].groups, []);
+  assert.ok(removeGroup(s, 'Tools', 'tools').error);
+});
