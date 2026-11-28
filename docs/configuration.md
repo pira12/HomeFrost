@@ -185,7 +185,7 @@ When you're signed in as admin, the dashboard shows an extra **Edit layout** but
 - drop an app into **another group** to move it there,
 - drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
 - focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end),
-- **drag the handle on a group's right edge** to make it a third, half, two thirds or the full width of the row, so smaller groups sit side by side (on phones every group is full width),
+- **drag the handle on a group's right edge** to make it any number of columns wide (on phones every group is full width),
 - add a group with **+ Add group**, or remove one with **Remove** next to its name,
 - **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile,
 - press **Hide** on a tile to take an app off the dashboard right away (for example one that's down for now). It stays in **Admin → Apps**, under **Hidden**, where you can show it again.
@@ -204,8 +204,9 @@ HomeFrost sorts discovered apps into groups by what they do (Media, Network, Mon
 - **Remove a group** with **Remove** next to its name. Its apps move to **Apps**, and so do apps discovered for it later.
 - **Move an app** to another group by dragging its tile there in edit mode, or by changing **Group** when you edit it.
 - **Rename a group** by clicking its name in edit mode, or under **Admin → Apps → Groups**. The new name sticks for apps discovered into the group later. Rename it to the name of another group to merge the two.
-- **Side by side**: groups with only a few apps take just the width they need, so small groups share a row and the page stays short. Turn this off under **Appearance → General → Put small groups side by side** to give every group its own row.
-- **Resize a group** by dragging the handle on its right edge in edit mode; a width you set always wins. Double-click the handle to go back to the automatic width. The arrow keys on the focused handle work too.
+- **One grid for everything**: the page is divided into columns exactly one app tile wide. Tiles, widgets (small = 1 column, medium = 2, large = the whole row), folders and bookmark groups all snap to them, and fill empty space next to each other.
+- **Side by side**: a group is as many columns wide as it has apps, so small groups share a row and the page stays short. Turn this off under **Appearance → General → Put small groups side by side** to give every group its own row.
+- **Resize a group** by dragging the handle on its right edge in edit mode; it snaps to whole columns, and a width you set always wins. Double-click the handle to go back to the automatic width. The arrow keys on the focused handle work too.
 - **Show a group as a folder**, like on an iPhone: one tile with small icons of its apps, which opens on click. The folder shows how many of its apps are down. Folders sit next to each other, and search still finds the apps inside them.
 
 ## Search
@@ -218,7 +219,7 @@ Typing filters apps and bookmarks as you go. When nothing matches, `Enter` searc
 
 HomeFrost has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com).
 
-Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If no icon is found, a coloured letter tile is shown.
+Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If the library has no icon for an app, HomeFrost uses the **icon of the app's own website** (the one your browser shows in its tab, e.g. for `https://www.miruro.to/`). Only if that fails too, a coloured letter tile is shown.
 
 The server downloads the library index once a week and each icon the first time it is shown, and keeps them in `/data/icons`. Your browser only talks to HomeFrost, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
 
