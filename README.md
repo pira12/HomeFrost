@@ -32,7 +32,8 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 | 🔎 **Auto-discovery** | Docker (and Podman) on any host: TrueNAS, Unraid, Synology, a Raspberry Pi… Also finds sites published by **Traefik**, **Nginx Proxy Manager** and **Kubernetes** Ingresses, and gives matching containers their real `https://` address. Optional TrueNAS SCALE integration adds official names, icons, versions and **Update** badges. |
 | 🧩 **41 live widgets** | Clock, weather, system stats, calendar (iCal + Sonarr/Radarr/Lidarr), RSS feeds, notes and to-dos, a Custom API widget, and 34 services including Plex, Jellyfin, Sonarr, qBittorrent, Pi-hole, Proxmox, Home Assistant, Immich, Beszel, Frigate, Paperless-ngx, Portainer and Ollama. |
 | 🟢 **Up/down checks** | Every tile, including links you add yourself, is checked once a minute and shows its response time. Containers also show running, stopped and unhealthy. Widgets can put a badge (queue size, active streams…) on any tile. |
-| 🗂️ **Pages, bookmarks, drag and drop** | Split the dashboard into tabs, add compact bookmark lists, and rearrange widgets, apps and bookmarks by dragging them right on the dashboard. |
+| 🗂️ **Pages with a navbar** | Split the dashboard into pages with icons, in a navbar at the bottom, the side or the top. Set them up in one click from your app groups, or drag widgets onto a page right on the dashboard. |
+| ✋ **Drag and drop, bookmarks** | Rearrange widgets, apps and bookmarks by dragging them on the dashboard; add compact bookmark lists for everything that isn't an app. |
 | ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). |
 | 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
 | 🔐 **Sign-in your way** | Password, single sign-on with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID…), or the user name your authenticating reverse proxy sends. |
@@ -52,12 +53,12 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
     <td align="center"><b>Media page</b> in light mode, which follows your system setting</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/page-network.webp" alt="The Network page with Pi-hole, Beszel, Proxmox and RSS widgets"></td>
+    <td width="50%"><img src="docs/images/page-network.webp" alt="The Network page with Pi-hole, Beszel, Proxmox and RSS widgets, and the navbar on the side"></td>
     <td width="50%"><img src="docs/images/edit-mode.webp" alt="Edit mode: a widget being dragged to a new position"></td>
   </tr>
   <tr>
-    <td align="center"><b>Pages</b>: each tab has its own widgets and groups</td>
-    <td align="center"><b>Edit layout</b>: drag widgets, apps and bookmarks into place</td>
+    <td align="center"><b>Side navbar</b>: each page has its own widgets and groups</td>
+    <td align="center"><b>Edit layout</b>: drag widgets into place, or onto another page</td>
   </tr>
 </table>
 
@@ -88,7 +89,7 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
     <td width="50%"><img src="docs/images/admin-sso.webp" alt="Admin page: single sign-on settings"></td>
   </tr>
   <tr>
-    <td align="center"><b>Pages</b>: tick the groups for each tab</td>
+    <td align="center"><b>Pages</b>: an icon, a name and the groups for each</td>
     <td align="center"><b>Single sign-on</b> with any OpenID Connect provider</td>
   </tr>
 </table>

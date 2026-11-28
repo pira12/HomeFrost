@@ -158,3 +158,14 @@ code { font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; fo
 .file-btn { cursor: pointer; }
 .btn.wide { justify-content: center; }
 a.btn.wide { margin-top: -4px; }
+
+.page-icon-btn { width: 44px; height: 44px; flex: none; border-radius: 14px; border: 0; cursor: pointer; color: var(--accent); background: rgba(0,0,0,.18); display: grid; place-items: center; }
+.page-icon-btn svg { width: 22px; height: 22px; }
+.page-icon-btn:hover, .page-icon-btn[aria-expanded="true"] { background: var(--glass-hover); }
+.icon-picker { display: grid; grid-template-columns: repeat(auto-fill, 40px); gap: 6px; padding: 8px; border-radius: 14px; background: rgba(0,0,0,.15); }
+.icon-choice { width: 40px; height: 40px; border: 0; border-radius: 11px; cursor: pointer; background: none; color: var(--text-2); display: grid; place-items: center; }
+.icon-choice:hover { background: var(--glass-hover); color: var(--text); }
+.icon-choice[aria-selected="true"] { background: color-mix(in srgb, var(--accent) 35%, transparent); color: var(--text); }
+.icon-choice svg { width: 21px; height: 21px; }
+.page-icon { display: grid; place-items: center; }
+.nav-seg { justify-self: start; }

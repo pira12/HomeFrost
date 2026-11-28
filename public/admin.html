@@ -226,9 +226,17 @@
 
       <form class="card glass" id="pages-form">
         <h2>Pages</h2>
-        <p class="muted">Split the dashboard into tabs. Each page shows the groups you tick; groups you don't put on any page go on the first one. Widgets and bookmark groups choose their page in their own settings.</p>
+        <p class="muted">Split the dashboard into pages with a navbar. Each page shows the groups you tick; groups you don't put on any page go on the first one. Widgets and bookmark groups choose their page in their own settings, or drag them onto a page in the dashboard's edit mode.</p>
+        <div class="field"><span>Navbar</span>
+          <div class="seg nav-seg" role="radiogroup" aria-label="Navbar position">
+            <label><input type="radio" name="navPosition" value="bottom"><span>Bottom</span></label>
+            <label><input type="radio" name="navPosition" value="side"><span>Side</span></label>
+            <label><input type="radio" name="navPosition" value="top"><span>Top</span></label>
+          </div>
+          <small>The side rail becomes a bottom dock on narrow screens.</small>
+        </div>
         <div id="page-rows" class="page-rows"></div>
-        <div class="actions"><button class="btn ghost" type="button" id="add-page">+ Add page</button><span class="spacer"></span></div>
+        <div class="actions"><button class="btn ghost" type="button" id="add-page">+ Add page</button><button class="btn ghost" type="button" id="pages-from-groups">Make a page per group</button><span class="spacer"></span></div>
         <label class="field narrow"><span>Installed app opens on</span><select class="input" name="startPage"><option value="">First page</option></select>
           <small>When HomeFrost is installed on a phone or desktop (Add to Home Screen).</small></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>

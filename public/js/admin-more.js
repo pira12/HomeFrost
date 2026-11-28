@@ -1,5 +1,6 @@
 // Admin: bookmarks tab, pages editor (Appearance) and backup/restore (Security).
 import { api, el, iconEl, toast } from './common.js';
+import { pageIcon, PAGE_ICON_NAMES } from './page-icons.js';
 
 const $ = (id) => document.getElementById(id);
 const svg = (d) => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${d}</svg>`;
@@ -124,16 +125,38 @@ function renderPages() {
   pageDraft.forEach((p, i) => {
     const row = el('div', 'page-row');
     const head = el('div', 'page-row-head');
+    const iconBtn = el('button', 'page-icon-btn');
+    iconBtn.type = 'button';
+    iconBtn.title = 'Choose an icon';
+    iconBtn.setAttribute('aria-label', `Icon for ${p.name || 'this page'}`);
+    iconBtn.setAttribute('aria-expanded', 'false');
+    iconBtn.append(pageIcon(p.icon || 'grid'));
+    const picker = el('div', 'icon-picker hidden');
+    picker.setAttribute('role', 'listbox');
+    for (const n of PAGE_ICON_NAMES) {
+      const b = el('button', 'icon-choice');
+      b.type = 'button';
+      b.title = n;
+      b.setAttribute('aria-label', n);
+      b.setAttribute('aria-selected', String(n === p.icon));
+      b.append(pageIcon(n));
+      b.addEventListener('click', () => { p.icon = n; renderPages(); });
+      picker.append(b);
+    }
+    iconBtn.addEventListener('click', () => {
+      const open = picker.classList.toggle('hidden') === false;
+      iconBtn.setAttribute('aria-expanded', String(open));
+    });
     const name = el('input', 'input');
     name.value = p.name; name.placeholder = 'Page name'; name.maxLength = 40; name.required = true;
     name.setAttribute('aria-label', `Name of page ${i + 1}`);
     name.addEventListener('input', () => { p.name = name.value; fillStartPage(); });
     const btn = (icon, label, fn, disabled) => { const b = ctx.svgButton(icon, label); b.disabled = !!disabled; b.addEventListener('click', fn); return b; };
-    head.append(name,
+    head.append(iconBtn, name,
       btn(ICONS.up, `Move ${p.name || 'page'} up`, () => { [pageDraft[i - 1], pageDraft[i]] = [pageDraft[i], pageDraft[i - 1]]; renderPages(); }, i === 0),
       btn(ICONS.down, `Move ${p.name || 'page'} down`, () => { [pageDraft[i + 1], pageDraft[i]] = [pageDraft[i], pageDraft[i + 1]]; renderPages(); }, i === pageDraft.length - 1),
       btn(ICONS.trash, `Remove ${p.name || 'page'}`, () => { pageDraft.splice(i, 1); renderPages(); }));
-    row.append(head);
+    row.append(head, picker);
     const chips = el('div', 'group-chips');
     chips.setAttribute('role', 'group');
     chips.setAttribute('aria-label', `Groups on ${p.name || 'this page'}`);
@@ -185,6 +208,8 @@ export function fillMore(st) {
   renderBookmarks();
   pageDraft = structuredClone(st.settings.pages || []);
   renderPages();
+  const f = $('pages-form').elements;
+  f.navPosition.value = st.settings.navPosition || 'bottom';
 }
 
 export function initMore(deps) {
@@ -209,7 +234,17 @@ export function initMore(deps) {
   $('pages-form').addEventListener('submit', (e) => {
     e.preventDefault();
     const pages = pageDraft.length === 1 && !pageDraft[0].groups.length ? [] : pageDraft;
-    ctx.saveSettings({ pages, startPage: e.target.elements.startPage.value });
+    ctx.saveSettings({ pages, startPage: e.target.elements.startPage.value, navPosition: e.target.elements.navPosition.value });
+  });
+
+  // One page per app group, after a Home page that keeps the widgets. Up to 12 pages; the rest stay on Home.
+  $('pages-from-groups').addEventListener('click', () => {
+    const groups = knownGroups();
+    if (!groups.length) { toast('There are no app groups yet', true); return; }
+    if (pageDraft.length && !confirm('Replace the pages below with one page per group?')) return;
+    pageDraft = [{ name: 'Home', groups: [] }, ...groups.slice(0, 11).map((g) => ({ name: g, groups: [g] }))];
+    renderPages();
+    toast('Check the pages, then Save');
   });
 
   const dl = $('backup-download');

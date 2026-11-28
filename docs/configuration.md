@@ -26,7 +26,7 @@ Open the gear button on the dashboard, or go to `/admin` directly. The page has 
 | **Widgets** | Add, edit, reorder and remove widgets. See [Widgets](widgets.md). |
 | **Bookmarks** | Add and edit bookmark groups. |
 | **Discovery** | Docker, TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes; the host name used in app links; status checks. |
-| **Appearance** | Title, wallpaper, accent colour, group order, pages, search engine, custom CSS. |
+| **Appearance** | Title, wallpaper, accent colour, group order, pages and the navbar, search engine, custom CSS. |
 | **Security** | Require sign-in for the dashboard, password, [single sign-on](sign-in.md), backup and restore, sign out everywhere. |
 
 ![The Apps tab of the admin page](images/admin-apps.webp)
@@ -146,11 +146,29 @@ Checks send no credentials and don't verify certificates: they only ask "does it
 
 ## Pages
 
-Under **Appearance → Pages**, split the dashboard into tabs, for example *Home*, *Media* and *Network*:
+Pages keep the dashboard tidy: a *Home* page with your everyday widgets, a *Media* page with Plex and the *arr apps, a *Network* page, and so on. With two or more pages, a navbar appears.
 
-- Tick the app groups that belong on each page. Groups you don't put on any page appear on the first page.
-- Widgets and bookmark groups pick their page in their own settings.
-- Each page has its own address, `/#media`, so you can bookmark it. An installed app can open on a chosen page.
+**The navbar** sits where you choose, under **Appearance → Pages → Navbar**:
+
+| Position | Looks like |
+|---|---|
+| **Bottom** (default) | A floating dock at the bottom of the screen, icon above label, like a phone's tab bar. |
+| **Side** | A rail on the left with icons and labels. On narrow screens it becomes the bottom dock. |
+| **Top** | Tabs under the search bar. |
+
+![The side navbar](images/page-network.webp)
+
+**Setting pages up.** Either way works, and you can mix them:
+
+- **In the admin page** (**Appearance → Pages**): add pages, give each a name and an icon (24 to choose from; a fitting one is picked from the name), and tick the app groups that belong on it. **Make a page per group** sets up a *Home* page plus one page per app group in one click, which is a good starting point to trim down.
+- **On the dashboard**, in edit mode: press **+ Add** in the navbar to add a page, **drop a widget or bookmark group on a page** in the navbar to move it there, and use the **page menu next to a group's name** to move a whole app group.
+
+Rules worth knowing:
+
+- Groups you don't put on any page appear on the first page, so new apps never disappear.
+- Widgets and bookmark groups can also pick their page in their own settings.
+- Each page has its own address, such as `/#media`, so you can bookmark it. An installed app opens on the page chosen under **Installed app opens on**.
+- **Alt+1** to **Alt+9** jump to a page; on a phone, swipe left or right.
 - Searching always looks across all pages.
 
 ![Pages in the admin page](images/admin-pages.webp)
@@ -165,6 +183,7 @@ When you're signed in as admin, the dashboard shows an extra **Edit layout** but
 
 - **drag** widgets, app tiles and bookmark groups to reorder them,
 - drop an app into **another group** to move it there,
+- drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
 - or focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end).
 
 **Done** saves the new order; **Cancel** throws it away. Changes to discovered apps are stored as overrides, like edits in the admin page.
