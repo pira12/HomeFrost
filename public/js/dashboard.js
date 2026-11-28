@@ -283,7 +283,9 @@ function bookmarkCard(g, settings) {
 
 const byOrder = (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeCompare(b.title);
 const groupApps = (name) => (data?.apps || []).filter((a) => (a.group || 'Apps') === name).sort(byOrder);
-const isDown = (app) => (app.status && !app.status.up) || app.state === 'stopped' || app.state === 'error';
+// Down the way the tile's dot shows it: a stopped or unhealthy container, or a link whose check failed (its
+// state is 'error' then). A running container whose check can't reach it keeps its green dot, and isn't counted.
+const isDown = (app) => app.state === 'stopped' || app.state === 'error';
 
 // ---------- group widths ----------
 // The page's columns are one app tile wide. A group is as many columns wide as it has apps (up to the
@@ -801,6 +803,13 @@ let sugIndex = -1;
 let sugTimer = 0;
 let sugSeq = 0;
 
+// The first app or bookmark the search shows. Only what is on the dashboard counts: not the tiles of a
+// closed folder, a hidden group or a folder tile (which has no link of its own).
+function firstMatch() {
+  return [...document.querySelectorAll('#groups > .group:not(.hidden) .tile:not(.hidden), #bookmarks > .bm-group:not(.hidden) li:not(.hidden) a')]
+    .find((n) => n.href && n.offsetParent !== null) || null;
+}
+
 function looksLikeUrl(s) {
   const t = s.trim();
   if (/\s/.test(t)) return false;
@@ -845,7 +854,7 @@ function showSuggest(list) {
 function querySuggest() {
   clearTimeout(sugTimer);
   const term = q.value.trim();
-  if (!data?.settings?.search?.suggestions || term.length < 2 || looksLikeUrl(term) || document.querySelector('.tile:not(.hidden)')) { closeSuggest(); return; }
+  if (!data?.settings?.search?.suggestions || term.length < 2 || looksLikeUrl(term) || firstMatch()) { closeSuggest(); return; }
   const seq = ++sugSeq;
   sugTimer = setTimeout(async () => {
     try {
@@ -864,8 +873,8 @@ q.addEventListener('keydown', (e) => {
     e.preventDefault();
     const term = q.value.trim();
     if (sugIndex >= 0) { go(webSearchUrl(sugItems[sugIndex])); return; }
-    const first = document.querySelector('.tile:not(.hidden), #bookmarks li:not(.hidden) a');
-    if (term && first?.href) { first.click(); return; }
+    const first = firstMatch();
+    if (term && first) { first.click(); return; }
     if (term && looksLikeUrl(term)) { go(urlFor(term)); return; }
     if (term) go(webSearchUrl(term));
   }
