@@ -283,7 +283,9 @@ function bookmarkCard(g, settings) {
 
 const byOrder = (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeCompare(b.title);
 const groupApps = (name) => (data?.apps || []).filter((a) => (a.group || 'Apps') === name).sort(byOrder);
-const isDown = (app) => (app.status && !app.status.up) || app.state === 'stopped' || app.state === 'error';
+// Down the way the tile's dot shows it: a stopped or unhealthy container, or a link whose check failed (its
+// state is 'error' then). A running container whose check can't reach it keeps its green dot, and isn't counted.
+const isDown = (app) => app.state === 'stopped' || app.state === 'error';
 
 // ---------- group widths ----------
 // The page's columns are one app tile wide. A group is as many columns wide as it has apps (up to the
