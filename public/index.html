@@ -4,11 +4,17 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#0b0d1a">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
   <title>Home</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="apple-touch-icon" href="/icons-app/apple-touch-icon.png">
+  <link rel="manifest" href="/manifest.webmanifest">
   <link rel="stylesheet" href="/css/glass.css">
   <link rel="stylesheet" href="/css/dashboard.css">
   <link rel="stylesheet" href="/css/widgets.css">
+  <link rel="stylesheet" href="/custom.css">
   <script type="module" src="/js/dashboard.js"></script>
 </head>
 <body>
@@ -23,22 +29,40 @@
       </div>
       <div class="top-right">
         <div class="sys glass hidden" id="sys"></div>
+        <button class="icon-btn glass hidden" id="edit" type="button" title="Edit layout" aria-label="Edit layout" aria-pressed="false">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="3" width="7" height="7" rx="1.5"/><rect x="14" y="3" width="7" height="7" rx="1.5"/><rect x="3" y="14" width="7" height="7" rx="1.5"/><path d="M17.5 14v7M14 17.5h7"/></svg>
+        </button>
         <a class="icon-btn glass" href="/admin" title="Admin" aria-label="Admin">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
         </a>
       </div>
     </header>
 
-    <label class="search glass">
-      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-      <span class="sr-only">Search apps</span>
-      <input id="q" type="search" placeholder="Search apps" autocomplete="off" spellcheck="false">
-      <kbd>/</kbd>
-    </label>
+    <div class="search-wrap">
+      <label class="search glass">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
+        <span class="sr-only">Search apps or the web</span>
+        <input id="q" type="search" placeholder="Search apps" autocomplete="off" spellcheck="false"
+          role="combobox" aria-autocomplete="list" aria-expanded="false" aria-controls="suggest">
+        <kbd>/</kbd>
+      </label>
+      <ul class="suggest glass hidden" id="suggest" role="listbox" aria-label="Suggestions"></ul>
+    </div>
+
+    <nav class="pages glass hidden" id="pages" aria-label="Pages"></nav>
+
+    <div class="editbar glass hidden" id="editbar" role="region" aria-label="Edit layout">
+      <span>Drag widgets, apps and bookmarks to rearrange them. Drop an app in another group to move it there. Arrow keys work too.</span>
+      <span class="spacer"></span>
+      <button class="btn ghost" id="edit-cancel" type="button">Cancel</button>
+      <button class="btn" id="edit-done" type="button">Done</button>
+    </div>
 
     <div class="notice glass hidden" id="notice"></div>
     <section id="widgets" class="widgets hidden" aria-label="Widgets"></section>
     <div id="groups"></div>
+    <section id="bookmarks" class="bookmarks hidden" aria-label="Bookmarks"></section>
+    <p class="no-results hidden" id="no-results"></p>
 
     <div class="empty glass hidden" id="empty">
       <h2>No apps yet</h2>

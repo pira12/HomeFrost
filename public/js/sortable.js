@@ -1,0 +1,130 @@
+// Small drag-and-drop sorter built on pointer events, so it works with a mouse, a pen and touch.
+// Items move within their container and, when containers share a `group`, between them.
+// Keyboard: focus an item and use the arrow keys to move it; Home/End jump to the start or end.
+//
+//   const s = sortable({ containers: () => [...], item: '.tile', group: 'apps', onChange });
+//   s.destroy();
+const DRAG_START_PX = 6;
+
+export function sortable({ containers, item, onChange = () => {} }) {
+  let drag = null; // { el, ghost, from, dx, dy, startX, startY, started, pointerId }
+  const lists = () => containers().filter(Boolean);
+  const itemsOf = (c) => [...c.children].filter((n) => n.matches(item));
+
+  function containerAt(x, y) {
+    for (const c of lists()) {
+      const r = c.getBoundingClientRect();
+      if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return c;
+    }
+    return null;
+  }
+
+  function place(x, y) {
+    const c = containerAt(x, y);
+    if (!c) return;
+    const others = itemsOf(c).filter((n) => n !== drag.el);
+    // the first item whose centre comes after the pointer, in reading order
+    const before = others.find((n) => {
+      const r = n.getBoundingClientRect();
+      return y < r.top || (y <= r.bottom && x < r.left + r.width / 2);
+    });
+    if (before) { if (drag.el.nextElementSibling !== before) c.insertBefore(drag.el, before); }
+    else if (c.lastElementChild !== drag.el || drag.el.parentElement !== c) {
+      const last = itemsOf(c).filter((n) => n !== drag.el).pop();
+      if (last) last.after(drag.el); else c.prepend(drag.el);
+    }
+  }
+
+  function start(e) {
+    const el = e.target.closest(item);
+    if (!el || e.button > 0 || !lists().includes(el.parentElement)) return;
+    if (e.target.closest('input, textarea, select, button:not(.drag-handle)')) return;
+    const r = el.getBoundingClientRect();
+    drag = { el, from: el.parentElement, startX: e.clientX, startY: e.clientY, dx: e.clientX - r.left, dy: e.clientY - r.top, started: false, pointerId: e.pointerId };
+    e.preventDefault();
+  }
+
+  function begin() {
+    const el = drag.el;
+    const r = el.getBoundingClientRect();
+    const ghost = el.cloneNode(true);
+    ghost.classList.add('drag-ghost');
+    ghost.removeAttribute('id');
+    Object.assign(ghost.style, { width: `${r.width}px`, height: `${r.height}px` });
+    document.body.append(ghost);
+    drag.ghost = ghost;
+    el.classList.add('drag-source');
+    document.documentElement.classList.add('is-dragging');
+    drag.started = true;
+  }
+
+  function move(e) {
+    if (!drag || e.pointerId !== drag.pointerId) return;
+    if (!drag.started) {
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) < DRAG_START_PX) return;
+      begin();
+    }
+    e.preventDefault();
+    drag.ghost.style.transform = `translate(${e.clientX - drag.dx}px, ${e.clientY - drag.dy}px)`;
+    place(e.clientX, e.clientY);
+    // scroll near the window edges
+    const edge = 60;
+    if (e.clientY < edge) window.scrollBy(0, -12); else if (e.clientY > innerHeight - edge) window.scrollBy(0, 12);
+  }
+
+  function end(e) {
+    if (!drag || (e && e.pointerId !== drag.pointerId)) return;
+    const { el, ghost, from, started } = drag;
+    drag = null;
+    if (!started) return;
+    ghost.remove();
+    el.classList.remove('drag-source');
+    document.documentElement.classList.remove('is-dragging');
+    // the click that follows a drag must not open the tile
+    const block = (ev) => { ev.preventDefault(); ev.stopPropagation(); };
+    el.addEventListener('click', block, { capture: true, once: true });
+    setTimeout(() => el.removeEventListener('click', block, { capture: true }), 50);
+    onChange({ item: el, from, to: el.parentElement });
+  }
+
+  function key(e) {
+    const el = e.target.closest(item);
+    if (!el || el !== e.target || !lists().includes(el.parentElement)) return;
+    const c = el.parentElement;
+    const all = lists();
+    let moved = true;
+    if (e.key === 'ArrowLeft' || e.key === 'ArrowUp') {
+      const prev = el.previousElementSibling;
+      if (prev && prev.matches(item)) prev.before(el);
+      else { const pc = all[all.indexOf(c) - 1]; if (pc) pc.append(el); else moved = false; }
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowDown') {
+      const next = el.nextElementSibling;
+      if (next && next.matches(item)) next.after(el);
+      else { const nc = all[all.indexOf(c) + 1]; if (nc) nc.prepend(el); else moved = false; }
+    } else if (e.key === 'Home') c.prepend(el);
+    else if (e.key === 'End') c.append(el);
+    else moved = false;
+    if (!moved) return;
+    e.preventDefault();
+    el.focus();
+    onChange({ item: el, from: c, to: el.parentElement });
+  }
+
+  document.addEventListener('pointerdown', start);
+  document.addEventListener('pointermove', move, { passive: false });
+  document.addEventListener('pointerup', end);
+  document.addEventListener('pointercancel', end);
+  document.addEventListener('keydown', key);
+  return {
+    destroy() {
+      document.removeEventListener('pointerdown', start);
+      document.removeEventListener('pointermove', move);
+      document.removeEventListener('pointerup', end);
+      document.removeEventListener('pointercancel', end);
+      document.removeEventListener('keydown', key);
+      if (drag?.ghost) drag.ghost.remove();
+      drag = null;
+      document.documentElement.classList.remove('is-dragging');
+    },
+  };
+}
