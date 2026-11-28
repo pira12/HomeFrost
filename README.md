@@ -13,7 +13,7 @@ It finds your apps by itself, shows live widgets for the services you run, and i
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
 
-<img src="docs/images/hero.webp" alt="The HomeFrost dashboard with weather, system, qBittorrent and Pi-hole widgets on the aurora wallpaper" width="100%">
+<img src="docs/images/hero.webp" alt="The HomeFrost dashboard with page tabs, and weather, system, calendar, to-do and speed test widgets on the aurora wallpaper" width="100%">
 
 </div>
 
@@ -29,25 +29,35 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 
 | | |
 |---|---|
-| 🔎 **Auto-discovery** | Works on any Docker host: TrueNAS, Unraid, Synology, a Raspberry Pi… Optional TrueNAS SCALE integration adds official app names, icons, versions and **Update** badges. |
-| 🧩 **27 live widgets** | Clock, weather, system stats, a Custom API widget, and 23 services including Plex, Jellyfin, Sonarr, Radarr, qBittorrent, Pi-hole, AdGuard Home, Proxmox, Home Assistant and Immich. |
-| 🟢 **Live status** | Running, stopped and unhealthy apps are marked; the board refreshes every 15 seconds. Widgets can put a badge (queue size, active streams, failing disks…) on any app tile. |
-| 🛠️ **Admin page** | Add links (router, printer, websites), rename/regroup/hide apps, manage widgets with a live **Test** button, choose wallpaper and group order. |
-| 🎨 **Liquid-glass design** | Four built-in wallpapers or your own image, automatic light/dark mode, and a layout that works on phones. |
-| ⌨️ **Keyboard-first search** | Press `/` or just start typing; `Enter` opens the first match. |
+| 🔎 **Auto-discovery** | Docker (and Podman) on any host: TrueNAS, Unraid, Synology, a Raspberry Pi… Also finds sites published by **Traefik**, **Nginx Proxy Manager** and **Kubernetes** Ingresses, and gives matching containers their real `https://` address. Optional TrueNAS SCALE integration adds official names, icons, versions and **Update** badges. |
+| 🧩 **41 live widgets** | Clock, weather, system stats, calendar (iCal + Sonarr/Radarr/Lidarr), RSS feeds, notes and to-dos, a Custom API widget, and 34 services including Plex, Jellyfin, Sonarr, qBittorrent, Pi-hole, Proxmox, Home Assistant, Immich, Beszel, Frigate, Paperless-ngx, Portainer and Ollama. |
+| 🟢 **Up/down checks** | Every tile, including links you add yourself, is checked once a minute and shows its response time. Containers also show running, stopped and unhealthy. Widgets can put a badge (queue size, active streams…) on any tile. |
+| 🗂️ **Pages, bookmarks, drag and drop** | Split the dashboard into tabs, add compact bookmark lists, and rearrange widgets, apps and bookmarks by dragging them right on the dashboard. |
+| ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). |
+| 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
+| 🔐 **Sign-in your way** | Password, single sign-on with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID…), or the user name your authenticating reverse proxy sends. |
+| 🎨 **Liquid-glass design** | Four wallpapers or your own image, an accent colour, custom CSS, automatic light/dark mode, a phone layout, and installable as an app (PWA). |
 | 🖼️ **~2000 app icons** | Matched automatically from [dashboard-icons](https://dashboardicons.com), cached locally and served by HomeFrost itself. |
-| 🔒 **Secure by default** | One-time setup code, scrypt password hashing, rate-limited login, strict CSP, write-only secrets. See [SECURITY.md](SECURITY.md). |
+| 🔒 **Private by design** | One Node.js process, zero npm dependencies. Your browser only talks to HomeFrost: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
 
 ## Screenshots
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/dashboard-dark.webp" alt="Full dashboard in dark mode"></td>
-    <td width="50%"><img src="docs/images/dashboard-light.webp" alt="Full dashboard in light mode"></td>
+    <td width="50%"><img src="docs/images/dashboard-dark.webp" alt="The Home page in dark mode: weather, system, calendar, to-do list and speed test widgets above app groups and bookmarks"></td>
+    <td width="50%"><img src="docs/images/dashboard-light.webp" alt="The Media page in light mode: Plex, Sonarr and qBittorrent widgets above the media apps"></td>
   </tr>
   <tr>
-    <td align="center"><b>Dark mode</b>: widgets on top, discovered apps grouped below</td>
-    <td align="center"><b>Light mode</b>: follows your system setting automatically</td>
+    <td align="center"><b>Home page</b>: widgets, apps grouped by category, bookmarks</td>
+    <td align="center"><b>Media page</b> in light mode, which follows your system setting</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/page-network.webp" alt="The Network page with Pi-hole, Beszel, Proxmox and RSS widgets"></td>
+    <td width="50%"><img src="docs/images/edit-mode.webp" alt="Edit mode: a widget being dragged to a new position"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Pages</b>: each tab has its own widgets and groups</td>
+    <td align="center"><b>Edit layout</b>: drag widgets, apps and bookmarks into place</td>
   </tr>
 </table>
 
@@ -70,14 +80,22 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
     <td width="50%"><img src="docs/images/admin-widget-editor.webp" alt="Admin page: adding a Sonarr widget with a live test preview"></td>
   </tr>
   <tr>
-    <td align="center"><b>Admin → Apps</b>: everything Docker found, editable</td>
+    <td align="center"><b>Admin → Apps</b>: everything discovery found, editable</td>
     <td align="center"><b>Add widget</b>: <i>Test</i> shows exactly what the widget will display</td>
+  </tr>
+  <tr>
+    <td width="50%"><img src="docs/images/admin-pages.webp" alt="Admin page: pages with the groups on each"></td>
+    <td width="50%"><img src="docs/images/admin-sso.webp" alt="Admin page: single sign-on settings"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Pages</b>: tick the groups for each tab</td>
+    <td align="center"><b>Single sign-on</b> with any OpenID Connect provider</td>
   </tr>
 </table>
 
 <p align="center">
   <img src="docs/images/mobile.webp" alt="HomeFrost on a phone" width="300">
-  <br><i>On a phone</i>
+  <br><i>On a phone, or installed as an app</i>
 </p>
 
 ## Quick start
@@ -101,8 +119,9 @@ See the [installation guide](docs/installation.md) for TrueNAS SCALE, reverse pr
 | Guide | What's in it |
 |---|---|
 | [Installation](docs/installation.md) | Docker, TrueNAS SCALE, running without Docker, environment variables, reverse proxies, updating |
-| [Configuration](docs/configuration.md) | The admin page, discovery, container labels, icons, appearance |
-| [Widgets](docs/widgets.md) | All 27 widget types, where to find each API key, the Custom API widget |
+| [Configuration](docs/configuration.md) | The admin page, discovery, labels, pages, bookmarks, search, status checks, editing the layout, appearance, backups |
+| [Widgets](docs/widgets.md) | All 41 widget types, where to find each API key, the Custom API, calendar, RSS and notes widgets |
+| [Sign-in](docs/sign-in.md) | Single sign-on with OpenID Connect, and sign-in through an authenticating reverse proxy |
 | [Security](SECURITY.md) | How HomeFrost protects your dashboard and credentials, and how to report a vulnerability |
 | [Development](docs/development.md) | Project layout, running the tests, writing a new widget type |
 
@@ -118,14 +137,16 @@ flowchart LR
     data[(/data<br>settings, icons)]
   end
   browser[Your browser]
+  proxy[Traefik / NPM /<br>Kubernetes]
   docker -- containers --> hf
   truenas -. optional .-> hf
+  proxy -. optional .-> hf
   hf -- widget requests --> services
   hf <--> data
   browser -- only talks to HomeFrost --> hf
 ```
 
-HomeFrost polls its discovery providers (Docker, and optionally TrueNAS) every 15 seconds and merges the results with your overrides from the admin page. Widgets are fetched **by the server** on their own schedule; the browser receives only cleaned-up data, never a URL, key or password.
+HomeFrost polls its discovery providers (Docker, and optionally TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes) every 15 seconds and merges the results with your overrides from the admin page. Widgets are fetched **by the server** on their own schedule; the browser receives only cleaned-up data, never a URL, key or password.
 
 ## Contributing
 

@@ -7,6 +7,7 @@ import { fileURLToPath } from 'node:url';
 import * as store from './lib/store.js';
 import * as auth from './lib/auth.js';
 import { Discovery } from './lib/discovery.js';
+import { demoBookmarks } from './lib/demo.js';
 import { slugify } from './lib/util.js';
 import { str, validUrl, validIcon } from './lib/validate.js';
 import { applySettings, adminView, publicView } from './lib/settings.js';
@@ -237,7 +238,7 @@ async function api(req, res, url) {
     return send(res, 200, {
       settings: publicView(state.settings),
       apps: withStatus(allApps({ includeHidden: false })),
-      bookmarks: [...state.bookmarks].sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
+      bookmarks: (discovery.demo && !state.bookmarks.length ? demoBookmarks() : [...state.bookmarks]).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
       system: state.settings.showSystem ? discovery.system : null,
       needsSetup: !state.admin,
       admin,

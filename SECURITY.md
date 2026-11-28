@@ -22,13 +22,16 @@ Only the latest version on the `main` branch receives security fixes.
 - Passwords are hashed with **scrypt**. Sessions use random tokens in `HttpOnly`, `SameSite=Strict` cookies, which are also `Secure` when served over HTTPS.
 - Login attempts are **rate-limited per IP** (per /64 for IPv6): after 5 attempts, an increasing lockout of up to 15 minutes. Attempts are counted before the password is checked, so parallel requests can't slip past the limit.
 - **Sign out everywhere** (Admin → Security) ends all sessions.
+- **Single sign-on** uses the OpenID Connect authorization code flow with PKCE, `state` and `nonce`. The ID token's signature is checked against the provider's published keys, along with its issuer, audience and expiry. Only listed users or groups get in, if you list any. Failed sign-ins count towards the login rate limit. See [Sign-in](docs/sign-in.md).
+- **Reverse-proxy header sign-in** only works with `TRUST_PROXY=1` and only for users you list. Run it only when HomeFrost is reachable through the proxy alone.
 
 ### Web security
 
 - All changes must be same-origin JSON requests, which blocks cross-site request forgery.
 - A strict Content-Security-Policy, `X-Frame-Options: DENY` and `nosniff` are always sent.
 - Only `http(s)` links are accepted, so `javascript:` URLs can't be stored. This also applies to links and icons that come from container labels or TrueNAS.
-- All text is rendered as text, never as HTML.
+- All text is rendered as text, never as HTML. This includes feed titles, calendar events and notes.
+- **Custom CSS** can only be set by the admin, is served from HomeFrost's own origin, and may not contain `<style>` tags or `@import`.
 - By default the dashboard is readable without signing in, while the admin page always needs your password. To lock the dashboard too, turn on **Security → Require sign-in to view the dashboard**.
 
 ### Credentials
@@ -38,6 +41,15 @@ Only the latest version on the `main` branch receives security fixes.
 - Widget requests are made by the server. The browser never contacts your services and never sees their URLs' credentials. Images are proxied through short-lived random tokens.
 - Widgets never follow a redirect to another origin with credentials attached, and session and auth headers are stripped from redirects.
 - **Verify certificate** is on by default for each widget and only affects that widget when turned off.
+- The Custom API widget sends its request headers only to extra requests on the same origin as its main URL.
+- Discovery from Traefik, Nginx Proxy Manager and Kubernetes keeps their passwords and tokens on the server, write-only like every other secret.
+- **Backups** never contain the admin password, and contain API keys and passwords only when you ask for them.
+
+### Requests HomeFrost makes for you
+
+- **Status checks** send a plain GET without credentials to each app's address and don't verify certificates, since they only ask whether something answers.
+- **Search suggestions** are off by default. When on, HomeFrost's server sends what you type to the chosen search engine, so the engine sees HomeFrost's address, not yours, but it does see the text.
+- **Feeds and calendars** are fetched by the server with the same size limits and timeouts as every other widget.
 
 ### Container
 

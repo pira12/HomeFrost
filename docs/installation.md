@@ -105,6 +105,7 @@ To reach HomeFrost from the internet:
 1. Put it behind a reverse proxy with HTTPS (Traefik, Caddy, Nginx Proxy Manager…).
 2. Set `TRUST_PROXY=1`.
 3. Turn on **Admin → Security → Require sign-in to view the dashboard**.
+4. Optionally, sign in with your identity provider instead of a password: see [Sign-in](sign-in.md).
 
 With `TRUST_PROXY=1`, HomeFrost uses the last `X-Forwarded-For` entry (the address your proxy saw) for login rate limiting. Only set it when HomeFrost can be reached **through the proxy alone**; otherwise a client could pick its own address. Session cookies get the `Secure` flag when the request arrived over HTTPS.
 
@@ -141,7 +142,7 @@ git pull
 docker compose up -d --build
 ```
 
-Your settings live in the `data` volume and are kept.
+Your settings live in the `data` volume and are kept. Before a big upgrade, download a backup under **Admin → Security → Backup**.
 
 ## Forgot the password?
 

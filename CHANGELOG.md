@@ -6,6 +6,25 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Added
 
+- **Status checks**: every tile, including your own links, is checked once a minute; down apps are marked and the tooltip shows the response time. Per-app opt-out and separate check URL.
+- **Web search** from the search bar (DuckDuckGo, Google, Bing, Brave, Startpage, Kagi or a custom URL such as SearXNG), opening typed addresses, and optional suggestions fetched by the server.
+- **Pages**: split the dashboard into tabs; groups, widgets and bookmarks each choose their page.
+- **Bookmarks**: compact link lists below the apps, included in search.
+- **Edit layout on the dashboard**: drag (or move with the keyboard) widgets, tiles and bookmark groups; drop a tile in another group to move it.
+- **Single sign-on** with OpenID Connect, and sign-in through an authenticating reverse proxy's user header.
+- **Backup and restore** of all settings in one file, with or without secrets.
+- **Discovery from Traefik, Nginx Proxy Manager and Kubernetes Ingresses**; matching containers take the proxy's address. Podman sockets work as a Docker endpoint.
+- **Installable as an app** (web app manifest and icons), with a choice of start page.
+- **Accent colour and custom CSS**.
+- New widgets: **Calendar** (iCal plus Sonarr/Radarr/Lidarr), **RSS feeds**, **Notes / to-do** (edited on the dashboard), **Beszel**, **Actual Budget** (via actual-http-api), **Ollama**, **Open WebUI**, **Glances**, **Tautulli**, **Speedtest Tracker**, **Paperless-ngx**, **Audiobookshelf**, **Frigate** and **Portainer**.
+- Custom API widget: **extra requests**, reached with `@name.` paths.
+
+### Fixed
+
+- The Units select in Appearance was too narrow for its text.
+
+### Added (documentation)
+
 - Open-source project documentation: guides for installation, configuration, widgets and development, screenshots, contributing guidelines, a security policy, issue templates and a CI workflow.
 
 ## [1.0.0]
