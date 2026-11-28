@@ -5,7 +5,7 @@ import { PRESETS, THEME_DEFAULTS, FONTS, applyTheme, themeOf, hourOptions } from
 
 const $ = (id) => document.getElementById(id);
 const ACCENTS = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#ffd60a', '#30d158', '#64d2ff'];
-const KEYS = ['themeMode', 'wallpaper', 'wallpaperUrl', 'wallColors', 'wallBlur', 'wallBrightness', 'wallMotion', 'glassOpacity', 'glassBlur', 'cornerRadius', 'accent',
+const KEYS = ['themeMode', 'wallpaper', 'wallpaperUrl', 'wallColors', 'wallBlur', 'wallBrightness', 'wallMotion', 'glassTone', 'glassOpacity', 'glassBlur', 'cornerRadius', 'accent',
   'textFont', 'clockFont', 'clockWeight', 'clockFormat', 'clockSeconds'];
 const WEIGHTS = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
 let ctx = null;   // { getState, setState, saveSettings }
@@ -40,6 +40,7 @@ function fill() {
   for (const k of Object.keys(UNITS)) { f[k].value = t[k]; $(`o-${k}`).textContent = UNITS[k](t[k]); }
   f.wallMotion.checked = t.wallMotion;
   f.clockFormat.value = t.clockFormat;
+  f.glassTone.value = t.glassTone;
   f.clockSeconds.checked = t.clockSeconds;
   for (const b of document.querySelectorAll('#clock-fonts .font-tile')) b.setAttribute('aria-checked', String(b.dataset.font === t.clockFont));
   for (const b of document.querySelectorAll('#text-fonts .font-chip')) b.setAttribute('aria-checked', String(b.dataset.font === t.textFont));
@@ -83,6 +84,7 @@ function read() {
   for (const k of Object.keys(UNITS)) draft[k] = Number(f[k].value);
   draft.wallMotion = f.wallMotion.checked;
   draft.clockFormat = f.clockFormat.value || 'auto';
+  draft.glassTone = f.glassTone.value || 'frosted';
   draft.clockSeconds = f.clockSeconds.checked;
 }
 
@@ -103,7 +105,7 @@ function presetSwatch(p) {
   b.addEventListener('click', () => {
     const { id, name, ...fields } = p;
     // a preset sets its own look and puts the effects back to normal
-    draft = { ...draft, wallBlur: 0, wallBrightness: 100, wallMotion: true, glassOpacity: 100, glassBlur: 28, cornerRadius: 100, ...fields };
+    draft = { ...draft, wallBlur: 0, wallBrightness: 100, wallMotion: true, glassTone: 'frosted', glassOpacity: 100, glassBlur: 28, cornerRadius: 100, ...fields };
     fill(); preview();
   });
   return b;
@@ -202,7 +204,7 @@ export function initTheme(deps) {
     if (!e.target.name) return;
     read(); fill(); preview();
   });
-  f.addEventListener('change', (e) => { if (['wallpaper', 'themeMode', 'clockFormat'].includes(e.target.name)) { read(); fill(); preview(); } });
+  f.addEventListener('change', (e) => { if (['wallpaper', 'themeMode', 'clockFormat', 'glassTone'].includes(e.target.name)) { read(); fill(); preview(); } });
   $('accent-reset').addEventListener('click', () => { draft.accent = ''; fill(); preview(); });
   $('shuffle-colors').addEventListener('click', () => { draft.wallColors = shufflePalette(); draft.wallpaper = 'colors'; fill(); preview(); });
   $('theme-reset').addEventListener('click', () => {

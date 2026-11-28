@@ -132,6 +132,29 @@ html[data-theme="light"][data-wall="midnight"] { --w-base: radial-gradient(120% 
 html[data-theme="light"][data-wall="dawn"] { --w-base: radial-gradient(120% 120% at 50% 0%, #fff4ee 0%, #ecdff0 70%); --w1: #ffc0a0; --w2: #b9cdff; --w3: #ffe2ad; --w4: #dcb8ff; }
 html[data-theme="light"][data-wall="colors"] { --w-base: radial-gradient(120% 120% at 50% 0%, color-mix(in srgb, var(--c0, #d9def5) 30%, white) 0%, color-mix(in srgb, var(--c0, #d9def5) 45%, white) 70%); --w1: color-mix(in srgb, var(--c1, #6a3cff) 55%, white); --w2: color-mix(in srgb, var(--c2, #00c2ff) 55%, white); --w3: color-mix(in srgb, var(--c3, #ff4fa0) 55%, white); --w4: color-mix(in srgb, var(--c4, #19e6b0) 55%, white); }
 
+
+/* ---------- smoked glass: dark tinted panels (Appearance → Theme → Glass style), only while the page is dark ---------- */
+@media (prefers-color-scheme: dark) {
+  :root[data-glass="smoked"]:not([data-theme="light"]) {
+  --glass: rgba(10, 12, 26, calc(0.38 * var(--glass-k, 1)));
+    --glass-strong: rgba(10, 12, 26, calc(0.50 * var(--glass-k, 1)));
+    --glass-hover: rgba(34, 38, 66, calc(0.62 * var(--glass-k, 1)));
+    --rim-top: rgba(255, 255, 255, 0.30);
+    --rim-low: rgba(255, 255, 255, 0.04);
+    --inner: inset 0 1px 1px rgba(255, 255, 255, 0.14), inset 0 -10px 30px rgba(0, 0, 0, 0.10);
+    --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7), 0 2px 10px -4px rgba(0, 0, 0, 0.35);
+  }
+}
+:root[data-glass="smoked"][data-theme="dark"] {
+  --glass: rgba(10, 12, 26, calc(0.38 * var(--glass-k, 1)));
+  --glass-strong: rgba(10, 12, 26, calc(0.50 * var(--glass-k, 1)));
+  --glass-hover: rgba(34, 38, 66, calc(0.62 * var(--glass-k, 1)));
+  --rim-top: rgba(255, 255, 255, 0.30);
+  --rim-low: rgba(255, 255, 255, 0.04);
+  --inner: inset 0 1px 1px rgba(255, 255, 255, 0.14), inset 0 -10px 30px rgba(0, 0, 0, 0.10);
+  --shadow: 0 24px 60px -24px rgba(0, 0, 0, 0.7), 0 2px 10px -4px rgba(0, 0, 0, 0.35);
+}
+
 /* ---------- glass material ---------- */
 .glass {
   position: relative;

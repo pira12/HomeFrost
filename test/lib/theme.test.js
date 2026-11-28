@@ -16,7 +16,7 @@ test('themeOf: defaults, clamping, and junk rejected', () => {
 
 test('themeParts and themeCss: attributes, variables, wallpaper image', () => {
   const p = themeParts({ themeMode: 'light', wallpaper: 'colors', wallColors: ['#111111', '#222222', '#333333', '#444444', '#555555'], wallMotion: false, accent: '#FF00AA', glassOpacity: 150 });
-  assert.deepEqual(p.attrs, { 'data-wall': 'colors', 'data-motion': 'off', 'data-theme': 'light' });
+  assert.deepEqual(p.attrs, { 'data-wall': 'colors', 'data-motion': 'off', 'data-glass': 'frosted', 'data-theme': 'light' });
   assert.equal(p.vars['--c4'], '#555555');
   assert.equal(p.vars['--accent'], '#ff00aa');
   assert.equal(p.vars['--glass-k'], '1.5');
@@ -88,4 +88,15 @@ test('settings: font and clock choices', () => {
   const { settings } = applySettings(defaults().settings, { textFont: 'serif', clockFont: 'mono', clockWeight: 650, clockFormat: '24h', clockSeconds: true });
   assert.deepEqual([settings.textFont, settings.clockFont, settings.clockWeight, settings.clockFormat, settings.clockSeconds], ['serif', 'mono', 700, '24h', true]);
   assert.equal(applySettings(defaults().settings, { clockFont: '../x' }).settings.clockFont, 'system');
+});
+
+test('glass style: frosted by default, smoked on request, anything else frosted', () => {
+  assert.equal(themeOf({}).glassTone, 'frosted');
+  assert.equal(themeParts({ glassTone: 'smoked' }).attrs['data-glass'], 'smoked');
+  assert.equal(themeOf({ glassTone: 'tinted' }).glassTone, 'frosted');
+  assert.equal(applySettings(defaults().settings, { glassTone: 'smoked' }).settings.glassTone, 'smoked');
+  // smoked glass only applies while the page is dark: forced dark, or automatic on a dark device
+  const css = fs.readFileSync(new URL('../../public/css/glass.css', import.meta.url), 'utf8');
+  assert.match(css, /@media \(prefers-color-scheme: dark\) \{\s*:root\[data-glass="smoked"\]:not\(\[data-theme="light"\]\)/);
+  assert.match(css, /:root\[data-glass="smoked"\]\[data-theme="dark"\] \{/);
 });

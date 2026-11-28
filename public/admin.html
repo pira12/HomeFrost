@@ -284,6 +284,11 @@
         </div>
 
         <div class="field"><span>Glass</span>
+          <div class="seg" role="radiogroup" aria-label="Glass style">
+            <label><input type="radio" name="glassTone" value="frosted"><span>Frosted</span></label>
+            <label><input type="radio" name="glassTone" value="smoked"><span>Smoked</span></label>
+          </div>
+          <small>Smoked makes the panels dark tinted glass while the page is dark. In light mode the glass stays light.</small>
           <div class="sliders">
             <label class="field slider"><span>Tint <output id="o-glassOpacity"></output></span><input type="range" name="glassOpacity" min="30" max="200" step="5"></label>
             <label class="field slider"><span>Blur <output id="o-glassBlur"></output></span><input type="range" name="glassBlur" min="0" max="60" step="2"></label>

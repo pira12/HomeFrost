@@ -15,7 +15,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - **Backup and restore** of all settings in one file, with or without secrets.
 - **Discovery from Traefik, Nginx Proxy Manager and Kubernetes Ingresses**; matching containers take the proxy's address. Podman sockets work as a Docker endpoint.
 - **Installable as an app** (web app manifest and icons), with a choice of start page.
-- **Theme editor**: twelve quick themes, light/dark/automatic mode, eight gradient wallpapers, your own five-colour gradient (with a Shuffle button), uploaded wallpaper photos with blur and brightness, still or moving glow, accent colours, and glass tint, blur and corner roundness. Changes preview live; the theme is pre-rendered so pages never flash the default look.
+- **Theme editor**: twelve quick themes, light/dark/automatic mode, eight gradient wallpapers, your own five-colour gradient (with a Shuffle button), uploaded wallpaper photos with blur and brightness, still or moving glow, accent colours, and frosted or smoked (dark) glass with adjustable tint, blur and corner roundness. Changes preview live; the theme is pre-rendered so pages never flash the default look.
 - **Clock and text fonts**: nine lock-screen-style fonts (eight bundled, open-source) for the clock and for text, a clock weight slider, a 12-hour (AM/PM) or 24-hour clock everywhere times appear, and optional seconds.
 - **Custom CSS**.
 - New widgets: **Calendar** (iCal plus Sonarr/Radarr/Lidarr), **RSS feeds**, **Notes / to-do** (edited on the dashboard), **Beszel**, **Actual Budget** (via actual-http-api), **Ollama**, **Open WebUI**, **Glances**, **Tautulli**, **Speedtest Tracker**, **Paperless-ngx**, **Audiobookshelf**, **Frigate** and **Portainer**.
