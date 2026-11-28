@@ -1,6 +1,6 @@
 # Installation
 
-HomeFrost ships as a small Docker image you build yourself. It needs read access to the Docker socket for discovery and a volume for its settings.
+HomeFrost ships as a small Docker image you build yourself. It needs a volume for its settings and, for discovery, a way to list your containers: by default through a small socket proxy that allows nothing else.
 
 - [Docker Compose (any Docker host)](#docker-compose-any-docker-host)
 - [TrueNAS SCALE](#truenas-scale-2410-or-newer)
@@ -8,7 +8,7 @@ HomeFrost ships as a small Docker image you build yourself. It needs read access
 - [First start and the setup code](#first-start-and-the-setup-code)
 - [Environment variables](#environment-variables)
 - [Behind a reverse proxy](#behind-a-reverse-proxy)
-- [Stricter Docker access](#stricter-docker-access)
+- [Docker access](#docker-access)
 - [Updating](#updating)
 - [Forgot the password?](#forgot-the-password)
 
@@ -22,25 +22,10 @@ docker compose up -d --build
 docker logs homefrost        # shows your one-time setup code
 ```
 
-The included [`compose.yaml`](../compose.yaml):
+The included [`compose.yaml`](../compose.yaml) starts two containers:
 
-```yaml
-services:
-  homefrost:
-    build: .
-    image: homefrost:latest
-    container_name: homefrost
-    restart: unless-stopped
-    ports:
-      - "7575:7575"
-    # environment:
-    #   ADMIN_PASSWORD: "at-least-10-characters"   # optional: skip the setup code on first start
-    volumes:
-      - ./data:/data
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-    security_opt:
-      - no-new-privileges:true
-```
+- **homefrost** itself, which keeps its settings in `./data`.
+- **socket-proxy** ([docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy)), the only container that sees the Docker socket. HomeFrost reaches it over a private network (`DOCKER_HOST=tcp://socket-proxy:2375`), and it answers only "list containers". So even if someone broke into HomeFrost, they couldn't start, stop or create containers. See [Docker access](#docker-access).
 
 Open `http://<server>:7575/admin`, enter the setup code from the log and choose an admin password.
 
@@ -63,18 +48,42 @@ TrueNAS's **Install via YAML** can't build an image, so you build it once in the
 
    ```yaml
    services:
-     homefrost:
-       image: homefrost:latest
-       pull_policy: never        # use the image you just built, don't look for it online
+     socket-proxy:
+       image: tecnativa/docker-socket-proxy:v0.5.0
        restart: unless-stopped
-       ports:
-         - "7575:7575"
+       environment:
+         CONTAINERS: 1
        volumes:
-         - /mnt/tank/apps/homefrost/data:/data
          - /var/run/docker.sock:/var/run/docker.sock:ro
+       networks:
+         - docker-api
        security_opt:
          - no-new-privileges:true
+
+     homefrost:
+       image: homefrost:latest
+       pull_policy: never
+       restart: unless-stopped
+       depends_on:
+         - socket-proxy
+       ports:
+         - "7575:7575"
+       environment:
+         DOCKER_HOST: tcp://socket-proxy:2375
+       volumes:
+         - /mnt/tank/apps/homefrost/data:/data
+       networks:
+         - default
+         - docker-api
+       security_opt:
+         - no-new-privileges:true
+
+   networks:
+     docker-api:
+       internal: true
    ```
+
+   `pull_policy: never` makes TrueNAS use the image you just built instead of looking for it online. The socket proxy is downloaded as usual.
 
    If the install fails with `pull access denied for homefrost`, the image from step 1 is missing (check with `sudo docker images | grep homefrost`). If it says `path ... not found` or `bind source path does not exist`, a path in the YAML doesn't match your pool.
 
@@ -108,6 +117,7 @@ If you prefer, set `ADMIN_PASSWORD` (10 or more characters) for the first start 
 |---|---|---|
 | `PORT` | `7575` | Listen port |
 | `DATA_DIR` | `/data` | Where settings, sessions and the icon cache are stored |
+| `DOCKER_HOST` | `/var/run/docker.sock` | Docker endpoint for discovery, e.g. `tcp://socket-proxy:2375`. An endpoint set in **Admin → Discovery → Docker** takes precedence |
 | `ADMIN_PASSWORD` | – | Sets the admin password on first start |
 | `RESET_ADMIN` | – | `1` clears the admin password on start (see below) |
 | `TRUST_PROXY` | – | `1` trusts `X-Forwarded-For`/`X-Forwarded-Proto` from your reverse proxy |
@@ -125,30 +135,21 @@ To reach HomeFrost from the internet:
 
 With `TRUST_PROXY=1`, HomeFrost uses the last `X-Forwarded-For` entry (the address your proxy saw) for login rate limiting. Only set it when HomeFrost can be reached **through the proxy alone**; otherwise a client could pick its own address. Session cookies get the `Secure` flag when the request arrived over HTTPS.
 
-## Stricter Docker access
+## Docker access
 
-A mounted Docker socket gives full control of Docker, even when mounted `:ro`. If that worries you, run [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with only `CONTAINERS=1`, and set the endpoint in **Admin → Discovery → Docker** to `tcp://socket-proxy:2375`:
+HomeFrost only needs to **list** containers. Giving it the Docker socket itself would hand it full control of Docker, and with that of the whole host, even when the socket is mounted `:ro` (that only protects the file, not the API behind it). That's why the included compose file puts [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) in between, with only `CONTAINERS=1`: it allows reading the container list and refuses everything else, including every change.
+
+The proxy sits on an `internal` network with no published ports, so only HomeFrost can reach it and it has no internet access.
+
+**Simpler, less safe:** if you'd rather run one container, leave out `socket-proxy`, `DOCKER_HOST` and the networks, and mount the socket into HomeFrost directly:
 
 ```yaml
-services:
-  socket-proxy:
-    image: tecnativa/docker-socket-proxy
-    restart: unless-stopped
-    environment:
-      CONTAINERS: 1
-    volumes:
-      - /var/run/docker.sock:/var/run/docker.sock:ro
-
-  homefrost:
-    build: .
-    restart: unless-stopped
-    ports:
-      - "7575:7575"
     volumes:
       - ./data:/data
-    security_opt:
-      - no-new-privileges:true
+      - /var/run/docker.sock:/var/run/docker.sock:ro
 ```
+
+HomeFrost then joins the socket's group on start and keeps running as an unprivileged user, but anyone who took over HomeFrost could control Docker. Only do this if HomeFrost isn't reachable from the internet.
 
 ## Updating
 
