@@ -67,12 +67,12 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
   <tr>
     <td width="33%"><img src="docs/images/theme-forest.webp" alt="The Forest theme"></td>
     <td width="33%"><img src="docs/images/theme-paper.webp" alt="The Paper theme in light mode"></td>
-    <td width="33%"><img src="docs/images/theme-photo.webp" alt="An uploaded photo of a night sky with comets as the wallpaper, in dark mode with a blue accent"></td>
+    <td width="33%"><img src="docs/images/theme-photo.webp" alt="An uploaded photo of a night sky with comets as the wallpaper, in dark mode with smoked glass and a blue accent"></td>
   </tr>
   <tr>
     <td align="center">Forest</td>
     <td align="center">Paper, in light mode</td>
-    <td align="center">Your own photo</td>
+    <td align="center">Your own photo, smoked glass</td>
   </tr>
 </table>
 
