@@ -115,6 +115,10 @@ html[data-nav="side"] .page-new { width: 76px; font-size: 12px; padding: 8px; }
 .is-editing .tile, .is-editing .w-card, .is-editing .bm-group { outline: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent); outline-offset: 3px; }
 .is-editing .tile:focus-visible, .is-editing .w-card:focus-visible, .is-editing .bm-group:focus-visible { outline: 2px solid var(--accent); }
 .is-editing .tile:hover { transform: none; }
+.tile-hide { display: none; position: absolute; top: 6px; right: 6px; z-index: 2; padding: 3px 9px; border: 0; border-radius: 999px; font: inherit; font-size: 12px; font-weight: 650; color: var(--text); background: color-mix(in srgb, var(--text) 16%, transparent); cursor: pointer; }
+.tile-hide:hover, .tile-hide:focus-visible { background: color-mix(in srgb, var(--text) 26%, transparent); }
+.is-editing .tile-hide { display: block; }
+.is-editing .tile .dot { visibility: hidden; }
 .is-editing .grid { min-height: 84px; border-radius: var(--radius-l); }
 .is-editing .group .grid:empty { outline: 1.5px dashed color-mix(in srgb, var(--text) 20%, transparent); }
 .is-editing .w-body { pointer-events: none; }
