@@ -297,36 +297,51 @@ function setSpan(section, span) {
   applySpans();
 }
 
-// The width a group needs for its tiles, if groups may share a row: the smallest of a third, half or two
-// thirds of the row that fits them all on one line, else the full row.
+// The width a group needs for its tiles, in twelfths of the row: the least that fits them all on one line
+// (at least a quarter), or the full row. Groups only share a row when that setting is on.
+const GRID_GAP = 20;
 function autoSpan(n, rowWidth) {
-  const gap = 24, tile = 208, tileGap = 14;
-  for (const span of [2, 3, 4]) {
-    const w = ((rowWidth - 5 * gap) / 6) * span + (span - 1) * gap;
+  const tile = 208, tileGap = 14;
+  const col = (rowWidth - 11 * GRID_GAP) / 12;
+  for (let span = 3; span < 12; span++) {
+    const w = col * span + (span - 1) * GRID_GAP - 2; // a little room for rounding
     if (Math.floor((w + tileGap) / (tile + tileGap)) >= Math.max(n, 1)) return span;
   }
-  return 6;
+  return 12;
+}
+
+// The grid the groups sit in: the page's shared grid, or the apps column when widgets have a column of their own.
+function layoutGrid() {
+  const apps = document.querySelector('.apps');
+  return getComputedStyle(apps).display === 'contents' ? document.querySelector('.content') : apps;
 }
 
 function applySpans() {
   const root = $('groups');
   const side = data?.settings?.groupsSideBySide !== false;
-  const row = root.getBoundingClientRect().width || 1200;
+  const row = layoutGrid().getBoundingClientRect().width || 1200;
   for (const section of root.querySelectorAll('.group')) {
     const n = section.querySelectorAll('.grid .tile').length;
-    const span = Number(section.dataset.size) || (side ? autoSpan(n, row) : 6);
+    // A width set by hand is in sixths of the row.
+    const span = Number(section.dataset.size) * 2 || (side ? autoSpan(n, row) : 12);
     section.dataset.span = String(span);
     const grip = section.querySelector('.group-resize');
-    grip?.setAttribute('aria-valuenow', String(span));
-    grip?.setAttribute('aria-valuetext', `${SPAN_NAMES[span]}${section.dataset.size ? '' : ' (automatic)'}`);
+    grip?.setAttribute('aria-valuenow', String(Math.round(span / 2)));
+    grip?.setAttribute('aria-valuetext', `${SPAN_NAMES[Math.round(span / 2)] || `${span} twelfths`}${section.dataset.size ? '' : ' (automatic)'}`);
+  }
+  // Folders share one row tile; it is only as wide as its folders need.
+  for (const row2 of root.querySelectorAll('.folder-row')) {
+    row2.dataset.span = String(side ? autoSpan(row2.querySelectorAll('.folder-tile').length, row) : 12);
   }
 }
-// The row width changes with the window, and when widgets appear in a column beside the apps.
+// The row width changes with the window, and when widgets get a column beside the apps.
 let spanWidth = 0;
-new ResizeObserver(([e]) => {
-  const w = Math.round(e.contentRect.width);
+const spanObserver = new ResizeObserver(() => {
+  const w = Math.round(layoutGrid().getBoundingClientRect().width);
   if (w && w !== spanWidth) { spanWidth = w; applySpans(); }
-}).observe($('groups'));
+});
+spanObserver.observe(document.querySelector('.content'));
+spanObserver.observe(document.querySelector('.apps'));
 
 // A handle on the group's right edge: drag it to make the group a third, half, two thirds or all of the row.
 function resizeGrip(section) {
@@ -346,13 +361,13 @@ function resizeGrip(section) {
     grip.setPointerCapture(e.pointerId);
     document.documentElement.classList.add('is-resizing');
     // Measured from where the drag started: the group may jump next to its neighbour while it shrinks.
-    const row = $('groups').getBoundingClientRect().width;
+    const row = layoutGrid().getBoundingClientRect().width;
     const startX = e.clientX;
     const startW = section.getBoundingClientRect().width;
     const move = (ev) => {
       const frac = (startW + ev.clientX - startX) / row;
       const span = SPANS.reduce((best, s) => (Math.abs(s / 6 - frac) < Math.abs(best / 6 - frac) ? s : best), 6);
-      if (String(span) !== section.dataset.span || !section.dataset.size) setSpan(section, span);
+      if (String(span * 2) !== section.dataset.span || !section.dataset.size) setSpan(section, span);
     };
     const up = () => {
       grip.removeEventListener('pointermove', move);
@@ -365,7 +380,8 @@ function resizeGrip(section) {
     grip.addEventListener('pointercancel', up);
   });
   grip.addEventListener('keydown', (e) => {
-    const i = SPANS.indexOf(Number(section.dataset.span) || 6);
+    const cur = Math.round((Number(section.dataset.span) || 12) / 2);
+    const i = Math.max(0, SPANS.findIndex((s) => s >= cur));
     const next = e.key === 'ArrowLeft' || e.key === 'ArrowDown' ? SPANS[Math.max(0, i - 1)]
       : e.key === 'ArrowRight' || e.key === 'ArrowUp' ? SPANS[Math.min(SPANS.length - 1, i + 1)] : null;
     if (next == null) return;

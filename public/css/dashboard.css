@@ -85,9 +85,9 @@ html[data-nav="side"] .page-new { width: 76px; font-size: 12px; padding: 8px; }
 }
 
 /* page changes */
-.page-enter #widgets, .page-enter #groups, .page-enter #bookmarks { animation: page-in .35s var(--ease) both; }
+.page-enter .content { animation: page-in .35s var(--ease) both; }
 @keyframes page-in { from { opacity: 0; transform: translateY(8px); } }
-@media (prefers-reduced-motion: reduce) { .page-enter #widgets, .page-enter #groups, .page-enter #bookmarks { animation: none; } }
+@media (prefers-reduced-motion: reduce) { .page-enter .content { animation: none; } }
 
 /* group page picker (edit mode only) */
 .group-page { display: none; margin-left: auto; font: inherit; font-size: 12.5px; font-weight: 600; color: var(--text); border: 0; border-radius: 999px; padding: 5px 10px; background: var(--glass-strong); box-shadow: var(--inner); cursor: pointer; }
@@ -128,12 +128,7 @@ html[data-nav="side"] .page-new { width: 76px; font-size: 12px; padding: 8px; }
 .icon-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 
 /* groups */
-#groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 34px 24px; align-items: start; }
-#groups > * { grid-column: 1 / -1; }
-#groups > .group[data-span="2"] { grid-column: span 2; }
-#groups > .group[data-span="3"] { grid-column: span 3; }
-#groups > .group[data-span="4"] { grid-column: span 4; }
-@media (max-width: 760px) { #groups > .group[data-span] { grid-column: 1 / -1; } }
+/* layout grid: see "one shared grid" at the end */
 .group h2 { margin: 0 0 14px 6px; font-size: 15px; font-weight: 650; color: var(--text-2); display: flex; align-items: center; gap: 10px; }
 .group h2 .count { font-size: 12px; font-weight: 600; color: var(--text-3); }
 .grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(208px, 1fr)); gap: 14px; }
@@ -251,18 +246,48 @@ html[data-width="full"] { --page-width: none; }
 .group-new { width: 16em; padding: 12px 14px; }
 .is-editing .group .grid:empty::before { content: "Drag apps here"; grid-column: 1 / -1; display: grid; place-items: center; min-height: 84px; color: var(--text-3); font-size: 13.5px; }
 
-/* ---------- widgets beside the apps (wide screens) ---------- */
-.apps { min-width: 0; }
+
+/* ---------- one shared grid: widgets, folders, app groups and bookmarks pack together ----------
+   Everything sits in a 12-column grid and fills gaps (dense), so small things share rows.
+   #widgets, .apps, #groups and #bookmarks don't make boxes of their own (display: contents). */
+.content { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 30px 20px; align-items: start; }
+.content > #widgets, .content > .apps, .apps > #groups, .apps > #bookmarks { display: contents; }
+.content #widgets > *, .apps > *, #groups > *, #bookmarks > * { grid-column: 1 / -1; min-width: 0; }
+.content #widgets > .w-card[data-size="small"] { grid-column: span 3; }
+.content #widgets > .w-card[data-size="medium"] { grid-column: span 6; }
+#bookmarks > .bm-group { grid-column: span 3; }
+#groups > [data-span="3"] { grid-column: span 3; }
+#groups > [data-span="4"] { grid-column: span 4; }
+#groups > [data-span="5"] { grid-column: span 5; }
+#groups > [data-span="6"] { grid-column: span 6; }
+#groups > [data-span="7"] { grid-column: span 7; }
+#groups > [data-span="8"] { grid-column: span 8; }
+#groups > [data-span="9"] { grid-column: span 9; }
+#groups > [data-span="10"] { grid-column: span 10; }
+#groups > [data-span="11"] { grid-column: span 11; }
+@media (max-width: 1099px) {
+  .content #widgets > .w-card[data-size="small"], #bookmarks > .bm-group { grid-column: span 4; }
+  .content #widgets > .w-card[data-size="medium"] { grid-column: span 8; }
+}
+@media (max-width: 760px) {
+  #groups > [data-span] { grid-column: 1 / -1; }
+  .content #widgets > .w-card[data-size="small"], #bookmarks > .bm-group { grid-column: span 6; }
+  .content #widgets > .w-card[data-size="medium"] { grid-column: 1 / -1; }
+}
+@media (max-width: 419px) { .content #widgets > .w-card[data-size], #bookmarks > .bm-group { grid-column: 1 / -1; } }
+
+/* Widgets in a column left or right of the apps (wide screens, when there are widgets). */
 @media (min-width: 1100px) {
   html[data-widgets="left"] .content:has(> #widgets:not(.hidden)),
-  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) {
-    display: grid; gap: 32px; align-items: start;
-    grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 440px);
-  }
+  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) { grid-template-columns: minmax(0, 1fr) clamp(300px, 30%, 440px); gap: 32px; }
   html[data-widgets="left"] .content:has(> #widgets:not(.hidden)) { grid-template-columns: clamp(300px, 30%, 440px) minmax(0, 1fr); }
-  html[data-widgets="right"] .content > #widgets { order: 2; }
-  html[data-widgets="left"] .content > #widgets,
-  html[data-widgets="right"] .content > #widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); margin-bottom: 0; }
-  html[data-widgets="left"] .content > #widgets .w-card,
-  html[data-widgets="right"] .content > #widgets .w-card { grid-column: 1 / -1; }
+  html[data-widgets="left"] .content:has(> #widgets:not(.hidden)) > #widgets,
+  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) > #widgets { display: grid; grid-template-columns: minmax(0, 1fr); gap: 14px; grid-column: auto; margin: 0; }
+  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) > #widgets { order: 2; }
+  html[data-widgets="left"] .content:has(> #widgets:not(.hidden)) > #widgets > .w-card,
+  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) > #widgets > .w-card { grid-column: 1 / -1; }
+  html[data-widgets="left"] .content:has(> #widgets:not(.hidden)) > .apps,
+  html[data-widgets="right"] .content:has(> #widgets:not(.hidden)) > .apps {
+    display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 30px 20px; align-items: start; grid-column: auto;
+  }
 }
