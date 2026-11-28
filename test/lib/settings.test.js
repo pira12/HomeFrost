@@ -75,7 +75,7 @@ test('navbar position and page icons: chosen, guessed from the name, or rejected
 test('group widths and page width are checked', async () => {
   const { applySettings, cleanGroupSizes } = await import('../../lib/settings.js');
   const { defaults } = await import('../../lib/store.js');
-  assert.deepEqual(cleanGroupSizes({ Media: 3, Tools: 6, Bad: 5, x: 'a', ' Net ': 2 }), { media: 3, net: 2 });
+  assert.deepEqual(cleanGroupSizes({ Media: 3, Tools: 6, Bad: 5, x: 'a', ' Net ': 2 }), { media: 3, tools: 6, net: 2 });
   const { settings } = applySettings(defaults().settings, { pageWidth: 'wide', groupSizes: { Media: 4 } });
   assert.equal(settings.pageWidth, 'wide');
   assert.deepEqual(settings.groupSizes, { media: 4 });

@@ -10,7 +10,7 @@ import { Discovery } from './lib/discovery.js';
 import { demoBookmarks } from './lib/demo.js';
 import { slugify } from './lib/util.js';
 import { str, validUrl, validIcon } from './lib/validate.js';
-import { applySettings, adminView, publicView, PAGE_WIDTHS, cleanGroupSizes } from './lib/settings.js';
+import { applySettings, adminView, publicView, PAGE_WIDTHS, WIDGET_POSITIONS, cleanGroupSizes } from './lib/settings.js';
 import { appFields, cleanBookmarkGroup, MAX_BOOKMARK_GROUPS } from './lib/apps.js';
 import { createBackup, restoreBackup, cleanNotes } from './lib/backup.js';
 import { StatusChecker, checkTarget } from './lib/status.js';
@@ -610,7 +610,7 @@ const escAttr = (v) => String(v).replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"':
 function themed(html) {
   const s = state.settings;
   const { attrs } = themeParts(s);
-  const all = { ...attrs, 'data-nav': ['bottom', 'side', 'top'].includes(s.navPosition) ? s.navPosition : 'bottom', 'data-width': PAGE_WIDTHS.includes(s.pageWidth) ? s.pageWidth : 'standard' };
+  const all = { ...attrs, 'data-nav': ['bottom', 'side', 'top'].includes(s.navPosition) ? s.navPosition : 'bottom', 'data-width': PAGE_WIDTHS.includes(s.pageWidth) ? s.pageWidth : 'standard', 'data-widgets': WIDGET_POSITIONS.includes(s.widgetsPosition) ? s.widgetsPosition : 'top' };
   const text = Object.entries(all).map(([k, v]) => ` ${k}="${escAttr(v)}"`).join('');
   return html.toString('utf8').replace('<html lang="en">', `<html lang="en"${text}>`);
 }

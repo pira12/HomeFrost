@@ -25,10 +25,14 @@ export function sortable({ containers, item, onChange = () => {}, onDropTarget =
     const c = containerAt(x, y);
     if (!c) return;
     const others = itemsOf(c).filter((n) => n !== drag.el);
-    // the first item whose centre comes after the pointer, in reading order
+    const rowWidth = c.getBoundingClientRect().width;
+    // the first item whose centre comes after the pointer, in reading order; an item as wide as its
+    // container (a stacked column) counts its top half as "before" instead of its left half
     const before = others.find((n) => {
       const r = n.getBoundingClientRect();
-      return y < r.top || (y <= r.bottom && x < r.left + r.width / 2);
+      if (y < r.top) return true;
+      if (y > r.bottom) return false;
+      return r.width > rowWidth * 0.9 ? y < r.top + r.height / 2 : x < r.left + r.width / 2;
     });
     if (before) { if (drag.el.nextElementSibling !== before) c.insertBefore(drag.el, before); }
     else if (c.lastElementChild !== drag.el || drag.el.parentElement !== c) {
