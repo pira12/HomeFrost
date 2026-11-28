@@ -7,7 +7,10 @@ COPY package.json server.js ./
 COPY lib ./lib
 COPY public ./public
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh
-RUN chmod +x /usr/local/bin/docker-entrypoint.sh && mkdir -p /data && chown node:node /data
+# Files keep the permissions they had on the build machine. Make the app readable (not
+# writable) for the unprivileged user, even when it is built from a locked-down folder.
+RUN chmod -R a+rX,go-w /app && chmod 755 /usr/local/bin/docker-entrypoint.sh \
+ && mkdir -p /data && chown node:node /data
 
 ENV NODE_ENV=production PORT=7575 DATA_DIR=/data
 EXPOSE 7575

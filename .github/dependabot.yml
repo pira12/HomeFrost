@@ -1,5 +1,5 @@
 # Keeps the things HomeFrost depends on up to date. HomeFrost has no npm packages (npm run check enforces
-# that), so what remains is the Docker base image and the GitHub Actions used by CI. Dependabot opens a pull
+# that), so what remains is the Docker base image, the socket proxy image and the GitHub Actions used by CI. Dependabot opens a pull
 # request for each update; CI runs the tests and builds the image on it before you merge.
 version: 2
 updates:
@@ -13,6 +13,14 @@ updates:
       # Major Node.js versions (22 → 24) are upgraded deliberately, to an LTS release, after testing.
       - dependency-name: node
         update-types: ["version-update:semver-major"]
+
+  # The docker-socket-proxy image in compose.yaml.
+  - package-ecosystem: docker-compose
+    directory: /
+    schedule:
+      interval: weekly
+    commit-message:
+      prefix: "chore(docker)"
 
   - package-ecosystem: github-actions
     directory: /

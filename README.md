@@ -133,6 +133,7 @@ See the [installation guide](docs/installation.md) for TrueNAS SCALE, reverse pr
 flowchart LR
   subgraph host[Your server]
     docker[(Docker socket)]
+    sp[Socket proxy<br>list containers only]
     truenas[TrueNAS API]
     services[Plex, Sonarr,<br>Pi-hole, …]
     hf[HomeFrost<br>Node.js server]
@@ -140,7 +141,8 @@ flowchart LR
   end
   browser[Your browser]
   proxy[Traefik / NPM /<br>Kubernetes]
-  docker -- containers --> hf
+  docker --> sp
+  sp -- containers --> hf
   truenas -. optional .-> hf
   proxy -. optional .-> hf
   hf -- widget requests --> services

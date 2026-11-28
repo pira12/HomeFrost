@@ -101,7 +101,7 @@
         <div class="status" id="docker-status"></div>
         <label class="field"><span>Docker endpoint</span>
           <input class="input" name="endpoint" placeholder="/var/run/docker.sock" spellcheck="false">
-          <small>Leave empty to use the mounted socket, or use tcp://socket-proxy:2375. Podman works too: mount its socket (for example /run/podman/podman.sock) and enter that path.</small>
+          <small>Leave empty to use the <code>DOCKER_HOST</code> variable (the included compose file points it at a socket proxy), or else the mounted socket. Or enter one, such as tcp://socket-proxy:2375. Podman works too: mount its socket (for example /run/podman/podman.sock) and enter that path.</small>
         </label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
