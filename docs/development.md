@@ -1,0 +1,183 @@
+# Development
+
+HomeFrost is deliberately simple: one Node.js server with **zero npm dependencies**, and a frontend of plain HTML, CSS and ES modules with no build step. If you can read JavaScript, you can work on it.
+
+- [Getting started](#getting-started)
+- [Project layout](#project-layout)
+- [Architecture](#architecture)
+- [Running the tests](#running-the-tests)
+- [Adding a widget type](#adding-a-widget-type)
+- [Code style](#code-style)
+
+## Getting started
+
+Requirements: **Node.js 22.4 or newer**. Docker is optional.
+
+```sh
+git clone https://github.com/pira12/HomeFrost.git && cd HomeFrost
+npm run demo      # http://localhost:7575 with sample apps and widgets
+npm test          # the full test suite
+```
+
+Demo mode (`DEMO=1`) uses sample apps instead of Docker, and every widget type that has a `demo()` function returns sample data instead of calling a real service. Its settings go to `./data-demo`, so you can freely try the admin page. To skip the setup code, start it with an admin password:
+
+```sh
+ADMIN_PASSWORD=change-me-please npm run demo
+```
+
+There is nothing to compile: edit a file under `public/` and reload the browser; restart the server after changing anything under `lib/` or `server.js`.
+
+## Project layout
+
+```
+server.js                HTTP server, API routes, auth
+lib/
+  auth.js                password hashing (scrypt), sessions, login rate limiting
+  discovery.js           runs the providers every 15 s and merges the results
+  providers/docker.js    Docker discovery
+  providers/truenas.js   TrueNAS JSON-RPC client
+  icons.js               icon library (dashboard-icons index + local cache)
+  store.js               settings on disk (DATA_DIR)
+  ws.js                  small WebSocket client (per-connection TLS settings)
+  demo.js                sample apps for DEMO=1
+  widgets/               widgets, server side
+    http.js              the one HTTP client widgets use (timeouts, size caps, redirects, TLS)
+    engine.js            polls widgets, caches results, keeps secrets server side
+    registry.js          loads and checks the widget types
+    validate.js          checks widget settings from the admin page
+    routes.js            widget API routes
+    sanitize.js          cleans service data before it reaches the browser
+    images.js            image proxy with short-lived tokens
+    jsonpath.js          the small path reader for Custom API
+    types/               one file per widget type (add a file to add a type)
+public/                  dashboard + admin page (plain HTML/CSS/JS)
+  css/glass.css          the glass design system: colours, blur, wallpapers
+  js/widgets/            widgets, browser side
+    kit.js               small helpers for building widget views
+    host.js, loader.js   widget cards, view switching, lazy loading
+    format.js            number, size and time formatting
+    <type>.js            the renderer for each type
+test/                    tests (Node's built-in runner), fixtures and fakes
+docs/                    documentation and screenshots
+```
+
+## Architecture
+
+```mermaid
+sequenceDiagram
+  participant B as Browser
+  participant S as HomeFrost server
+  participant E as Widget engine
+  participant X as Service (e.g. Sonarr)
+  B->>S: GET /api/dashboard (apps, settings)
+  B->>S: GET /api/widgets
+  S->>E: latest results
+  E->>X: type.fetch() with config + secrets
+  X-->>E: JSON
+  E-->>S: sanitized data (no secrets)
+  S-->>B: { type, view, size, data }
+  B->>B: import /js/widgets/<type>.js, render(body, data)
+```
+
+- **Discovery** (`lib/discovery.js`) asks each provider for apps every 15 seconds. Overrides from the admin page are applied on top, so a rename survives a container restart.
+- **Widgets** are split in two halves. The **server half** (`lib/widgets/types/<id>.js`) knows how to talk to a service and returns plain data. The **browser half** (`public/js/widgets/<id>.js`) turns that data into DOM. Secrets never cross from one to the other.
+- **The widget engine** (`lib/widgets/engine.js`) runs each widget on its own interval, caches the result, and stops polling when widgets are hidden and none feeds an app badge.
+- **Everything is text.** Service data passes through `sanitize.js` on the server and is rendered with `textContent` in the browser; widgets can't inject HTML.
+
+## Running the tests
+
+```sh
+npm test                                   # everything
+node --test test/types/sonarr.test.js      # one file
+```
+
+Tests use Node's built-in `node:test` runner. Widget tests replay recorded responses from `test/fixtures/<type>/` through the fake HTTP client in `test/helpers/fake-http.js`, so they never touch the network.
+
+## Adding a widget type
+
+A widget type is two files, plus a test and a fixture. As an example, here is a hypothetical service called *Example* that reports how many jobs are queued.
+
+### 1. The server half: `lib/widgets/types/example.js`
+
+The file name must match `id`. The registry checks the metadata at start-up and skips a broken type with a warning, so a mistake can never stop HomeFrost from starting.
+
+```js
+import { joinUrl, WidgetError } from '../http.js';
+
+export default {
+  id: 'example',
+  name: 'Example',
+  category: 'Other',            // Built-in, Media, Downloads, Network, Home & Monitoring, Files & Photos, Other
+  icon: 'example',              // a dashboard-icons name
+  description: 'Queued and running jobs.',
+  fields: [
+    { key: 'url', label: 'URL', type: 'url', required: true, placeholder: 'http://192.168.1.2:8080',
+      help: 'Address of your Example instance.' },
+    { key: 'apiKey', label: 'API key', type: 'secret', required: true,
+      help: 'Example → Settings → API.' },
+  ],
+  views: { overview: 'Overview' },
+  sizes: ['small', 'medium'],
+  badge: 'Queued jobs',          // optional: the number this type can show on an app tile
+  interval: 30,                  // default refresh, seconds
+
+  // Called by the engine. Use only the provided `http` client: it enforces timeouts,
+  // size limits, TLS settings and the redirect rules.
+  async fetch({ config, secrets, http }) {
+    const res = await http.get(joinUrl(config.url, '/api/v1/jobs'), {
+      auth: { type: 'header', name: 'X-Api-Key', value: secrets.apiKey },
+    });
+    const jobs = res.data;
+    if (!Array.isArray(jobs)) throw new WidgetError('Example returned unexpected data');
+    const queued = jobs.filter((j) => j.state === 'queued').length;
+    const running = jobs.filter((j) => j.state === 'running').length;
+    return { data: { queued, running }, badge: queued || null };
+  },
+
+  // Optional: sample data for DEMO=1.
+  demo() {
+    return { queued: 4, running: 1 };
+  },
+};
+```
+
+Field types: `url`, `text`, `secret`, `number`, `boolean`, `select`, `textarea` and `list`. Secret fields are write-only: they are stored server-side and passed to `fetch()` as `secrets`, never sent to the browser.
+
+### 2. The browser half: `public/js/widgets/example.js`
+
+Export a `render(body, data, { size, view })` function. Build the view with the helpers in `kit.js` (`stats`, `rows`, `meter`, `progress`, `empty`…) so it matches the other widgets.
+
+```js
+import { stats } from './kit.js';
+
+export function render(body, d) {
+  body.append(stats([
+    { label: 'Queued', value: d.queued, state: d.queued ? 'warn' : 'ok' },
+    { label: 'Running', value: d.running },
+  ]));
+}
+```
+
+### 3. A test: `test/types/example.test.js`
+
+Record a real response into `test/fixtures/example/`, scrubbed of anything personal, and test `fetch()` against it with the fake HTTP client. Look at `test/types/sonarr.test.js` or `test/types/network.test.js` for the pattern. Please cover at least the happy path, an unexpected response, and an auth failure.
+
+### 4. Document it
+
+Add a row to the table in [widgets.md](widgets.md#widget-types) with the views and where to find the credential.
+
+### Checklist
+
+- [ ] `id` matches the file name and only uses `a-z`, `0-9` and `-`.
+- [ ] Every credential is a `secret` field, with help text saying where to find it.
+- [ ] `fetch()` only uses the provided `http` client and returns plain data.
+- [ ] Unexpected responses throw a `WidgetError` with a message a user can act on.
+- [ ] A `demo()` function, so the type shows up in `npm run demo`.
+- [ ] Tests pass: `npm test`.
+
+## Code style
+
+- No dependencies. If you need something, write the small version yourself or ask in an issue first.
+- ES modules, modern Node.js APIs (`fetch`, `node:test`, `AbortSignal.timeout`…).
+- Keep user-facing text short and plain. Error messages should say what to do next.
+- Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat(widgets): …`, `fix(admin): …`, `docs: …`.
