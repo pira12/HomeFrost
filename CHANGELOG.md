@@ -21,6 +21,11 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - New widgets: **Calendar** (iCal plus Sonarr/Radarr/Lidarr), **RSS feeds**, **Notes / to-do** (edited on the dashboard), **Beszel**, **Actual Budget** (via actual-http-api), **Ollama**, **Open WebUI**, **Glances**, **Tautulli**, **Speedtest Tracker**, **Paperless-ngx**, **Audiobookshelf**, **Frigate** and **Portainer**.
 - Custom API widget: **extra requests**, reached with `@name.` paths.
 
+### Changed
+
+- The Docker base image is pinned to an exact Node.js and Alpine version, and Dependabot proposes updates for it and for the CI actions every week.
+- `npm run check` fails if an npm dependency is added, or if code imports anything other than Node's built-ins and HomeFrost's own files.
+
 ### Fixed
 
 - The Units select in Appearance was too narrow for its text.

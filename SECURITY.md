@@ -63,6 +63,14 @@ With **Require sign-in** on, everything is locked except what the sign-in page i
 - The included compose file sets `no-new-privileges`.
 - Icons are downloaded by the server and cached, so no third party learns which apps you run.
 
+## Keeping up to date
+
+HomeFrost has **no npm dependencies**, so there are no third-party packages to patch or to be hijacked. `npm run check` (also run by CI) fails if one is ever added. What remains is kept current by Dependabot:
+
+- **The Docker base image** (Node.js on Alpine Linux) is pinned to an exact version. Dependabot opens a pull request every week a newer patch or minor release is out, and CI tests and builds it before it is merged. Major Node.js versions are upgraded deliberately, to an LTS release.
+- **The GitHub Actions** used by CI are updated the same way.
+- Bundled fonts are plain font files with no code; app icons are downloaded as images and served with a sandboxing Content-Security-Policy.
+
 ## Hardening tips
 
 - **Docker socket:** a mounted socket gives full control of Docker, even when mounted `:ro`. Use [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with only `CONTAINERS=1`; see [Installation](docs/installation.md#stricter-docker-access).
