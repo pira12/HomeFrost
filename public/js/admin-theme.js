@@ -1,11 +1,13 @@
 // Admin → Appearance → Theme: quick themes, mode, wallpaper, colours, image upload, glass.
 // Every change is previewed on this page at once; Save stores it for the dashboard.
-import { api, el, toast } from './common.js';
-import { PRESETS, THEME_DEFAULTS, applyTheme, themeOf } from './theme.js';
+import { api, el, toast, renderClock, setTimeFormat } from './common.js';
+import { PRESETS, THEME_DEFAULTS, FONTS, applyTheme, themeOf, hourOptions } from './theme.js';
 
 const $ = (id) => document.getElementById(id);
 const ACCENTS = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#ffd60a', '#30d158', '#64d2ff'];
-const KEYS = ['themeMode', 'wallpaper', 'wallpaperUrl', 'wallColors', 'wallBlur', 'wallBrightness', 'wallMotion', 'glassOpacity', 'glassBlur', 'cornerRadius', 'accent'];
+const KEYS = ['themeMode', 'wallpaper', 'wallpaperUrl', 'wallColors', 'wallBlur', 'wallBrightness', 'wallMotion', 'glassOpacity', 'glassBlur', 'cornerRadius', 'accent',
+  'textFont', 'clockFont', 'clockWeight', 'clockFormat', 'clockSeconds'];
+const WEIGHTS = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
 let ctx = null;   // { getState, setState, saveSettings }
 let draft = null; // the theme being edited
 let saved = '';   // JSON of the saved theme, to show "not saved yet"
@@ -13,7 +15,7 @@ let saved = '';   // JSON of the saved theme, to show "not saved yet"
 const form = () => $('theme-form');
 const pick = (s) => Object.fromEntries(KEYS.map((k) => [k, s[k]]));
 
-const UNITS = { wallBlur: (v) => `${v} px`, wallBrightness: (v) => `${v}%`, glassOpacity: (v) => `${v}%`, glassBlur: (v) => `${v} px`, cornerRadius: (v) => `${v}%` };
+const UNITS = { wallBlur: (v) => `${v} px`, wallBrightness: (v) => `${v}%`, glassOpacity: (v) => `${v}%`, glassBlur: (v) => `${v} px`, cornerRadius: (v) => `${v}%`, clockWeight: (v) => WEIGHTS[v] || v };
 
 // ---------- colours ----------
 function hslHex(h, s, l) {
@@ -37,6 +39,10 @@ function fill() {
   t.wallColors.forEach((c, i) => { f[`c${i}`].value = c; });
   for (const k of Object.keys(UNITS)) { f[k].value = t[k]; $(`o-${k}`).textContent = UNITS[k](t[k]); }
   f.wallMotion.checked = t.wallMotion;
+  f.clockFormat.value = t.clockFormat;
+  f.clockSeconds.checked = t.clockSeconds;
+  for (const b of document.querySelectorAll('#clock-fonts .font-tile')) b.setAttribute('aria-checked', String(b.dataset.font === t.clockFont));
+  for (const b of document.querySelectorAll('#text-fonts .font-chip')) b.setAttribute('aria-checked', String(b.dataset.font === t.textFont));
   f.accent.value = t.accent || '#0a84ff';
   for (const b of document.querySelectorAll('.accent-dot')) b.setAttribute('aria-pressed', String(b.dataset.color === (t.accent || '#0a84ff')));
   $('wall-colors').classList.toggle('hidden', t.wallpaper !== 'colors');
@@ -57,8 +63,14 @@ function matches(id) {
   return !!p && Object.entries(p).every(([k, v]) => k === 'id' || k === 'name' || JSON.stringify(norm(k, draft[k])) === JSON.stringify(norm(k, v)));
 }
 
+function tickPreview() {
+  setTimeFormat(hourOptions(draft));
+  renderClock($('clock-preview'), new Date(), { seconds: draft.clockSeconds });
+}
+
 function preview() {
   applyTheme({ ...ctx.getState().settings, ...draft });
+  tickPreview();
   $('theme-unsaved').classList.toggle('hidden', JSON.stringify(draft) === saved);
 }
 
@@ -70,6 +82,8 @@ function read() {
   draft.wallColors = [0, 1, 2, 3, 4].map((i) => f[`c${i}`].value);
   for (const k of Object.keys(UNITS)) draft[k] = Number(f[k].value);
   draft.wallMotion = f.wallMotion.checked;
+  draft.clockFormat = f.clockFormat.value || 'auto';
+  draft.clockSeconds = f.clockSeconds.checked;
 }
 
 // ---------- presets ----------
@@ -139,8 +153,37 @@ export function fillTheme(st) {
   preview();
 }
 
+function fontPickers() {
+  const sample = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', hourCycle: 'h23' }).format(new Date(2024, 0, 1, 9, 41));
+  $('clock-fonts').append(...Object.entries(FONTS).map(([id, f]) => {
+    const b = el('button', 'font-tile');
+    b.type = 'button';
+    b.dataset.font = id;
+    b.setAttribute('role', 'radio');
+    const digits = el('b', null, sample);
+    digits.style.fontFamily = f.stack;
+    digits.style.fontWeight = 'var(--clock-weight, 200)';
+    b.append(digits, el('small', null, f.name));
+    b.addEventListener('click', () => { draft.clockFont = id; fill(); preview(); });
+    return b;
+  }));
+  $('text-fonts').append(...Object.entries(FONTS).map(([id, f]) => {
+    const b = el('button', 'font-chip');
+    b.type = 'button';
+    b.dataset.font = id;
+    b.setAttribute('role', 'radio');
+    const aa = el('b', null, 'Aa');
+    aa.style.fontFamily = f.stack;
+    b.append(aa, el('small', null, f.name));
+    b.addEventListener('click', () => { draft.textFont = id; fill(); preview(); });
+    return b;
+  }));
+}
+
 export function initTheme(deps) {
   ctx = deps;
+  fontPickers();
+  setInterval(() => { if (draft && !document.hidden) tickPreview(); }, 1000);
   $('presets').append(...PRESETS.map(presetSwatch));
   const dots = ACCENTS.map((c) => {
     const b = el('button', 'accent-dot');
@@ -159,7 +202,7 @@ export function initTheme(deps) {
     if (!e.target.name) return;
     read(); fill(); preview();
   });
-  f.addEventListener('change', (e) => { if (e.target.name === 'wallpaper' || e.target.name === 'themeMode') { read(); fill(); preview(); } });
+  f.addEventListener('change', (e) => { if (['wallpaper', 'themeMode', 'clockFormat'].includes(e.target.name)) { read(); fill(); preview(); } });
   $('accent-reset').addEventListener('click', () => { draft.accent = ''; fill(); preview(); });
   $('shuffle-colors').addEventListener('click', () => { draft.wallColors = shufflePalette(); draft.wallpaper = 'colors'; fill(); preview(); });
   $('theme-reset').addEventListener('click', () => {

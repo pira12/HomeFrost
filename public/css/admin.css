@@ -222,3 +222,23 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .accent-dot[aria-pressed="true"] { box-shadow: 0 0 0 3px var(--bg-ring, rgba(255,255,255,.9)), 0 0 0 5px rgba(0,0,0,.25); }
 .accent-row input[type="color"] { width: 30px; height: 30px; }
 .unsaved { font-size: 13px; color: color-mix(in srgb, var(--warn) 70%, var(--text)); }
+
+/* clock and fonts */
+.sub-label { font-size: 12.5px; font-weight: 600; color: var(--text-3); padding-left: 4px; margin-top: 6px; }
+.clock-preview { padding: 22px 24px 18px; border-radius: var(--radius-l); background: rgba(0,0,0,.14); box-shadow: inset 0 1px 1px rgba(255,255,255,.12); overflow: hidden; }
+.clock-preview .clock { margin: 0; font-family: var(--clock-font, var(--font)); font-weight: var(--clock-weight, 200); font-size: clamp(52px, 8vw, 84px); letter-spacing: -0.04em; line-height: 1; font-variant-numeric: tabular-nums; white-space: nowrap; }
+.clock-preview .clock .ampm { font-size: 0.38em; letter-spacing: 0; margin-left: 0.15em; font-weight: max(400, var(--clock-weight, 200)); opacity: .8; }
+.clock-preview-text { margin-top: 10px; font-size: 15px; color: var(--text-2); }
+.font-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(96px, 1fr)); gap: 8px; }
+.font-tile { appearance: none; border: 0; cursor: pointer; color: var(--text); background: rgba(0,0,0,.14); border-radius: 16px; padding: 12px 6px 9px; display: grid; justify-items: center; gap: 4px; transition: background .2s, box-shadow .2s, transform .15s var(--ease); }
+.font-tile:hover { background: var(--glass-hover); }
+.font-tile b { font-size: 30px; line-height: 1.05; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.font-tile small { font: 600 11.5px var(--font); color: var(--text-2); }
+.font-tile[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.font-tile:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.font-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.font-chip { appearance: none; border: 0; cursor: pointer; color: var(--text); background: rgba(0,0,0,.14); border-radius: 999px; padding: 7px 14px; font-size: 14px; display: flex; align-items: baseline; gap: 7px; }
+.font-chip b { font-size: 17px; font-weight: 600; }
+.font-chip small { font: 600 11.5px var(--font); color: var(--text-2); }
+.font-chip[aria-checked="true"] { box-shadow: inset 0 0 0 2px var(--accent); background: color-mix(in srgb, var(--accent) 18%, transparent); }
+.clock-format { align-items: center; margin-top: 4px; }

@@ -1,11 +1,13 @@
 import { renderWidgets } from './widgets/host.js';
 import { badgeText } from './widgets/format.js';
-import { api, resolveUrl, iconEl, el, applyWallpaper, sortGroups, formatUptime, formatBytes, toast } from './common.js';
+import { api, resolveUrl, iconEl, el, applyWallpaper, sortGroups, formatUptime, formatBytes, toast, setTimeFormat, renderClock } from './common.js';
+import { hourOptions } from './theme.js';
 import { sortable } from './sortable.js';
 import { pageIcon } from './page-icons.js';
 
 const $ = (id) => document.getElementById(id);
 let data = null;
+let lastHours = '{}';
 let lastJson = '';
 let widgetList = [];
 let editing = null; // sortable instances while the layout is being edited
@@ -13,7 +15,7 @@ let editing = null; // sortable instances while the layout is being edited
 // ---------- clock ----------
 function tick() {
   const now = new Date();
-  $('clock').textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' });
+  renderClock($('clock'), now, { seconds: !!data?.settings?.clockSeconds });
   const h = now.getHours();
   $('hello').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
   const date = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
@@ -21,6 +23,7 @@ function tick() {
 }
 tick();
 setInterval(tick, 1000);
+
 
 // ---------- pages ----------
 const pages = () => data?.settings?.pages || [];
@@ -227,6 +230,8 @@ function render() {
   const { settings, apps, system, bookmarks } = data;
   document.title = settings.title || 'Home';
   applyWallpaper(settings);
+  const hours = JSON.stringify(hourOptions(settings));
+  if (hours !== lastHours) { lastHours = hours; setTimeFormat(hourOptions(settings)); shownWidgetsKey = ''; }
   renderSystem(system);
   renderPages();
   $('q').placeholder = settings.search.engine === 'off' ? 'Search apps' : `Search apps or ${settings.search.name}`;

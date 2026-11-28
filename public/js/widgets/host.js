@@ -7,7 +7,7 @@
 //   - throwing (or a missing module) shows "This widget could not be shown" for that card only
 //
 // Card DOM: .w-card.glass[data-id][data-size] > .w-head (icon, title) + .w-body (renderer output) + .w-foot (status line)
-import { el, iconEl } from '../common.js';
+import { el, iconEl, timeOptions } from '../common.js';
 import { empty, skeleton, fmt } from './kit.js';
 import { makeLoader } from './loader.js';
 
@@ -66,7 +66,7 @@ export async function mountWidget(card, widget, { canEdit = false } = {}) {
   renderHead(card, widget);
   renderFoot(card, widget);
 
-  const json = JSON.stringify([widget.data, widget.error, widget.size, widget.view, widget.title, widget.type, canEdit]);
+  const json = JSON.stringify([widget.data, widget.error, widget.size, widget.view, widget.title, widget.type, canEdit, timeOptions()]);
   if (card._json === json) return;
   card._json = json;
   const token = (card._token = (card._token || 0) + 1);

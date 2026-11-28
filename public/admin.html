@@ -6,6 +6,7 @@
   <meta name="robots" content="noindex">
   <title>Admin · HomeFrost</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/glass.css">
   <link rel="stylesheet" href="/css/admin.css">
   <link rel="stylesheet" href="/css/widgets.css">
@@ -206,6 +207,29 @@
             <label><input type="radio" name="themeMode" value="dark"><span>Dark</span></label>
           </div>
           <small>Automatic follows your device's setting.</small>
+        </div>
+
+        <div class="field"><span>Clock and text</span>
+          <div class="clock-preview" id="clock-preview-box">
+            <div class="clock" id="clock-preview" aria-live="off"></div>
+            <div class="clock-preview-text">Good morning · Your apps and widgets use the text font</div>
+          </div>
+          <span class="sub-label">Clock font</span>
+          <div class="font-grid" id="clock-fonts" role="radiogroup" aria-label="Clock font"></div>
+          <label class="field slider"><span>Clock weight <output id="o-clockWeight"></output></span><input type="range" name="clockWeight" min="100" max="900" step="100"></label>
+          <span class="sub-label">Text font</span>
+          <div class="font-chips" id="text-fonts" role="radiogroup" aria-label="Text font"></div>
+          <div class="two clock-format">
+            <div class="field"><span class="sub-label">Time format</span>
+              <div class="seg" role="radiogroup" aria-label="Time format">
+                <label><input type="radio" name="clockFormat" value="auto"><span>Automatic</span></label>
+                <label><input type="radio" name="clockFormat" value="12h"><span>12-hour (AM/PM)</span></label>
+                <label><input type="radio" name="clockFormat" value="24h"><span>24-hour</span></label>
+              </div>
+              <small>Automatic follows your language. Applies to the clock, calendar and every time on the dashboard.</small>
+            </div>
+            <label class="row-toggle"><span>Show seconds</span><input type="checkbox" class="switch" name="clockSeconds"></label>
+          </div>
         </div>
 
         <div class="field"><span>Wallpaper</span>

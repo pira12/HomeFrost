@@ -76,8 +76,30 @@ export function el(tag, cls, text) {
   return e;
 }
 
-// The whole theme (wallpaper, colours, glass), see theme.js.
+// The whole theme (wallpaper, colours, glass, fonts), see theme.js.
 export { applyTheme as applyWallpaper } from './theme.js';
+
+// 12- or 24-hour times everywhere (the header clock, calendar, upcoming episodes…), from Appearance.
+let hourOpts = {};
+export function setTimeFormat(opts) { hourOpts = { ...opts }; }
+/** Time of day as text, e.g. "9:41 PM" or "21:41", following the chosen 12/24-hour setting. */
+export function timeText(date, extra = {}) {
+  return new Date(date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOpts, ...extra });
+}
+export const timeOptions = () => ({ ...hourOpts });
+
+// The big clock: the AM/PM part is drawn smaller, like on a phone's lock screen.
+export function renderClock(node, now, { seconds = false } = {}) {
+  const parts = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}), ...timeOptions() }).formatToParts(now);
+  const main = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
+  const period = parts.find((p) => p.type === 'dayPeriod')?.value || '';
+  const key = `${main}|${period}`;
+  if (node.dataset.t === key) return;
+  node.dataset.t = key;
+  node.replaceChildren(main);
+  if (period) { const s = document.createElement('span'); s.className = 'ampm'; s.textContent = period; node.append(s); }
+}
+
 
 export function sortGroups(names, order = []) {
   const idx = (g) => { const i = order.findIndex((o) => o.toLowerCase() === g.toLowerCase()); return i < 0 ? 1e6 : i; };

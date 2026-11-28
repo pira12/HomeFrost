@@ -1,4 +1,5 @@
 // Shared renderer for Sonarr, Radarr and Lidarr. `labels` holds the per-service wording.
+import { timeText } from '../common.js';
 import { stats, meter, rows, empty, fmt, el } from './kit.js';
 
 const MAX = { small: 0, medium: 4, large: 8 };
@@ -10,7 +11,7 @@ function when(iso) {
   const startOf = (x) => new Date(x.getFullYear(), x.getMonth(), x.getDate()).getTime();
   const days = Math.round((startOf(d) - startOf(new Date())) / 86400000);
   const hasTime = /T\d\d:\d\d/.test(iso) && !/T00:00:00/.test(iso);
-  const time = hasTime ? d.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }) : '';
+  const time = hasTime ? timeText(d) : '';
   const label = days === 0 ? 'Today' : days === 1 ? 'Tomorrow' : days > 1 && days < 7 ? d.toLocaleDateString([], { weekday: 'short' }) : d.toLocaleDateString([], { month: 'short', day: 'numeric' });
   return time && days >= 0 && days < 7 ? `${label} ${time}` : label;
 }
