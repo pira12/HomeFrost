@@ -104,7 +104,7 @@ test('ignores undeclared keys', () => {
 test('publicWidget hides secrets', () => {
   const { widget } = validateWidget({ ...base, secrets: { apiKey: 'SECRET123' } }, type);
   const pub = publicWidget(widget);
-  assert.deepEqual(Object.keys(pub).sort(), ['badgeApp', 'config', 'id', 'interval', 'options', 'order', 'secretsSet', 'size', 'title', 'type', 'verifyTls', 'view']);
+  assert.deepEqual(Object.keys(pub).sort(), ['badgeApp', 'config', 'id', 'interval', 'options', 'order', 'page', 'secretsSet', 'size', 'title', 'type', 'verifyTls', 'view']);
   assert.deepEqual(pub.secretsSet, { apiKey: true });
   assert.ok(!JSON.stringify(pub).includes('SECRET123'));
 });

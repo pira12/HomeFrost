@@ -103,7 +103,7 @@ test('unknown type is skipped', async () => {
   const dash = await call('GET', '/api/widgets', { auth: false });
   assert.deepEqual(dash.json.widgets.map((x) => x.id), ['clk']);
   const clk = dash.json.widgets[0];
-  assert.deepEqual(Object.keys(clk).sort(), ['data', 'error', 'icon', 'id', 'size', 'stale', 'title', 'type', 'updatedAt', 'view']);
+  assert.deepEqual(Object.keys(clk).sort(), ['data', 'error', 'icon', 'id', 'local', 'page', 'size', 'stale', 'title', 'type', 'updatedAt', 'view']);
 
   const admin = await call('GET', '/api/admin/widgets');
   const old = admin.json.widgets.find((x) => x.id === 'old');
