@@ -215,3 +215,8 @@ test('groups: add an empty one, then remove it with its apps going elsewhere', a
   assert.equal((await call('POST', '/api/admin/groups', { body: { name: '' } })).status, 400);
   assert.equal((await call('POST', '/api/admin/groups', { auth: false, body: { name: 'X' } })).status, 401);
 });
+
+test('site icons: only for apps on the dashboard', async () => {
+  assert.equal((await call('GET', '/icons/site/manual%3Anope', { auth: false })).status, 404);
+  assert.equal((await call('GET', `/icons/site/${encodeURIComponent('https://evil.example/')}`, { auth: false })).status, 404);
+});

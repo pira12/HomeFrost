@@ -2,15 +2,11 @@
    5 widget-specific styles (later tasks append below, one block per widget type, prefixed .w-<type>-). */
 
 /* ---------- 1. grid ---------- */
-.widgets { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 36px; }
-.w-card[data-size="small"] { grid-column: span 1; }
-.w-card[data-size="medium"] { grid-column: span 2; }
+.widgets { display: grid; grid-template-columns: repeat(12, minmax(0, 1fr)); gap: 14px; }
+.w-card[data-size="small"] { grid-column: span 3; }
+.w-card[data-size="medium"] { grid-column: span 6; }
 .w-card[data-size="large"] { grid-column: 1 / -1; }
-@media (max-width: 1099px) { .widgets { grid-template-columns: repeat(3, minmax(0, 1fr)); } }
-@media (max-width: 699px) { .widgets { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
-@media (max-width: 419px) {
-  .w-card[data-size="medium"], .w-card[data-size="large"] { grid-column: 1 / -1; }
-}
+/* On the dashboard the cards sit in the page's shared grid; see dashboard.css. */
 
 /* ---------- 2. card ---------- */
 .w-card {

@@ -26,16 +26,47 @@ test('overview describes only the HomeFrost host, never the truenas snapshot', a
   assert.equal(data.hostname, process.env.HOST_NAME || os.hostname());
 });
 
-test('storage uses truenas pools when connected', async () => {
-  const client = { call: async (m) => { assert.equal(m, 'pool.query'); return [
+const fakeTrueNAS = (calls = []) => ({ call: async (m, args) => {
+  calls.push(m);
+  if (m === 'pool.query') return [
     { name: 'tank', size: 1000, allocated: 400, healthy: true, status: 'ONLINE' },
     { name: 'bad', size: 100, allocated: 95, healthy: false, status: 'DEGRADED' },
-  ]; } };
-  const { data } = await system.fetch(ctx('storage', { truenas: () => client }));
+  ];
+  if (m === 'pool.dataset.query') {
+    assert.deepEqual(args[0], [['id', 'in', ['tank', 'bad']]]);
+    return [{ id: 'tank', used: { parsed: 380 }, available: { parsed: 520 } }]; // usable space, after redundancy
+  }
+  if (m === 'system.info') return { hostname: 'truenas' };
+  throw new Error(`unexpected ${m}`);
+} });
+
+test('storage uses truenas pools when connected: usable space from the root dataset, raw size as fallback', async () => {
+  const { data } = await system.fetch(ctx('storage', { truenas: () => fakeTrueNAS() }));
   assert.deepEqual(data.pools, [
-    { name: 'tank', used: 400, total: 1000, state: 'ok' },
-    { name: 'bad', used: 95, total: 100, state: 'error' },
+    { name: 'tank', used: 380, total: 900, status: 'ONLINE', state: 'ok' },
+    { name: 'bad', used: 95, total: 100, status: 'DEGRADED', state: 'error' },
   ]);
+});
+
+test('overview shows the pools too, and memory without the ZFS cache', async () => {
+  const { data } = await system.fetch(ctx('overview', { truenas: () => fakeTrueNAS() }));
+  assert.equal(data.pools.length, 2);
+  assert.ok(data.memory.used <= data.memory.total);
+  assert.ok(data.memory.cache === null || data.memory.cache > 0);
+  assert.ok(data.cpu.percent >= 0 && data.cpu.percent <= 1);
+});
+
+test('a container ID as hostname is replaced by the TrueNAS name, or left out', async (t) => {
+  const os = await import('node:os');
+  t.mock.method(os.default, 'hostname', () => '2c0195d41264');
+  const saved = process.env.HOST_NAME;
+  delete process.env.HOST_NAME;
+  try {
+    assert.equal((await system.fetch(ctx('storage', { truenas: () => fakeTrueNAS() }))).data.hostname, 'truenas');
+    assert.equal((await system.fetch(ctx('storage'))).data.hostname, '');
+    process.env.HOST_NAME = 'nas';
+    assert.equal((await system.fetch(ctx('storage', { truenas: () => fakeTrueNAS() }))).data.hostname, 'nas');
+  } finally { if (saved === undefined) delete process.env.HOST_NAME; else process.env.HOST_NAME = saved; }
 });
 
 test('storage falls back to the data disk without truenas or when it fails', async () => {
