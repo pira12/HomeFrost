@@ -33,13 +33,20 @@ There is nothing to compile: edit a file under `public/` and reload the browser;
 server.js                HTTP server, API routes, auth
 lib/
   auth.js                password hashing (scrypt), sessions, login rate limiting
+  oidc.js                single sign-on (OpenID Connect, PKCE, ID token checks)
+  settings.js            checks settings from the admin page; what the dashboard and admin may see
+  apps.js                checks apps, overrides and bookmark groups
+  backup.js              backup and restore
+  status.js              up/down checks for tiles
+  search.js              web search suggestions, fetched by the server
   discovery.js           runs the providers every 15 s and merges the results
-  providers/docker.js    Docker discovery
+  providers/docker.js    Docker (and Podman) discovery
   providers/truenas.js   TrueNAS JSON-RPC client
+  providers/proxies.js   Traefik, Nginx Proxy Manager and Kubernetes discovery
   icons.js               icon library (dashboard-icons index + local cache)
   store.js               settings on disk (DATA_DIR)
   ws.js                  small WebSocket client (per-connection TLS settings)
-  demo.js                sample apps for DEMO=1
+  demo.js                sample apps and bookmarks for DEMO=1
   widgets/               widgets, server side
     http.js              the one HTTP client widgets use (timeouts, size caps, redirects, TLS)
     engine.js            polls widgets, caches results, keeps secrets server side
@@ -49,15 +56,22 @@ lib/
     sanitize.js          cleans service data before it reaches the browser
     images.js            image proxy with short-lived tokens
     jsonpath.js          the small path reader for Custom API
+    feed.js, ical.js     RSS/Atom/JSON Feed and iCalendar readers
     types/               one file per widget type (add a file to add a type)
 public/                  dashboard + admin page (plain HTML/CSS/JS)
   css/glass.css          the glass design system: colours, blur, wallpapers
+  js/dashboard.js        dashboard: pages, search, bookmarks, edit mode
+  js/sortable.js         drag and drop (pointer events + keyboard)
+  js/admin*.js           admin page
+  icons-app/             app icons for the web app manifest
   js/widgets/            widgets, browser side
     kit.js               small helpers for building widget views
     host.js, loader.js   widget cards, view switching, lazy loading
     format.js            number, size and time formatting
     <type>.js            the renderer for each type
 test/                    tests (Node's built-in runner), fixtures and fakes
+  lib/                   server modules and end-to-end API tests
+  types/                 one file per widget type
 docs/                    documentation and screenshots
 ```
 
@@ -157,6 +171,10 @@ export function render(body, d) {
   ]));
 }
 ```
+
+### Local widget types
+
+A type that shows HomeFrost's own data, like the notes widget, defines `local({ widgetId, view, config, services })` instead of `fetch()`. It runs on every read instead of on a timer and must be fast. Its renderer receives `{ id, canEdit }` in the third argument, so it can offer editing to a signed-in admin.
 
 ### 3. A test: `test/types/example.test.js`
 

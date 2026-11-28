@@ -1,12 +1,14 @@
 # Widgets
 
-Widgets are small live panels on the dashboard: a clock, the weather, your server's CPU and disks, what Plex is streaming, your Pi-hole numbers, and so on. There are **27 types**: four built-in (Clock, Weather, System, Custom API) and 23 for popular self-hosted services.
+Widgets are small live panels on the dashboard: a clock, the weather, your server's CPU and disks, what Plex is streaming, your Pi-hole numbers, and so on. There are **41 types**: seven built-in (Clock, Weather, System, Calendar, RSS feeds, Notes, Custom API) and 34 for popular self-hosted services.
 
 ![Widgets on the dashboard](images/hero.webp)
 
 - [Adding a widget](#adding-a-widget)
 - [Widget options](#widget-options)
 - [Widget types](#widget-types)
+- [Calendar widget](#calendar-widget)
+- [Notes widget](#notes-widget)
 - [Custom API widget](#custom-api-widget)
 - [How widgets keep your credentials safe](#how-widgets-keep-your-credentials-safe)
 - [Troubleshooting](#troubleshooting)
@@ -32,6 +34,7 @@ Each widget has:
 
 | Option | |
 |---|---|
+| **Page** | Which [page](configuration.md#pages) the widget is on, when you have more than one. |
 | **Size** | Small, medium or large. Some types only offer some sizes. Small widgets show the key numbers; medium and large add lists and details. |
 | **View** | Most types offer more than one, for example Plex: *Now playing*, *Library*, *Recently added*. |
 | **Refresh every** | 10 to 3600 seconds. Every type has a sensible default, and some have a minimum (weather: 15 minutes). |
@@ -53,6 +56,9 @@ When widgets are hidden and none of them feeds a badge, HomeFrost stops polling 
 | Clock | Digital, Analog | Nothing (optional timezone) |
 | Weather | Now, 5-day forecast | Latitude/longitude (use **Find city**) |
 | System | Overview, Storage | Nothing: reads the host HomeFrost runs on |
+| Calendar | Agenda, Month | iCal (.ics) addresses, and/or Sonarr, Radarr and Lidarr URLs with their API keys, see [below](#calendar-widget) |
+| RSS feeds | Latest | Up to 10 RSS, Atom or JSON Feed URLs |
+| Notes | To-do list, Note | Nothing: you write them on the dashboard, see [below](#notes-widget) |
 | Custom API | Values, List | Any JSON URL, see [below](#custom-api-widget) |
 
 Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city** looks the place up there; HomeFrost's server makes those requests, not your browser.
@@ -69,6 +75,8 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 | Lidarr | Upcoming, Queue, Overview | API key: Settings → General → Security |
 | Prowlarr | Indexers | API key: Settings → General → Security |
 | Seerr (also Overseerr, Jellyseerr) | Requests, Stats | API key: Settings → General. Posters need "Enable Image Caching" on in Seerr |
+| Tautulli | Activity, Recently added | API key: Settings → Web Interface → API key |
+| Audiobookshelf | Libraries, Listening now | API token: Settings → Users → your user → API token (an admin user to see who is listening) |
 
 ### Downloads
 
@@ -88,6 +96,7 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 | AdGuard Home | Overview, Top blocked domains | Username and password, empty if no login |
 | Traefik | Overview, Routers | Nothing, but the API must be enabled; username/password only if behind basic auth |
 | Gluetun | Status | Control server URL (port 8000). Only if you use auth: an API key (allow `GET /v1/vpn/status` and `GET /v1/publicip/ip`) or basic auth |
+| Speedtest Tracker | Latest result | Nothing for older versions; for 1.x an API token: Settings → API Tokens |
 
 ### Home & Monitoring
 
@@ -97,6 +106,10 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 | Proxmox VE | Nodes, Guests | API token ID (`user@realm!name`) and secret: Datacenter → Permissions → API Tokens. A read-only role (PVEAuditor) is enough |
 | Scrutiny | Disks | Nothing |
 | Uptime Kuma | Monitors, Summary | Nothing, but you need a published status page: enter its slug (`/status/<slug>`) |
+| Beszel | Systems, Details | Email and password of a Beszel user (a read-only user is enough) |
+| Glances | Overview, Disks, Sensors | Nothing, unless Glances runs with `--password`. Pick API v4 (Glances 4) or v3 |
+| Frigate | Cameras, Latest detections | Nothing on port 5000; on the authenticated port 8971 a Frigate username and password |
+| Portainer | Overview, Environments | Access token: My account → Access tokens |
 
 ### Files & Photos
 
@@ -104,6 +117,33 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 |---|---|---|
 | Immich | Library | API key from an admin account with the `server.statistics` permission: Account settings → API Keys |
 | Nextcloud | Overview, System | Monitoring token: Administration settings → System → Server info → Authentication token (or an admin username plus app password) |
+| Paperless-ngx | Overview, Recent documents | API token: your profile → My Profile → API Auth Token |
+
+### Other
+
+| Type | Views | Needs |
+|---|---|---|
+| Actual Budget | Accounts, This month | Actual has no HTTP API of its own: run the community [actual-http-api](https://github.com/jhonderson/actual-http-api) next to it. Its URL and API key, the budget's Sync ID (Settings → Show advanced settings), and the encryption password if the budget is encrypted |
+| Ollama | Running, Installed models | Nothing (a bearer token only if a proxy in front asks for one) |
+| Open WebUI | Models | API key: Settings → Account → API keys (enable API keys in the Admin Panel first) |
+
+## Calendar widget
+
+One widget shows several calendars on an **agenda** (the next days, grouped by day) or a **month** grid. Add up to 10 sources:
+
+- **iCal (.ics)**: the secret address of a calendar. Nextcloud: open the calendar's ⋯ menu → *Copy subscription link*. Google Calendar: Settings → your calendar → *Secret address in iCal format*. Outlook: Settings → Calendar → Shared calendars → *Publish a calendar* → ICS. Proton, Fastmail, iCloud and most others offer the same.
+- **Sonarr**, **Radarr**, **Lidarr**: the app's URL and API key. Episodes, film releases (cinema, digital, physical) and album releases appear next to your own events.
+
+Each source gets its own colour. Recurring events (daily, weekly on chosen days, monthly, yearly; with exceptions and moved occurrences) and time zones are supported. If one source fails, the others still show, with a note saying which one couldn't be read. The badge is the number of events today.
+
+## Notes widget
+
+A **to-do list** or a free-text **note**, stored in HomeFrost itself. Everyone who can see the dashboard can read it; when you're signed in as admin you edit it right on the dashboard:
+
+- To-do list: tick items off, add one with the field at the bottom, remove one with ×. The badge is the number of open to-dos.
+- Note: type in the box; it saves when you click elsewhere.
+
+Notes are included in [backups](configuration.md#backup-and-restore).
 
 ## Custom API widget
 
@@ -113,6 +153,7 @@ Point it at any URL that returns JSON and pick the values to show. It can send a
 - **List view**: give a **List path** (an array; leave empty if the response itself is an array) and the paths for each row's title and subtitle.
 - **Paths** use dots and brackets: `stats.cpu`, `items[0].name`, `data["my key"].value`. Add `.length` to count an array or string: `queue.length`.
 - **Request headers** (for API keys and tokens) are write-only: once saved, the value is never shown again, and renaming a header means entering its value again.
+- **Extra requests** combine up to five more GET URLs in one widget. Give each a name and reach its response with `@name.` in front of a path: `@uptime.data.ratio`, or `@uptime` alone for the whole response. The request headers are only sent to extra URLs on the same address as the main URL.
 - The widget never follows a redirect to a different origin, so a key can't be passed on to another site.
 
 **Example.** Given this response from `http://192.168.1.10:9000/api/status`:

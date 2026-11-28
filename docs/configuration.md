@@ -1,33 +1,41 @@
 # Configuration
 
-Everything in HomeFrost is configured from the admin page at `/admin`. There is no config file to edit. Settings are stored in `DATA_DIR` (`/data` in the container).
+Everything in HomeFrost is configured from the admin page at `/admin`, or right on the dashboard for the layout. There is no config file to edit. Settings are stored in `DATA_DIR` (`/data` in the container).
 
 - [The admin page](#the-admin-page)
 - [Discovery](#discovery)
 - [Fine-tuning discovered apps](#fine-tuning-discovered-apps)
+- [Status checks](#status-checks)
+- [Pages](#pages)
+- [Bookmarks](#bookmarks)
+- [Editing the layout on the dashboard](#editing-the-layout-on-the-dashboard)
+- [Search](#search)
 - [Icons](#icons)
 - [Appearance](#appearance)
+- [Installing as an app](#installing-as-an-app)
+- [Backup and restore](#backup-and-restore)
 - [Using the dashboard](#using-the-dashboard)
 
 ## The admin page
 
-Open the gear button on the dashboard, or go to `/admin` directly. The page has five tabs:
+Open the gear button on the dashboard, or go to `/admin` directly. The page has six tabs:
 
 | Tab | What you do there |
 |---|---|
-| **Apps** | See every discovered app and your own links. Rename, regroup, change the URL or icon, hide, or add a new link. **Scan now** runs discovery immediately. |
+| **Apps** | See every discovered app and your own links. Rename, regroup, change the URL, icon or status check, hide, or add a new link. **Scan now** runs discovery immediately. |
 | **Widgets** | Add, edit, reorder and remove widgets. See [Widgets](widgets.md). |
-| **Discovery** | Turn Docker and TrueNAS discovery on or off, set the Docker endpoint, enter a TrueNAS API key, and set the host name used in app links. |
-| **Appearance** | Dashboard title, wallpaper, group order, units, and whether to show server info and widgets. |
-| **Security** | Require sign-in for the dashboard, change the admin password, sign out everywhere. |
+| **Bookmarks** | Add and edit bookmark groups. |
+| **Discovery** | Docker, TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes; the host name used in app links; status checks. |
+| **Appearance** | Title, wallpaper, accent colour, group order, pages, search engine, custom CSS. |
+| **Security** | Require sign-in for the dashboard, password, [single sign-on](sign-in.md), backup and restore, sign out everywhere. |
 
 ![The Apps tab of the admin page](images/admin-apps.webp)
 
 ## Discovery
 
-HomeFrost runs its discovery providers every 15 seconds.
+HomeFrost runs its discovery providers every 15 seconds (reverse proxies and Kubernetes every minute).
 
-### Docker
+### Docker and Podman
 
 Every container with a **published port** becomes a tile. HomeFrost:
 
@@ -38,15 +46,60 @@ Every container with a **published port** becomes a tile. HomeFrost:
 
 By default it uses `/var/run/docker.sock`. To use [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) instead, set the endpoint under **Discovery → Docker** to e.g. `tcp://socket-proxy:2375` (see [Installation](installation.md#stricter-docker-access)).
 
+**Podman** has a Docker-compatible API: mount its socket (for example `/run/podman/podman.sock`, or `$XDG_RUNTIME_DIR/podman/podman.sock` for rootless Podman) into the container and enter that path as the endpoint.
+
 ### TrueNAS SCALE (optional)
 
 With an API key, HomeFrost also asks TrueNAS for its apps and adds official names, icons, versions and **Update** badges. Create a key in TrueNAS (top-right user menu → **API Keys**) and paste it under **Discovery → TrueNAS** together with the TrueNAS address.
 
 The key is always sent over `wss://`, because TrueNAS revokes keys used over plain HTTP. If your TrueNAS uses its self-signed certificate, turn off certificate verification for that connection.
 
+### Traefik, Nginx Proxy Manager and Kubernetes (optional)
+
+If you publish apps through a reverse proxy, HomeFrost can read its configuration:
+
+| Source | What it reads | What it needs |
+|---|---|---|
+| **Traefik** | Every HTTP router's `Host(…)` rule (and `PathPrefix`) | The API URL, e.g. `http://traefik:8080` with `api.insecure=true`, or a router to `api@internal`. Basic-auth credentials if you protect it. Optionally a list of entrypoints to include. |
+| **Nginx Proxy Manager** | Every enabled proxy host | The URL (port 81) and the email and password of a user with at least view access to proxy hosts. |
+| **Kubernetes** | Every Ingress host | Nothing when HomeFrost runs in the cluster: its service account is used. It needs `list` on `ingresses` in the `networking.k8s.io` API group. From outside, an API URL and a token. |
+
+When a proxied site belongs to a container HomeFrost already found (matched by name), the container's tile **keeps its live state but links to the proxy address**, so you get `https://jellyfin.example.com` instead of `http://192.168.1.5:8096`. Sites that match no container get their own tile. A container with a `homefrost.url` label keeps that URL.
+
+For Kubernetes, annotations fine-tune each Ingress. Both `homefrost.io/` and Homepage's `gethomepage.dev/` prefixes work:
+
+```yaml
+metadata:
+  annotations:
+    homefrost.io/name: Grafana
+    homefrost.io/group: Monitoring
+    homefrost.io/icon: grafana
+    homefrost.io/description: Dashboards
+    homefrost.io/hide: "false"
+```
+
+A minimal RBAC setup for in-cluster discovery:
+
+```yaml
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRole
+metadata: { name: homefrost }
+rules:
+  - apiGroups: ["networking.k8s.io"]
+    resources: ["ingresses"]
+    verbs: ["list"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: ClusterRoleBinding
+metadata: { name: homefrost }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: homefrost }
+subjects:
+  - { kind: ServiceAccount, name: homefrost, namespace: homefrost }
+```
+
 ### App links and the host name
 
-Discovered apps link to `http://{host}:<port>`. `{host}` is replaced with the address you opened the dashboard on, so links work from both your LAN and a VPN. To force a fixed host name, set it under **Discovery**.
+Discovered Docker apps link to `http://{host}:<port>`. `{host}` is replaced with the address you opened the dashboard on, so links work from both your LAN and a VPN. To force a fixed host name, set it under **Discovery → Links**.
 
 ## Fine-tuning discovered apps
 
@@ -80,6 +133,50 @@ services:
 
 Only `http(s)` URLs are accepted, from labels as from anywhere else.
 
+## Status checks
+
+With **Discovery → Links → Check whether apps are up** on (the default), HomeFrost asks each app's address once a minute, while someone has the dashboard open:
+
+- Any HTTP answer below 500 counts as **up**, so a login page answering 401 is up. The tile's tooltip shows the response time.
+- No answer, a refused connection, a timeout or a 5xx error counts as **down**: the tile is dimmed, says "Not responding" and gets a red dot.
+- Links you add yourself and apps found through a proxy are checked at their URL. Docker apps are checked only when **Address for discovered apps** is set, because the server can't know which address your browser uses for `{host}`; they always show their container state anyway.
+- In an app's settings you can turn the check off or give it a separate **check URL**, for example a `/health` endpoint, or a LAN address when the link itself is a public one the server can't reach.
+
+Checks send no credentials and don't verify certificates: they only ask "does it answer?".
+
+## Pages
+
+Under **Appearance → Pages**, split the dashboard into tabs, for example *Home*, *Media* and *Network*:
+
+- Tick the app groups that belong on each page. Groups you don't put on any page appear on the first page.
+- Widgets and bookmark groups pick their page in their own settings.
+- Each page has its own address, `/#media`, so you can bookmark it. An installed app can open on a chosen page.
+- Searching always looks across all pages.
+
+![Pages in the admin page](images/admin-pages.webp)
+
+## Bookmarks
+
+Bookmarks are compact lists of plain links, shown below your apps: documentation, your router, sites you open every day. Add a group under **Admin → Bookmarks**, give it a name and add links (name, URL and optionally an icon). Bookmarks are found by the search bar too.
+
+## Editing the layout on the dashboard
+
+When you're signed in as admin, the dashboard shows an extra **Edit layout** button next to the gear. In edit mode:
+
+- **drag** widgets, app tiles and bookmark groups to reorder them,
+- drop an app into **another group** to move it there,
+- or focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end).
+
+**Done** saves the new order; **Cancel** throws it away. Changes to discovered apps are stored as overrides, like edits in the admin page.
+
+![Editing the layout](images/edit-mode.webp)
+
+## Search
+
+Typing filters apps and bookmarks as you go. When nothing matches, `Enter` searches the web with the engine chosen under **Appearance → Search**: DuckDuckGo, Google, Bing, Brave Search, Startpage, Kagi, or any engine with a URL like `https://searx.example.com/search?q=%s` (SearXNG, Whoogle…). Typing an address such as `router.lan` or `192.168.1.1:8080` opens it. Set the engine to **Off** to search only your apps.
+
+**Suggestions** (off by default) show search suggestions under the search bar. HomeFrost's server fetches them, so the engine sees HomeFrost's address rather than your browser, but it does see what you type.
+
 ## Icons
 
 HomeFrost has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com).
@@ -93,14 +190,36 @@ The server downloads the library index once a week and each icon the first time 
 ![The Appearance tab](images/admin-appearance.webp)
 
 - **Wallpaper**: Aurora, Ocean, Sunset, Graphite, or your own image URL.
+- **Accent colour**: buttons, the active page tab, focus rings and today's date in the calendar.
 - **Group order**: one group per line. Groups you don't list follow alphabetically.
 - **Open apps in a new tab**, **Show server info** (the host, uptime, load and RAM pill), **Show widgets**.
 - **Units**: metric or imperial, used by the weather widget.
+- **Custom CSS**: loaded after HomeFrost's own styles on the dashboard and the admin page, up to 20,000 characters. The design uses CSS variables you can override, for example:
+
+  ```css
+  :root { --radius-l: 14px; --blur: 12px; }   /* squarer tiles, less blur */
+  .tile .sub { display: none; }               /* hide the second line on tiles */
+  .clock { font-weight: 400; }
+  ```
 
 Light and dark mode follow your operating system.
 
+## Installing as an app
+
+HomeFrost is a Progressive Web App. In Chrome or Edge use **Install app** in the address bar; in Safari on iPhone or iPad use **Share → Add to Home Screen**. It then opens in its own window without browser controls, on the page chosen under **Appearance → Pages → Installed app opens on**.
+
+## Backup and restore
+
+Under **Security → Backup**, **Download backup** saves all settings, apps, overrides, widgets, bookmarks and notes as one JSON file. The admin password is never included.
+
+- API keys, tokens and passwords are left out unless you turn on **Include API keys and passwords**. Keep such a file somewhere safe.
+- **Restore…** replaces everything with the backup's contents. Secrets that the backup doesn't contain are kept from the current server where they still apply, so restoring a backup without secrets on the same server loses nothing.
+- Widgets whose type no longer exists are skipped, and the restore reports what it skipped.
+
+The file is also a convenient way to move HomeFrost to another server.
+
 ## Using the dashboard
 
-- Press `/`, or just start typing, to search. `Enter` opens the first match, `Esc` clears the search.
-- Grey tiles are stopped, a red dot means an app needs attention, and an **Update** badge means TrueNAS has a newer version.
+- Press `/`, or just start typing, to search. `Enter` opens the first match, `Esc` clears the search. `Ctrl+K` / `⌘K` also focuses the search bar.
+- Grey tiles are stopped, a red dot means an app needs attention or isn't responding, and an **Update** badge means TrueNAS has a newer version.
 - Widgets can show a number badge on any app tile, for example Sonarr's queue size on the Sonarr tile.
