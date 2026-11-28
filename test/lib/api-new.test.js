@@ -1,0 +1,142 @@
+// Starts the real server.js against a temp DATA_DIR and checks the new routes end to end.
+import { test, before, after } from 'node:test';
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import net from 'node:net';
+import { fileURLToPath } from 'node:url';
+
+const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const PASSWORD = 'test-password-123';
+let child, base, cookie, dataDir, output = '';
+
+const freePort = () => new Promise((resolve) => {
+  const s = net.createServer().listen(0, '127.0.0.1', () => { const { port } = s.address(); s.close(() => resolve(port)); });
+});
+
+async function call(method, p, { body, auth = true, headers = {}, raw = false } = {}) {
+  const res = await fetch(base + p, {
+    method, redirect: 'manual',
+    headers: { ...(method !== 'GET' ? { 'content-type': 'application/json' } : {}), ...(auth && cookie ? { cookie } : {}), ...headers },
+    body: body !== undefined ? (raw ? body : JSON.stringify(body)) : undefined,
+  });
+  const text = await res.text();
+  let json;
+  try { json = JSON.parse(text); } catch { json = null; }
+  return { status: res.status, text, json, headers: res.headers };
+}
+
+before(async () => {
+  dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-api-new-'));
+  fs.writeFileSync(path.join(dataDir, 'homefrost.json'), JSON.stringify({
+    settings: { docker: { enabled: false }, headerAuth: { enabled: true, header: 'Remote-User', allowedUsers: ['alice'] }, statusChecks: false },
+    widgets: [{ id: 'n1', type: 'notes', view: 'todo', title: 'Todo', size: 'small', order: 0, interval: 30, verifyTls: true, config: {}, secrets: {} }],
+  }));
+  const port = await freePort();
+  base = `http://127.0.0.1:${port}`;
+  child = spawn(process.execPath, ['server.js'], {
+    cwd: ROOT,
+    env: { ...process.env, DATA_DIR: dataDir, PORT: String(port), ADMIN_PASSWORD: PASSWORD, DEMO: '', TRUST_PROXY: '1', HOMEFROST_NO_ICON_FETCH: '1' },
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+  child.stdout.on('data', (d) => { output += d; });
+  child.stderr.on('data', (d) => { output += d; });
+  await new Promise((resolve, reject) => {
+    const t = setTimeout(() => reject(new Error(`server did not start:\n${output}`)), 10000);
+    child.stdout.on('data', () => { if (output.includes('listening')) { clearTimeout(t); resolve(); } });
+    child.on('exit', (code) => { clearTimeout(t); reject(new Error(`server exited ${code}:\n${output}`)); });
+  });
+  const login = await fetch(`${base}/api/login`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ password: PASSWORD }) });
+  cookie = login.headers.get('set-cookie').split(';')[0];
+});
+
+after(() => { child?.kill(); });
+
+test('header sign-in: allowed user from the trusted proxy is admin; others are not', async () => {
+  const s = await call('GET', '/api/session', { auth: false, headers: { 'Remote-User': 'Alice' } });
+  assert.equal(s.json.authenticated, true);
+  assert.equal(s.json.proxyUser, 'Alice');
+  assert.equal((await call('GET', '/api/admin/state', { auth: false, headers: { 'Remote-User': 'mallory' } })).status, 401);
+  assert.equal((await call('GET', '/api/admin/state', { auth: false, headers: { 'Remote-User': 'alice' } })).status, 200);
+});
+
+test('single sign-on routes are off until configured', async () => {
+  assert.equal((await call('GET', '/api/session')).json.oidc, null);
+  assert.equal((await call('GET', '/api/auth/oidc/start', { auth: false })).status, 404);
+});
+
+test('bookmarks: create, validate, update, show on the dashboard, delete', async () => {
+  const bad = await call('POST', '/api/admin/bookmarks', { body: { name: 'X', links: [{ title: 'Bad', url: 'javascript:alert(1)' }] } });
+  assert.equal(bad.status, 400);
+  const c = await call('POST', '/api/admin/bookmarks', { body: { name: 'Docs', links: [{ title: 'MDN', url: 'https://developer.mozilla.org' }] } });
+  assert.equal(c.status, 201);
+  const u = await call('PUT', `/api/admin/bookmarks/${c.json.id}`, { body: { name: 'Reading' } });
+  assert.equal(u.json.links.length, 1);
+  const dash = await call('GET', '/api/dashboard', { auth: false });
+  assert.equal(dash.json.bookmarks[0].name, 'Reading');
+  assert.equal(dash.json.admin, false);
+  assert.equal((await call('GET', '/api/dashboard')).json.admin, true);
+  assert.equal((await call('POST', '/api/admin/bookmarks', { auth: false, body: { name: 'x', links: [] } })).status, 401);
+  assert.equal((await call('DELETE', `/api/admin/bookmarks/${c.json.id}`)).status, 200);
+});
+
+test('notes: only the admin may write; partial updates keep the other part', async () => {
+  assert.equal((await call('PUT', '/api/notes/n1', { auth: false, body: { text: 'x' } })).status, 401);
+  assert.equal((await call('PUT', '/api/notes/nope', { body: { text: 'x' } })).status, 404);
+  await call('PUT', '/api/notes/n1', { body: { items: [{ text: 'Buy disks', done: false }, { text: 'Done', done: true }] } });
+  const r = await call('PUT', '/api/notes/n1', { body: { text: 'Hello' } });
+  assert.equal(r.json.text, 'Hello');
+  assert.equal(r.json.items.length, 2);
+  const w = await call('GET', '/api/widgets', { auth: false });
+  const n = w.json.widgets.find((x) => x.id === 'n1');
+  assert.equal(n.local, true);
+  assert.equal(n.data.items[0].text, 'Buy disks');
+});
+
+test('layout: reorders widgets and moves a manual app to another group', async () => {
+  const a = await call('POST', '/api/admin/apps', { body: { title: 'Router', url: 'http://192.168.1.1', group: 'Network' } });
+  const r = await call('POST', '/api/admin/layout', { body: { apps: [{ id: a.json.id, group: 'Home', order: 5 }, { id: 'docker:nope', group: 'x', order: 1 }], widgets: ['n1'] } });
+  assert.equal(r.status, 200);
+  const app = (await call('GET', '/api/dashboard')).json.apps.find((x) => x.id === a.json.id);
+  assert.deepEqual([app.group, app.order], ['Home', 5]);
+});
+
+test('settings: pages and search show on the dashboard; custom CSS and manifest are served', async () => {
+  const s = await call('PUT', '/api/admin/settings', { body: { pages: [{ name: 'Main' }, { name: 'Media', groups: ['Media'] }], startPage: 'media', accent: '#ff0000', customCss: '.tile { border-radius: 4px; }', search: { engine: 'brave' } } });
+  assert.equal(s.status, 200);
+  const d = (await call('GET', '/api/dashboard', { auth: false })).json.settings;
+  assert.deepEqual(d.pages.map((p) => p.id), ['main', 'media']);
+  assert.equal(d.search.url, 'https://search.brave.com/search?q=%s');
+  const css = await call('GET', '/custom.css', { auth: false });
+  assert.match(css.text, /--accent: #ff0000/);
+  assert.match(css.text, /border-radius: 4px/);
+  assert.match(css.headers.get('content-type'), /text\/css/);
+  const m = await call('GET', '/manifest.webmanifest', { auth: false });
+  assert.equal(m.json.start_url, '/#media');
+  assert.equal(m.json.display, 'standalone');
+  assert.equal((await call('GET', '/icons-app/icon-192.png', { auth: false })).status, 200);
+  assert.deepEqual((await call('GET', '/api/search/suggest?q=plex', { auth: false })).json, []); // suggestions off
+});
+
+test('backup and restore round-trip; secrets only on request; admin-only', async () => {
+  await call('PUT', '/api/admin/settings', { body: { truenas: { apiKey: 'TN-SECRET' }, title: 'Before' } });
+  assert.equal((await call('GET', '/api/admin/backup', { auth: false })).status, 401);
+  const plain = await call('GET', '/api/admin/backup');
+  assert.match(plain.headers.get('content-disposition'), /attachment; filename="homefrost-backup-/);
+  assert.ok(!plain.text.includes('TN-SECRET'));
+  assert.ok((await call('GET', '/api/admin/backup?secrets=1')).text.includes('TN-SECRET'));
+  const backup = plain.json;
+  backup.data.settings.title = 'After';
+  const r = await call('POST', '/api/admin/restore', { body: backup });
+  assert.equal(r.status, 200);
+  assert.equal((await call('GET', '/api/admin/state')).json.settings.title, 'After');
+  assert.equal((await call('GET', '/api/admin/state')).json.settings.truenas.apiKeySet, true);
+  assert.equal((await call('POST', '/api/admin/restore', { body: { nope: 1 } })).status, 400);
+  // still signed in with the same password
+  const login = await call('POST', '/api/login', { auth: false, body: { password: PASSWORD } });
+  assert.equal(login.status, 200);
+  const stored = JSON.parse(fs.readFileSync(path.join(dataDir, 'homefrost.json'), 'utf8'));
+  assert.ok(stored.admin && stored.admin.hash);
+});

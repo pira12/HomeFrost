@@ -325,7 +325,10 @@ async function api(req, res, url) {
     if (!authed(req)) return fail(res, 401, 'Sign in to edit notes');
     const w = state.widgets.find((x) => x.id === notesMatch[1] && x.type === 'notes');
     if (!w) return fail(res, 404, 'Notes widget not found');
-    state.notes[w.id] = cleanNotes(await readJson(req, 256 * 1024));
+    // Partial update: the note view sends { text }, the to-do view sends { items }.
+    const b = await readJson(req, 256 * 1024);
+    const old = state.notes[w.id] || { text: '', items: [] };
+    state.notes[w.id] = cleanNotes({ text: 'text' in b ? b.text : old.text, items: 'items' in b ? b.items : old.items });
     persist();
     return send(res, 200, state.notes[w.id]);
   }

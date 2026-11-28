@@ -161,3 +161,48 @@ a.w-row:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
 .w-proxmox-nodes { display: grid; gap: 14px; }
 .w-proxmox-node { display: grid; gap: 8px; }
 .w-proxmox-name { font-size: 13.5px; font-weight: 600; }
+
+/* ---------- notes ---------- */
+.w-notes-text { white-space: pre-wrap; overflow-wrap: anywhere; font-size: 14px; line-height: 1.5; max-height: 260px; overflow: auto; }
+.w-notes-edit { width: 100%; resize: vertical; border: 0; outline: none; border-radius: 12px; padding: 10px 12px; font: inherit; font-size: 14px; line-height: 1.5; background: rgba(0,0,0,.14); color: var(--text); }
+.w-notes-edit:focus { box-shadow: 0 0 0 2px var(--accent); }
+.w-todo { list-style: none; margin: 0; padding: 0; display: grid; gap: 2px; max-height: 280px; overflow: auto; }
+.w-todo-item { display: flex; align-items: center; gap: 6px; border-radius: 10px; padding: 3px 4px; }
+.w-todo-item:hover { background: rgba(127,127,140,.12); }
+.w-todo-item label { flex: 1; min-width: 0; display: flex; align-items: center; gap: 10px; font-size: 14px; cursor: pointer; }
+.w-todo-item input { width: 18px; height: 18px; margin: 0; flex: none; accent-color: var(--ok); }
+.w-todo-item span { overflow-wrap: anywhere; }
+.w-todo-item.done span { color: var(--text-3); text-decoration: line-through; }
+.w-todo-rm { border: 0; background: none; color: var(--text-3); font-size: 18px; width: 26px; height: 26px; border-radius: 50%; cursor: pointer; opacity: 0; }
+.w-todo-item:hover .w-todo-rm, .w-todo-rm:focus-visible { opacity: 1; }
+.w-todo-rm:hover { color: var(--text); background: rgba(127,127,140,.2); }
+.w-todo-add input { width: 100%; border: 0; outline: none; border-radius: 10px; padding: 8px 12px; font: inherit; font-size: 14px; background: rgba(0,0,0,.14); color: var(--text); }
+.w-todo-add input:focus { box-shadow: 0 0 0 2px var(--accent); }
+@media (hover: none) { .w-todo-rm { opacity: 1; } }
+
+/* ---------- calendar ---------- */
+.cal-c0 { --cal: #5e9bff; } .cal-c1 { --cal: #30d158; } .cal-c2 { --cal: #ff9f0a; } .cal-c3 { --cal: #ff5aa8; }
+.cal-c4 { --cal: #bf5af2; } .cal-c5 { --cal: #64d2ff; } .cal-c6 { --cal: #ffd60a; } .cal-c7 { --cal: #ff453a; }
+.cal-agenda { display: grid; gap: 6px; min-width: 0; }
+.cal-agenda.compact { margin-top: 4px; }
+.cal-day { font-size: 12px; font-weight: 700; letter-spacing: .04em; text-transform: uppercase; color: var(--text-3); margin-top: 6px; }
+.cal-day:first-child { margin-top: 0; }
+.cal-event { display: flex; gap: 10px; align-items: stretch; min-width: 0; }
+.cal-bar { width: 4px; border-radius: 4px; background: var(--cal); flex: none; }
+.cal-main { min-width: 0; }
+.cal-title { font-size: 14px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-sub { font-size: 12px; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-month-name { font-size: 13px; font-weight: 650; color: var(--text-2); }
+.cal-grid { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 3px; }
+.cal-wd { font-size: 11px; font-weight: 600; color: var(--text-3); text-align: center; padding-bottom: 2px; }
+.cal-cell { position: relative; min-height: 30px; padding: 4px 2px; border-radius: 9px; display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12.5px; font-variant-numeric: tabular-nums; }
+.cal-cell.past { color: var(--text-3); }
+.cal-cell.today .cal-num { background: var(--accent); color: #fff; border-radius: 999px; min-width: 22px; text-align: center; font-weight: 700; }
+.cal-num { padding: 1px 4px; line-height: 1.4; }
+.cal-dots { display: flex; gap: 2px; }
+.cal-dots i { width: 5px; height: 5px; border-radius: 50%; background: var(--cal); }
+.cal-grid.roomy .cal-cell { min-height: 70px; align-items: stretch; background: rgba(127,127,140,.08); }
+.cal-grid.roomy .cal-cell.empty { background: none; }
+.cal-grid.roomy .cal-num { align-self: flex-start; }
+.cal-chip { font-size: 11px; padding: 1px 5px; border-radius: 5px; background: color-mix(in srgb, var(--cal) 30%, transparent); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.cal-more { font-size: 10.5px; color: var(--text-3); padding-left: 4px; }
