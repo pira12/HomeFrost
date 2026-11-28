@@ -1,15 +1,41 @@
+# HomeFrost with a Docker socket proxy (recommended).
+# HomeFrost only needs to list containers. Instead of giving it the Docker socket, which would mean full
+# control of Docker, the socket proxy below answers only "list containers" and refuses everything else.
 services:
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    container_name: homefrost-socket-proxy
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1    # allow listing containers; everything else, and all changes, stay refused
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+    security_opt:
+      - no-new-privileges:true
+
   homefrost:
     build: .
     image: homefrost:latest
     container_name: homefrost
     restart: unless-stopped
+    depends_on:
+      - socket-proxy
     ports:
       - "7575:7575"
-    # environment:
+    environment:
+      DOCKER_HOST: tcp://socket-proxy:2375
     #   ADMIN_PASSWORD: "at-least-10-characters"   # optional: skip the setup code on first start
     volumes:
       - ./data:/data
-      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - default
+      - docker-api
     security_opt:
       - no-new-privileges:true
+
+networks:
+  # Private network between HomeFrost and the proxy: no published ports, no internet access.
+  docker-api:
+    internal: true

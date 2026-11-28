@@ -44,7 +44,7 @@ Every container with a **published port** becomes a tile. HomeFrost:
 - marks containers as running, stopped or unhealthy,
 - picks a name and icon from the container, compose-service and image names.
 
-By default it uses `/var/run/docker.sock`. To use [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) instead, set the endpoint under **Discovery → Docker** to e.g. `tcp://socket-proxy:2375` (see [Installation](installation.md#stricter-docker-access)).
+The included compose file connects it through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy), which only allows listing containers (`DOCKER_HOST=tcp://socket-proxy:2375`; see [Installation](installation.md#docker-access)). Without `DOCKER_HOST` it uses `/var/run/docker.sock`. An endpoint entered under **Discovery → Docker** overrides both.
 
 **Podman** has a Docker-compatible API: mount its socket (for example `/run/podman/podman.sock`, or `$XDG_RUNTIME_DIR/podman/podman.sock` for rootless Podman) into the container and enter that path as the endpoint.
 
