@@ -1,0 +1,52 @@
+# Security
+
+HomeFrost sits next to the keys of your homelab: a Docker socket and the API keys of your services. Security is treated as a feature, not an afterthought.
+
+## Reporting a vulnerability
+
+**Please do not open a public issue for security problems.**
+
+Report it privately through GitHub: go to the repository's **Security** tab → **Report a vulnerability**. Include the version or commit you tested, the steps to reproduce, and what an attacker could achieve.
+
+You can expect an acknowledgement within a week. Once a fix is released you'll be credited in the changelog, unless you prefer not to be.
+
+## Supported versions
+
+Only the latest version on the `main` branch receives security fixes.
+
+## How HomeFrost protects you
+
+### Admin account
+
+- **First run** requires a one-time setup code that's only printed in the container log, so nobody else on your network can claim the admin account. Alternatively, set `ADMIN_PASSWORD` (10+ characters) for the first start.
+- Passwords are hashed with **scrypt**. Sessions use random tokens in `HttpOnly`, `SameSite=Strict` cookies, which are also `Secure` when served over HTTPS.
+- Login attempts are **rate-limited per IP** (per /64 for IPv6): after 5 attempts, an increasing lockout of up to 15 minutes. Attempts are counted before the password is checked, so parallel requests can't slip past the limit.
+- **Sign out everywhere** (Admin → Security) ends all sessions.
+
+### Web security
+
+- All changes must be same-origin JSON requests, which blocks cross-site request forgery.
+- A strict Content-Security-Policy, `X-Frame-Options: DENY` and `nosniff` are always sent.
+- Only `http(s)` links are accepted, so `javascript:` URLs can't be stored. This also applies to links and icons that come from container labels or TrueNAS.
+- All text is rendered as text, never as HTML.
+- By default the dashboard is readable without signing in, while the admin page always needs your password. To lock the dashboard too, turn on **Security → Require sign-in to view the dashboard**.
+
+### Credentials
+
+- The TrueNAS API key and all widget keys, tokens, passwords and header values are stored in `/data` (file mode 600), are **write-only** in the admin page, and are **never sent to the browser**.
+- The TrueNAS key is always sent over `wss://`, because TrueNAS revokes keys used over plain HTTP. Its certificate is verified by default.
+- Widget requests are made by the server. The browser never contacts your services and never sees their URLs' credentials. Images are proxied through short-lived random tokens.
+- Widgets never follow a redirect to another origin with credentials attached, and session and auth headers are stripped from redirects.
+- **Verify certificate** is on by default for each widget and only affects that widget when turned off.
+
+### Container
+
+- The container starts as root only to join the Docker socket's group, then runs as the unprivileged `node` user.
+- The included compose file sets `no-new-privileges`.
+- Icons are downloaded by the server and cached, so no third party learns which apps you run.
+
+## Hardening tips
+
+- **Docker socket:** a mounted socket gives full control of Docker, even when mounted `:ro`. Use [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with only `CONTAINERS=1`; see [Installation](docs/installation.md#stricter-docker-access).
+- **Internet exposure:** put HomeFrost behind a reverse proxy with HTTPS, set `TRUST_PROXY=1`, and turn on "Require sign-in". Only set `TRUST_PROXY=1` when HomeFrost is reachable through the proxy alone.
+- **Least privilege:** give widgets read-only credentials where the service supports it (for example the PVEAuditor role in Proxmox).

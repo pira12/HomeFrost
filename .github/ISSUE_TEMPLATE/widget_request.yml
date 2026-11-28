@@ -1,0 +1,36 @@
+name: Widget request
+description: Ask for a widget for a self-hosted service.
+labels: [widget]
+body:
+  - type: input
+    id: service
+    attributes:
+      label: Service
+      placeholder: e.g. Paperless-ngx
+    validations:
+      required: true
+  - type: input
+    id: docs
+    attributes:
+      label: Link to the service's API documentation
+    validations:
+      required: true
+  - type: textarea
+    id: show
+    attributes:
+      label: What should the widget show?
+      description: Which numbers or lists would be useful at a glance? Which one would make a good badge?
+    validations:
+      required: true
+  - type: textarea
+    id: auth
+    attributes:
+      label: Authentication
+      description: How does the API authenticate (API key, token, username/password)? Where does a user find the key?
+  - type: checkboxes
+    id: help
+    attributes:
+      label: Can you help?
+      options:
+        - label: I can test the widget against my own instance.
+        - label: I'd like to write the widget myself (see docs/development.md).

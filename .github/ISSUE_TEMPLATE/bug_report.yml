@@ -1,0 +1,52 @@
+name: Bug report
+description: Something doesn't work as expected.
+labels: [bug]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for taking the time to report a bug. For security problems, please follow SECURITY.md instead.
+  - type: textarea
+    id: what
+    attributes:
+      label: What happened?
+      description: What did you do, what did you expect, and what happened instead?
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to reproduce
+      placeholder: |
+        1. Go to Admin → Widgets
+        2. Add a Sonarr widget
+        3. Press Test
+    validations:
+      required: true
+  - type: input
+    id: version
+    attributes:
+      label: HomeFrost version or commit
+      placeholder: 1.0.0 or a commit hash
+  - type: dropdown
+    id: install
+    attributes:
+      label: How do you run HomeFrost?
+      options:
+        - Docker Compose
+        - TrueNAS SCALE app
+        - Unraid
+        - Synology
+        - Without Docker (Node.js)
+        - Other
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and device
+      placeholder: Firefox 133 on Windows, Safari on iPhone…
+  - type: textarea
+    id: logs
+    attributes:
+      label: Container log
+      description: Output of `docker logs homefrost`. Remove anything private (IP addresses, host names) first.
+      render: text

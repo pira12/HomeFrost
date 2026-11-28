@@ -53,7 +53,11 @@ test('a run that never settles times out', async () => {
     registry: new Map([['hang', meta('hang', { fetch: () => new Promise(() => {}) })]]),
     getWidgets: () => [], getSettings: () => ({}), services: {}, runTimeout: 20,
   });
-  await assert.rejects(engine.runOnce(w('w1', 'hang')), (e) => e instanceof WidgetError && /Timed out/.test(e.message));
+  // The engine unref()s its timeout timer, so keep the event loop alive until it fires.
+  const keepAlive = setInterval(() => {}, 1000);
+  try {
+    await assert.rejects(engine.runOnce(w('w1', 'hang')), (e) => e instanceof WidgetError && /Timed out/.test(e.message));
+  } finally { clearInterval(keepAlive); }
 });
 
 test('keeps last data on error and marks stale', async () => {
