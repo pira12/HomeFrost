@@ -42,6 +42,8 @@ TrueNAS's **Install via YAML** can't build an image, so you build it once in the
    cd src && sudo docker build -t homefrost:latest .
    ```
 
+   This puts the code in `/mnt/tank/apps/homefrost/src`. If you downloaded or copied it yourself, it usually lands one folder deeper (for example `.../homefrost/HomeFrost` or `.../HomeFrost-main`). That works too: run `docker build` in whichever folder contains the `Dockerfile` (check with `ls Dockerfile`). Keep the `data` folder outside it, so updating the code never touches your settings.
+
    No `git` on your system? Replace the `git clone` line with `curl -L https://github.com/pira12/HomeFrost/archive/refs/heads/main.tar.gz | sudo tar xz && sudo mv HomeFrost-main src`.
 
 2. In TrueNAS: **Apps → Discover Apps → ⋮ → Install via YAML**, name it `homefrost`, and paste:
