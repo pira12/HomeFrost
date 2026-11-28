@@ -24,6 +24,7 @@ import { WidgetEngine } from './lib/widgets/engine.js';
 import { widgetRoutes } from './lib/widgets/routes.js';
 import { createHttp } from './lib/widgets/http.js';
 import { geocode } from './lib/widgets/geocode.js';
+import { renameGroup, groupName } from './lib/groups.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -173,17 +174,18 @@ function allApps({ includeHidden }) {
     merged.url = validUrl(a.url) || '';
     merged.icon = validIcon(a.icon) || '';
     for (const k of ['title', 'group', 'description']) merged[k] = str(a[k], k === 'description' ? 140 : 80);
+    merged.group = groupName(state.settings.groupNames, merged.group); // an automatic group the admin renamed
     for (const k of ['title', 'url', 'icon', 'group', 'description', 'checkUrl']) if (o[k]) merged[k] = o[k];
     if (o.check === false) merged.check = false;
     if (Number.isFinite(o.order)) merged.order = o.order;
-    if (includeHidden) { merged.detected = a; merged.overridden = Object.keys(o).length > 0; }
+    if (includeHidden) { merged.detected = { ...a, group: groupName(state.settings.groupNames, str(a.group, 80)) }; merged.overridden = Object.keys(o).length > 0; }
     out.push(merged);
   }
   for (const m of state.apps) {
     if (m.hidden && !includeHidden) continue;
     out.push({
       ...m, source: 'manual', state: 'link', iconCandidates: [slugify(m.title)],
-      group: m.group || 'Links', order: Number.isFinite(m.order) ? m.order : 100, hidden: !!m.hidden,
+      group: m.group || groupName(state.settings.groupNames, 'Links'), order: Number.isFinite(m.order) ? m.order : 100, hidden: !!m.hidden,
     });
   }
   return out;
@@ -360,7 +362,7 @@ async function api(req, res, url) {
 
   if (p === '/api/admin/state' && m === 'GET') {
     return send(res, 200, {
-      settings: adminView(state.settings), apps: allApps({ includeHidden: true }), status: discovery.status,
+      settings: adminView(state.settings), apps: withStatus(allApps({ includeHidden: true })), status: discovery.status,
       bookmarks: state.bookmarks, redirectUri: redirectUri(req), trustProxy: TRUST_PROXY,
     });
   }
@@ -452,6 +454,15 @@ async function api(req, res, url) {
       return send(res, 200, group);
     }
     return fail(res, 405, 'Method not allowed');
+  }
+
+  // ---- rename an app group everywhere (merges into an existing group of that name) ----
+  if (p === '/api/admin/groups/rename' && m === 'POST') {
+    const b = await readJson(req, 4096);
+    const r = renameGroup(state, typeof b.from === 'string' ? b.from : '', b.to);
+    if (r.error) return fail(res, 400, r.error);
+    persist();
+    return send(res, 200, { name: r.name, settings: adminView(state.settings) });
   }
 
   // ---- layout from the dashboard's edit mode: order and group of tiles, order of widgets and bookmarks ----

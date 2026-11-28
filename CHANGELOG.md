@@ -20,6 +20,8 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - **Custom CSS**.
 - New widgets: **Calendar** (iCal plus Sonarr/Radarr/Lidarr), **RSS feeds**, **Notes / to-do** (edited on the dashboard), **Beszel**, **Actual Budget** (via actual-http-api), **Ollama**, **Open WebUI**, **Glances**, **Tautulli**, **Speedtest Tracker**, **Paperless-ngx**, **Audiobookshelf**, **Frigate** and **Portainer**.
 - Custom API widget: **extra requests**, reached with `@name.` paths.
+- **Groups you control**: rename a group (also for apps discovered into it later), merge two groups, and show any group as an **iOS-style folder** that opens on click. From edit mode on the dashboard or Admin → Apps → Groups.
+- **Hiding apps made easy**: a **Hide** button on every tile in edit mode, and in Admin → Apps a filter for apps that are not responding (with **Hide all**) or hidden. Useful for apps that are down for now, or sites a proxy still lists after they're gone.
 
 ### Changed
 
@@ -29,6 +31,8 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Fixed
 
+- Dragging in edit mode: the dragged item no longer slides in from the top-left corner; it starts right under the pointer.
+- The dashboard no longer visibly refreshes every 15 seconds. New status checks and uptime are updated in place, and cards only animate in on first load.
 - The image failed to start (`EACCES … /app/server.js`) when built from a folder whose files only their owner can read, as on many NAS datasets.
 - TrueNAS install guide: build the image first; the YAML installer can't build one.
 - The Units select in Appearance was too narrow for its text.

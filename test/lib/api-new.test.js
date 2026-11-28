@@ -185,3 +185,18 @@ test('fonts are served as font/woff2 and cached for good; the font choice reache
   assert.match((await call('GET', '/custom.css', { auth: false })).text, /--clock-font: "HF Nunito"/);
   assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.settings.clockFormat, '24h');
 });
+
+test('groups: rename one everywhere and show it as a folder', async () => {
+  const add = await call('POST', '/api/admin/apps', { body: { title: 'Wiki', url: 'http://wiki.lan', group: 'Docs' } });
+  assert.equal(add.status, 201, add.text);
+  const r = await call('POST', '/api/admin/groups/rename', { body: { from: 'docs', to: 'Knowledge' } });
+  assert.equal(r.status, 200, r.text);
+  assert.equal(r.json.name, 'Knowledge');
+  const f = await call('PUT', '/api/admin/settings', { body: { groupFolders: ['Knowledge'] } });
+  assert.equal(f.status, 200, f.text);
+  const d = await call('GET', '/api/dashboard');
+  assert.equal(d.json.apps.find((a) => a.title === 'Wiki').group, 'Knowledge');
+  assert.deepEqual(d.json.settings.groupFolders, ['Knowledge']);
+  assert.equal((await call('POST', '/api/admin/groups/rename', { body: { from: 'Knowledge', to: '' } })).status, 400);
+  assert.equal((await call('POST', '/api/admin/groups/rename', { auth: false, body: { from: 'Knowledge', to: 'X' } })).status, 401);
+});
