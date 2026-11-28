@@ -23,11 +23,14 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Changed
 
+- **Safer Docker access by default**: the included compose file no longer gives HomeFrost the Docker socket. A socket proxy that only allows listing containers sits in between, on a private network. HomeFrost reads its endpoint from the new `DOCKER_HOST` variable.
 - The Docker base image is pinned to an exact Node.js and Alpine version, and Dependabot proposes updates for it and for the CI actions every week.
 - `npm run check` fails if an npm dependency is added, or if code imports anything other than Node's built-ins and HomeFrost's own files.
 
 ### Fixed
 
+- The image failed to start (`EACCES … /app/server.js`) when built from a folder whose files only their owner can read, as on many NAS datasets.
+- TrueNAS install guide: build the image first; the YAML installer can't build one.
 - The Units select in Appearance was too narrow for its text.
 
 ### Added (documentation)

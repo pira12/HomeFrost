@@ -32,6 +32,8 @@ jobs:
         run: |
           chmod -R go-rwx .
           docker build -t homefrost:ci .
+      - name: Check compose.yaml
+        run: docker compose config --quiet
       - name: Smoke test
         run: |
           docker run -d --name hf -p 7575:7575 -e DEMO=1 homefrost:ci

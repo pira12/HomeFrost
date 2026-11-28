@@ -59,7 +59,8 @@ With **Require sign-in** on, everything is locked except what the sign-in page i
 
 ### Container
 
-- The container starts as root only to join the Docker socket's group, then runs as the unprivileged `node` user.
+- **HomeFrost doesn't get the Docker socket.** The included compose file runs [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with only `CONTAINERS=1`, on a private network with no internet access, so HomeFrost can list containers and nothing else. Someone who took over HomeFrost still couldn't start, stop or create containers.
+- The container runs as the unprivileged `node` user. If you mount the socket directly instead, it starts as root only to join the socket's group.
 - The included compose file sets `no-new-privileges`.
 - Icons are downloaded by the server and cached, so no third party learns which apps you run.
 
@@ -68,11 +69,12 @@ With **Require sign-in** on, everything is locked except what the sign-in page i
 HomeFrost has **no npm dependencies**, so there are no third-party packages to patch or to be hijacked. `npm run check` (also run by CI) fails if one is ever added. What remains is kept current by Dependabot:
 
 - **The Docker base image** (Node.js on Alpine Linux) is pinned to an exact version. Dependabot opens a pull request every week a newer patch or minor release is out, and CI tests and builds it before it is merged. Major Node.js versions are upgraded deliberately, to an LTS release.
+- **The socket proxy image** in `compose.yaml` is pinned to a version and updated the same way.
 - **The GitHub Actions** used by CI are updated the same way.
 - Bundled fonts are plain font files with no code; app icons are downloaded as images and served with a sandboxing Content-Security-Policy.
 
 ## Hardening tips
 
-- **Docker socket:** a mounted socket gives full control of Docker, even when mounted `:ro`. Use [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) with only `CONTAINERS=1`; see [Installation](docs/installation.md#stricter-docker-access).
+- **Docker socket:** keep the socket proxy from the included compose file. A socket mounted into HomeFrost directly gives full control of Docker, even when mounted `:ro`; see [Installation](docs/installation.md#docker-access).
 - **Internet exposure:** put HomeFrost behind a reverse proxy with HTTPS, set `TRUST_PROXY=1`, and turn on "Require sign-in". Only set `TRUST_PROXY=1` when HomeFrost is reachable through the proxy alone.
 - **Least privilege:** give widgets read-only credentials where the service supports it (for example the PVEAuditor role in Proxmox).
