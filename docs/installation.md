@@ -31,70 +31,103 @@ Open `http://<server>:7575/admin`, enter the setup code from the log and choose 
 
 ## TrueNAS SCALE (24.10 or newer)
 
-TrueNAS's **Install via YAML** can't build an image, so you build it once in the shell and then point the app at it. Replace `tank/apps` below with your own pool and dataset (for example `/mnt/main/appData`).
+TrueNAS's **Install via YAML** can't build an image, so you build it once in the shell and then install the app from YAML. The examples use a pool called `tank`: replace it with your own pool name everywhere (for example `main`).
 
-1. Open **System → Shell** and build the image:
+### 1. Create a dataset
 
-   ```sh
-   sudo mkdir -p /mnt/tank/apps/homefrost/data
-   cd /mnt/tank/apps/homefrost
-   sudo git clone https://github.com/pira12/HomeFrost.git src
-   cd src && sudo docker build -t homefrost:latest .
-   ```
+**Datasets → select your pool → Add Dataset**. Name it `homefrost` and set **Dataset Preset** to **Generic**. The Apps and SMB presets use ACLs that can stop the container from writing its settings.
 
-   This puts the code in `/mnt/tank/apps/homefrost/src`. If you downloaded or copied it yourself, it usually lands one folder deeper (for example `.../homefrost/HomeFrost` or `.../HomeFrost-main`). That works too: run `docker build` in whichever folder contains the `Dockerfile` (check with `ls Dockerfile`). Keep the `data` folder outside it, so updating the code never touches your settings.
+You now have `/mnt/tank/homefrost`. It will hold two folders: `src` (the code, replaced on every update) and `data` (your settings, kept).
 
-   No `git` on your system? Replace the `git clone` line with `curl -L https://github.com/pira12/HomeFrost/archive/refs/heads/main.tar.gz | sudo tar xz && sudo mv HomeFrost-main src`.
+### 2. Get the code and build the image
 
-2. In TrueNAS: **Apps → Discover Apps → ⋮ → Install via YAML**, name it `homefrost`, and paste:
+Open **System → Shell** and paste:
 
-   ```yaml
-   services:
-     socket-proxy:
-       image: tecnativa/docker-socket-proxy:v0.5.0
-       restart: unless-stopped
-       environment:
-         CONTAINERS: 1
-       volumes:
-         - /var/run/docker.sock:/var/run/docker.sock:ro
-       networks:
-         - docker-api
-       security_opt:
-         - no-new-privileges:true
+```sh
+cd /mnt/tank/homefrost
+sudo git clone https://github.com/pira12/HomeFrost.git src
+sudo mkdir -p data
+cd src
+sudo docker build -t homefrost:latest .
+sudo docker images homefrost
+```
 
-     homefrost:
-       image: homefrost:latest
-       pull_policy: never
-       restart: unless-stopped
-       depends_on:
-         - socket-proxy
-       ports:
-         - "7575:7575"
-       environment:
-         DOCKER_HOST: tcp://socket-proxy:2375
-       volumes:
-         - /mnt/tank/apps/homefrost/data:/data
-       networks:
-         - default
-         - docker-api
-       security_opt:
-         - no-new-privileges:true
+The last command should show `homefrost   latest`. No `git` on your system? Replace the `git clone` line with `curl -L https://github.com/pira12/HomeFrost/archive/refs/heads/main.tar.gz | sudo tar xz && sudo mv HomeFrost-main src`.
 
-   networks:
-     docker-api:
-       internal: true
-   ```
+The code must end up in `src` itself. If you download or copy it some other way, it usually lands one folder deeper (`.../HomeFrost` or `.../HomeFrost-main`). Run `docker build` in the folder that contains the `Dockerfile` (`ls Dockerfile` tells you).
 
-   `pull_policy: never` makes TrueNAS use the image you just built instead of looking for it online. The socket proxy is downloaded as usual.
+### 3. Install the app
 
-   If the install fails with `pull access denied for homefrost`, the image from step 1 is missing (check with `sudo docker images | grep homefrost`). If it says `path ... not found` or `bind source path does not exist`, a path in the YAML doesn't match your pool.
+**Apps → Discover Apps → ⋮ → Install via YAML**, name it `homefrost`, and paste:
 
-3. Open the app's logs in TrueNAS to find the setup code, then go to `http://<truenas-ip>:7575/admin`.
-4. Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**). Paste it in HomeFrost under **Admin → Discovery → TrueNAS**, with your TrueNAS IP as the address.
+```yaml
+services:
+  socket-proxy:
+    image: tecnativa/docker-socket-proxy:v0.5.0
+    restart: unless-stopped
+    environment:
+      CONTAINERS: 1
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+    networks:
+      - docker-api
+    security_opt:
+      - no-new-privileges:true
 
-Docker discovery alone already finds your TrueNAS apps. The API key only adds TrueNAS's own metadata: official names, icons, versions and **Update** badges.
+  homefrost:
+    image: homefrost:latest
+    pull_policy: never
+    restart: unless-stopped
+    depends_on:
+      - socket-proxy
+    ports:
+      - "7575:7575"
+    environment:
+      DOCKER_HOST: tcp://socket-proxy:2375
+      ADMIN_PASSWORD: "pick-a-password-of-10+-characters"
+    volumes:
+      - /mnt/tank/homefrost/data:/data
+    networks:
+      - default
+      - docker-api
+    security_opt:
+      - no-new-privileges:true
 
-**Updating:** run `cd /mnt/tank/apps/homefrost/src && sudo git pull && sudo docker build -t homefrost:latest .`, then **Apps → homefrost → Restart**. Your settings stay in the `data` folder.
+networks:
+  docker-api:
+    internal: true
+```
+
+- `pull_policy: never` makes TrueNAS use the image you built instead of looking for it online. The socket proxy is downloaded as usual.
+- `ADMIN_PASSWORD` sets your admin password on the first start (10 characters or more). Leave the line out to use the one-time setup code from the app's logs instead. Once you've signed in, you can remove it.
+- Port 7575 already taken? Change the first number, e.g. `"7576:7575"`.
+
+### 4. Open it
+
+Go to `http://<truenas-ip>:7575/admin` and sign in. Your TrueNAS apps show up on `http://<truenas-ip>:7575` within 15 seconds.
+
+Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**) and paste it under **Admin → Discovery → TrueNAS**, with your TrueNAS IP as the address. Docker discovery alone already finds your apps; the key adds TrueNAS's official names, icons, versions and **Update** badges.
+
+### If it doesn't start
+
+| You see | Cause | Fix |
+|---|---|---|
+| `pull access denied for homefrost` | The image from step 2 is missing | Run step 2 again, check with `sudo docker images homefrost` |
+| `path ... not found`, `bind source path does not exist` | A path in the YAML doesn't match your pool | Fix the pool name in the `volumes` line |
+| `port is already allocated` | Something else uses port 7575 | Change the first number of the port |
+| Status keeps saying `Restarting` | The app crashes on start | `sudo docker logs --tail 20 ix-homefrost-homefrost-1` shows why; please [open an issue](https://github.com/pira12/HomeFrost/issues/new?template=bug_report.yml) with it |
+
+Errors from installing are in `sudo tail -n 3 /var/log/app_lifecycle.log`.
+
+### Updating
+
+```sh
+cd /mnt/tank/homefrost/src
+sudo git pull
+sudo docker build -t homefrost:latest .
+```
+
+Then **Apps → homefrost → Restart**. Your settings stay in `data`.
 
 ## Without Docker
 
