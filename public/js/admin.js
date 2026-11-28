@@ -96,6 +96,7 @@ async function refresh() {
   }
   applyWallpaper(st.settings);
   renderApps();
+  renderGroups();
   fillForms();
   if (!$('panel').classList.contains('hidden')) refreshWidgets();
 }
@@ -168,6 +169,42 @@ function renderApps() {
 }
 $('app-filter').addEventListener('input', renderApps);
 $('app-show').addEventListener('change', renderApps);
+
+function renderGroups() {
+  const counts = new Map();
+  for (const a of st.apps) if (!a.hidden) counts.set(a.group || 'Apps', (counts.get(a.group || 'Apps') || 0) + 1);
+  const folders = new Set((st.settings.groupFolders || []).map((g) => g.toLowerCase()));
+  const rows = [...counts.keys()].sort((a, b) => a.localeCompare(b)).map((g) => {
+    const row = el('div', 'row group-row');
+    const name = el('input', 'input');
+    name.value = g;
+    name.maxLength = 40;
+    name.setAttribute('aria-label', `Name of the ${g} group`);
+    name.addEventListener('change', async () => {
+      const to = name.value.trim();
+      if (!to || to === g) { name.value = g; return; }
+      try {
+        const r = await api('/api/admin/groups/rename', { method: 'POST', body: { from: g, to } });
+        await refresh();
+        toast(counts.has(r.name) && r.name.toLowerCase() !== g.toLowerCase() ? `Merged ${g} into ${r.name}` : `Renamed to ${r.name}`);
+      } catch (e) { name.value = g; toast(e.message, true); }
+    });
+    const n = counts.get(g);
+    const fold = el('label', 'fold');
+    const box = el('input', 'switch');
+    box.type = 'checkbox';
+    box.checked = folders.has(g.toLowerCase());
+    box.addEventListener('change', async () => {
+      const list = (st.settings.groupFolders || []).filter((x) => x.toLowerCase() !== g.toLowerCase());
+      if (box.checked) list.push(g);
+      if (!(await saveSettings({ groupFolders: list }, box.checked ? `${g} is now a folder` : `${g} shows its apps again`))) box.checked = !box.checked;
+    });
+    fold.append(el('span', null, 'Folder'), box);
+    row.append(name, el('span', 'group-name', `${n} app${n === 1 ? '' : 's'}`), fold);
+    return row;
+  });
+  $('group-rows').replaceChildren(...(rows.length ? rows : [el('div', 'empty-row', 'No groups yet.')]));
+}
 
 async function hideApps(apps) {
   if (!apps.length) return;

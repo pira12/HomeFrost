@@ -116,6 +116,7 @@ function addPageInline(btn) {
 }
 
 window.addEventListener('hashchange', () => {
+  $('folder')?.close();
   if (editing) syncWidgetOrder();
   renderPages();
   const main = document.querySelector('main.shell');
@@ -217,6 +218,7 @@ function updateLive() {
     const app = byId.get(a.dataset.appid);
     if (app) updateTile(a, app);
   }
+  for (const f of document.querySelectorAll('.folder-tile')) updateFolder(f);
 }
 
 // Everything that decides what is on the page, without the values that change on every poll.
@@ -278,6 +280,129 @@ function bookmarkCard(g, settings) {
   return card;
 }
 
+const byOrder = (a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeCompare(b.title);
+const groupApps = (name) => (data?.apps || []).filter((a) => (a.group || 'Apps') === name).sort(byOrder);
+const isDown = (app) => (app.status && !app.status.up) || app.state === 'stopped' || app.state === 'error';
+
+// ---------- folders ----------
+function folderTile(name, apps, page, i) {
+  const b = el('button', 'tile glass folder-tile');
+  b.type = 'button';
+  b.dataset.page = page;
+  b.dataset.folder = name;
+  b.style.setProperty('--i', i);
+  const icons = el('div', 'folder-icons');
+  for (const app of apps.slice(0, 9)) icons.append(iconEl(app, true));
+  const meta = el('div', 'meta');
+  meta.append(el('div', 'name', name), el('div', 'sub'));
+  b.append(icons, meta, el('span', 'dot'));
+  b.addEventListener('click', () => openFolder(name));
+  updateFolder(b);
+  return b;
+}
+
+function updateFolder(b) {
+  const apps = groupApps(b.dataset.folder);
+  const down = apps.filter(isDown).length;
+  const text = `${apps.length} app${apps.length === 1 ? '' : 's'}${down ? ` · ${down} down` : ''}`;
+  const sub = b.querySelector('.sub');
+  if (sub.textContent !== text) sub.textContent = text;
+  b.querySelector('.dot').className = `dot ${down ? 'error' : 'running'}`;
+  b.setAttribute('aria-label', `${b.dataset.folder} folder, ${text}`);
+}
+
+function openFolder(name) {
+  let dlg = $('folder');
+  if (!dlg) {
+    dlg = el('dialog', 'folder-sheet glass');
+    dlg.id = 'folder';
+    dlg.addEventListener('click', (e) => { if (e.target === dlg) dlg.close(); });
+    document.body.append(dlg);
+  }
+  const head = el('div', 'folder-head');
+  const close = el('button', 'folder-close', 'Close');
+  close.type = 'button';
+  close.addEventListener('click', () => dlg.close());
+  head.append(el('h2', null, name), close);
+  const grid = el('div', 'grid');
+  groupApps(name).forEach((app, i) => grid.append(tile(app, i, data.settings)));
+  dlg.replaceChildren(head, grid);
+  dlg.setAttribute('aria-label', name);
+  dlg.showModal();
+  applyBadges();
+  grid.querySelector('.tile')?.focus();
+}
+
+function setFoldButton(section, fold) {
+  const on = section.classList.contains('is-folder');
+  fold.textContent = on ? 'Folder ✓' : 'Make folder';
+  fold.title = on ? 'Shown as a folder. Click to show the apps again.' : 'Show this group as a folder that opens on click';
+  fold.setAttribute('aria-pressed', String(on));
+}
+
+async function toggleFolder(section, fold) {
+  const name = section.querySelector('.grid').dataset.group;
+  const list = (data.settings.groupFolders || []).filter((x) => x.toLowerCase() !== name.toLowerCase());
+  const on = !section.classList.contains('is-folder');
+  if (on) list.push(name);
+  try {
+    await api('/api/admin/settings', { method: 'PUT', body: { groupFolders: list } });
+    data.settings.groupFolders = list;
+    section.classList.toggle('is-folder', on);
+    setFoldButton(section, fold);
+    toast(on ? `${name} becomes a folder when you press Done` : `${name} shows its apps again`);
+  } catch (e) { toast(e.message, true); }
+}
+
+// In edit mode, click a group's name to rename it. Saved right away; renaming to an existing name merges the two.
+function renameGroupInline(section) {
+  const title = section.querySelector('.group-title');
+  if (!title || section.querySelector('.group-rename')) return;
+  const grid = section.querySelector('.grid');
+  const old = grid.dataset.group;
+  const input = el('input', 'group-rename');
+  input.value = old;
+  input.maxLength = 40;
+  input.setAttribute('aria-label', `New name for ${old}`);
+  title.replaceWith(input);
+  input.focus();
+  input.select();
+  let done = false;
+  const finish = async (save) => {
+    if (done) return;
+    done = true;
+    const name = input.value.trim();
+    input.replaceWith(title);
+    if (!save || !name || name === old) return;
+    const merge = name.toLowerCase() !== old.toLowerCase()
+      && [...document.querySelectorAll('#groups .group .grid')].some((g) => g.dataset.group.toLowerCase() === name.toLowerCase());
+    try {
+      const r = await api('/api/admin/groups/rename', { method: 'POST', body: { from: old, to: name } });
+      data.settings.groupFolders = r.settings.groupFolders;
+      data.settings.pages = r.settings.pages;
+      if (merge) {
+        // Two sections become one: save what was arranged so far and start over with the merged group.
+        await stopEditing(true);
+        startEditing();
+        toast(`Moved the apps of ${old} into ${r.name}`);
+        return;
+      }
+      title.textContent = r.name;
+      grid.dataset.group = r.name;
+      section.querySelector('.group-page').dataset.group = r.name;
+      for (const map of [editState.grids, editState.groupPages]) {
+        if (old in map) { map[r.name] = map[old]; delete map[old]; }
+      }
+      toast(`Renamed to ${r.name}`);
+    } catch (e) { toast(e.message, true); }
+  };
+  input.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') { e.preventDefault(); finish(true); }
+    if (e.key === 'Escape') { e.preventDefault(); finish(false); }
+  });
+  input.addEventListener('blur', () => finish(true));
+}
+
 function render() {
   const { settings, apps, system, bookmarks } = data;
   document.title = settings.title || 'Home';
@@ -297,27 +422,48 @@ function render() {
   }
   const root = $('groups');
   root.replaceChildren();
+  const folders = new Set((settings.groupFolders || []).map((x) => x.toLowerCase()));
+  let folderGrid = null;
   let i = 0;
   for (const g of sortGroups([...byGroup.keys()], settings.groupOrder)) {
-    const list = byGroup.get(g).sort((a, b) => (a.order ?? 100) - (b.order ?? 100) || a.title.localeCompare(b.title));
+    const list = byGroup.get(g).sort(byOrder);
     const section = el('section', 'group');
     section.dataset.page = pageOfGroup(g);
-    const h = el('h2', null, g);
-    h.append(el('span', 'count', String(list.length)));
+    const h = el('h2');
+    const title = el('span', 'group-title', g);
+    title.addEventListener('click', () => { if (editing) renameGroupInline(section); });
+    h.append(title, el('span', 'count', String(list.length)));
     const picker = el('select', 'group-page');
     picker.dataset.group = g;
     picker.setAttribute('aria-label', `Page for ${g}`);
     picker.addEventListener('change', () => {
+      const name = picker.dataset.group;
       section.dataset.page = picker.value;
-      editState.groupPages[g] = picker.value;
-      toast(`${g} moved to ${pageName(picker.value)}`);
+      editState.groupPages[name] = picker.value;
+      toast(`${name} moved to ${pageName(picker.value)}`);
       showPage();
     });
-    h.append(picker);
+    const fold = el('button', 'group-fold');
+    fold.type = 'button';
+    fold.addEventListener('click', () => toggleFolder(section, fold));
+    h.append(picker, fold);
     const grid = el('div', 'grid');
     grid.dataset.group = g;
     for (const app of list) grid.append(tile(app, i++, settings));
     section.append(h, grid);
+    // A group shown as a folder: one folder tile (folders sit side by side where the first one is), while its
+    // section stays in the page for search and edit mode.
+    if (folders.has(g.toLowerCase())) {
+      section.classList.add('is-folder');
+      if (!folderGrid) {
+        const row = el('section', 'folder-row');
+        folderGrid = el('div', 'grid');
+        row.append(folderGrid);
+        root.append(row);
+      }
+      folderGrid.append(folderTile(g, list, section.dataset.page, i++));
+    }
+    setFoldButton(section, fold);
     root.append(section);
   }
   $('bookmarks').replaceChildren(...(bookmarks || []).map((g) => bookmarkCard(g, settings)));
@@ -339,7 +485,11 @@ function showPage() {
   const page = currentPage();
   const onPage = (node) => !page || node.dataset.page === page;
   let matches = 0;
-  for (const section of document.querySelectorAll('.group')) {
+  for (const section of document.querySelectorAll('#groups .group')) {
+    if (section.classList.contains('is-folder') && !term && !editing) {
+      section.classList.add('hidden');
+      continue;
+    }
     let visible = 0;
     for (const t of section.querySelectorAll('.tile')) {
       const show = term ? t.dataset.search.includes(term) : onPage(section);
@@ -348,6 +498,15 @@ function showPage() {
     }
     section.classList.toggle('hidden', visible === 0 && !(editing && onPage(section)));
     if (term) matches += visible;
+  }
+  for (const row of document.querySelectorAll('.folder-row')) {
+    let visible = 0;
+    for (const f of row.querySelectorAll('.folder-tile')) {
+      const show = !term && !editing && onPage(f);
+      f.classList.toggle('hidden', !show);
+      if (show) visible++;
+    }
+    row.classList.toggle('hidden', visible === 0);
   }
   let bms = 0;
   for (const card of document.querySelectorAll('.bm-group')) {
