@@ -224,7 +224,7 @@ Everything about the look is under **Appearance → Theme**. Every change shows 
 | **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
 | **Glass** | **Style**: *Frosted* (light tint, the default) or *Smoked* (dark tinted panels with more contrast, used while the page is dark; in light mode the glass stays light). **Tint** makes cards clearer or more opaque, **Blur** sets how much the background blurs behind them, **Corner roundness** goes from crisp to pill-shaped. |
 
-For example, an uploaded night-sky photo in dark mode, with a blue accent, the background at 90% brightness and the glass tint at 90%:
+For example, an uploaded night-sky photo in dark mode, with smoked glass, a blue accent, the background at 90% brightness and the glass tint at 90%:
 
 ![An uploaded photo as the wallpaper](images/wallpaper-photo.webp)
 
