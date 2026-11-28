@@ -37,7 +37,7 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 | ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). |
 | 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
 | 🔐 **Sign-in your way** | Password, single sign-on with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID…), or the user name your authenticating reverse proxy sends. |
-| 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, eight gradient wallpapers, your own colours or an uploaded photo (with blur and brightness), any accent colour, and adjustable glass tint, blur and roundness, all previewed live. Custom CSS for the rest. |
+| 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, lock-screen-style clock fonts and weights, a 12- or 24-hour clock, eight gradient wallpapers, your own colours or an uploaded photo (with blur and brightness), any accent colour, and adjustable glass tint, blur and roundness, all previewed live. Custom CSS for the rest. |
 | 📱 **Everywhere** | A phone layout, and installable as an app (PWA). |
 | 🖼️ **~2000 app icons** | Matched automatically from [dashboard-icons](https://dashboardicons.com), cached locally and served by HomeFrost itself. |
 | 🔒 **Private by design** | One Node.js process, zero npm dependencies. Your browser only talks to HomeFrost: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
@@ -160,8 +160,9 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) and report security issu
 
 - App icons from [dashboard-icons](https://github.com/homarr-labs/dashboard-icons) by homarr-labs.
 - Weather data from [Open-Meteo](https://open-meteo.com).
+- Fonts: Inter, Nunito, Outfit, Space Grotesk, Oswald, Fraunces, Playfair Display and JetBrains Mono, bundled from [Fontsource](https://fontsource.org) under the SIL Open Font License (see [`public/fonts/LICENSE.txt`](public/fonts/LICENSE.txt)).
 - Container labels are compatible with [Homepage](https://gethomepage.dev)'s `homepage.*` labels, so an existing setup carries over.
 
 ## License
 
-HomeFrost is released under the [MIT License](LICENSE).
+HomeFrost is released under the [MIT License](LICENSE). The bundled fonts keep their own SIL Open Font License.

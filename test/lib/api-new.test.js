@@ -175,3 +175,13 @@ test('theme: pages are pre-rendered with the theme; wallpaper upload, serving an
   assert.equal(del.json.settings.wallpaper, 'aurora');
   assert.equal((await call('GET', `/wallpaper/${up.json.settings.wallImage}`, { auth: false })).status, 404);
 });
+
+test('fonts are served as font/woff2 and cached for good; the font choice reaches custom.css', async () => {
+  const f = await call('GET', '/fonts/nunito-latin-wght-normal.woff2', { auth: false });
+  assert.equal(f.status, 200);
+  assert.equal(f.headers.get('content-type'), 'font/woff2');
+  assert.match(f.headers.get('cache-control'), /immutable/);
+  await call('PUT', '/api/admin/settings', { body: { clockFont: 'rounded', clockFormat: '24h' } });
+  assert.match((await call('GET', '/custom.css', { auth: false })).text, /--clock-font: "HF Nunito"/);
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.settings.clockFormat, '24h');
+});

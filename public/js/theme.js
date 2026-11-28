@@ -14,6 +14,26 @@ export const THEME_DEFAULTS = {
   glassBlur: 28,              // px, 0-60
   cornerRadius: 100,          // %, 25-150 of the default roundness
   accent: '',
+  textFont: 'system',         // font for everything
+  clockFont: 'system',        // font for the big clock
+  clockWeight: 200,           // 100-900
+  clockFormat: 'auto',        // auto (your language's habit) | 12h (AM/PM) | 24h
+  clockSeconds: false,
+};
+
+const SYSTEM = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif';
+// Fonts you can pick, like the clock styles on a phone's lock screen. All but "system" are bundled with
+// HomeFrost (public/fonts, SIL Open Font License), so they look the same on every device.
+export const FONTS = {
+  system: { name: 'System', stack: SYSTEM },
+  rounded: { name: 'Rounded', stack: `"HF Nunito", ui-rounded, "SF Pro Rounded", ${SYSTEM}` },
+  inter: { name: 'Neutral', stack: `"HF Inter", ${SYSTEM}` },
+  geometric: { name: 'Geometric', stack: `"HF Outfit", ${SYSTEM}` },
+  grotesk: { name: 'Grotesk', stack: `"HF Space Grotesk", ${SYSTEM}` },
+  condensed: { name: 'Condensed', stack: `"HF Oswald", "Arial Narrow", ${SYSTEM}` },
+  serif: { name: 'Serif', stack: '"HF Fraunces", ui-serif, "New York", Georgia, serif' },
+  elegant: { name: 'Elegant', stack: '"HF Playfair Display", ui-serif, Georgia, serif' },
+  mono: { name: 'Mono', stack: '"HF JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
 };
 
 export const WALLPAPERS = ['aurora', 'ocean', 'sunset', 'graphite', 'forest', 'rose', 'midnight', 'dawn', 'colors', 'custom'];
@@ -54,6 +74,11 @@ export function themeOf(s = {}) {
     glassBlur: clamp(s.glassBlur, 0, 60, d.glassBlur),
     cornerRadius: clamp(s.cornerRadius, 25, 150, d.cornerRadius),
     accent: typeof s.accent === 'string' && HEX.test(s.accent) ? s.accent.toLowerCase() : '',
+    textFont: Object.hasOwn(FONTS, s.textFont) ? s.textFont : d.textFont,
+    clockFont: Object.hasOwn(FONTS, s.clockFont) ? s.clockFont : d.clockFont,
+    clockWeight: Math.round(clamp(s.clockWeight, 100, 900, d.clockWeight) / 100) * 100,
+    clockFormat: ['auto', '12h', '24h'].includes(s.clockFormat) ? s.clockFormat : d.clockFormat,
+    clockSeconds: s.clockSeconds === true,
   };
 }
 
@@ -76,6 +101,9 @@ export function themeParts(settings) {
     '--wall-bright': String(t.wallBrightness / 100),
   };
   if (t.accent) vars['--accent'] = t.accent;
+  if (t.textFont !== 'system') vars['--font'] = FONTS[t.textFont].stack;
+  vars['--clock-font'] = FONTS[t.clockFont].stack;
+  vars['--clock-weight'] = String(t.clockWeight);
   if (t.wallpaper === 'colors') t.wallColors.forEach((c, i) => { vars[`--c${i}`] = c; });
   return { attrs, vars, image: wallpaperImage(t) };
 }
@@ -88,12 +116,18 @@ export function themeCss(settings) {
   return css;
 }
 
+/** Intl options for times of day: hour12 true/false, or undefined to follow the language. */
+export function hourOptions(settings) {
+  const f = themeOf(settings).clockFormat;
+  return f === '12h' ? { hour12: true } : f === '24h' ? { hourCycle: 'h23' } : {};
+}
+
 /** Browser only: apply a theme to the page right now (live preview, and after settings load). */
 export function applyTheme(settings, root = document.documentElement) {
   const { attrs, vars, image } = themeParts(settings);
   root.removeAttribute('data-theme');
   for (const [k, v] of Object.entries(attrs)) root.setAttribute(k, v);
-  for (const k of ['--accent', '--c0', '--c1', '--c2', '--c3', '--c4']) root.style.removeProperty(k);
+  for (const k of ['--accent', '--font', '--c0', '--c1', '--c2', '--c3', '--c4']) root.style.removeProperty(k);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   const wall = document.querySelector('.wall');
   if (wall) wall.style.backgroundImage = image ? `url(${JSON.stringify(image)})` : '';

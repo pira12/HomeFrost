@@ -1,6 +1,7 @@
 // Clock renderer (built-in). data = { tz: string|null, format: 'auto'|'12h'|'24h', seconds: boolean }.
 // Ticks in the browser and returns a cleanup that stops its timer. Views: digital, analog (SVG built with DOM calls).
 import { el } from './kit.js';
+import { timeOptions } from '../common.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}, cls) => {
@@ -31,7 +32,8 @@ function analogFace() {
 
 export function render(body, data, { size, view }) {
   const tz = validZone(data?.tz);
-  const hour12 = data?.format === '12h' ? true : data?.format === '24h' ? false : undefined;
+  // "Automatic" follows Appearance → 12/24-hour clock
+  const hourOpts = data?.format === '12h' ? { hour12: true } : data?.format === '24h' ? { hourCycle: 'h23' } : timeOptions();
   const showSeconds = data?.seconds === true;
   const box = el('div', `w-clock ${view === 'analog' ? 'is-analog' : 'is-digital'}`);
   const date = el('div', 'w-clock-date');
@@ -49,13 +51,13 @@ export function render(body, data, { size, view }) {
       face.hour.setAttribute('transform', `rotate(${h * 30})`);
       face.minute.setAttribute('transform', `rotate(${m * 6})`);
       face.second.setAttribute('transform', `rotate(${s * 6})`);
-      face.svg.setAttribute('aria-label', now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', hour12, timeZone: tz }));
+      face.svg.setAttribute('aria-label', now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOpts, timeZone: tz }));
     };
   } else {
     const time = el('div', 'w-clock-time');
     box.append(time);
     update = (now) => {
-      time.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: showSeconds ? '2-digit' : undefined, hour12, timeZone: tz });
+      time.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: showSeconds ? '2-digit' : undefined, ...hourOpts, timeZone: tz });
     };
   }
   if (size !== 'small') box.append(date);

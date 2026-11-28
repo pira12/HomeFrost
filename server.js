@@ -579,6 +579,7 @@ function manifest() {
 const TYPES = {
   '.html': 'text/html; charset=utf-8', '.css': 'text/css; charset=utf-8', '.js': 'text/javascript; charset=utf-8',
   '.svg': 'image/svg+xml', '.png': 'image/png', '.ico': 'image/x-icon', '.webmanifest': 'application/manifest+json',
+  '.woff2': 'font/woff2', '.txt': 'text/plain; charset=utf-8',
 };
 
 function serveStatic(req, res, url) {
@@ -589,7 +590,9 @@ function serveStatic(req, res, url) {
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
     const page = rel === '/index.html' || rel === '/admin.html';
-    send(res, 200, page ? themed(data) : data, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': 'no-cache' });
+    // fonts never change under the same name: cache them for good
+    const cache = path.extname(file) === '.woff2' ? 'public, max-age=31536000, immutable' : 'no-cache';
+    send(res, 200, page ? themed(data) : data, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': cache });
   });
 }
 

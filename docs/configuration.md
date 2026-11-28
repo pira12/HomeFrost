@@ -214,6 +214,9 @@ Everything about the look is under **Appearance → Theme**. Every change shows 
 |---|---|
 | **Quick themes** | Twelve ready-made looks (Aurora, Ocean, Sunset, Forest, Rose, Midnight, Dawn, Graphite, Frost, Neon, Paper, Mono). One click sets the wallpaper, accent colour and mode; tweak anything afterwards. |
 | **Mode** | *Automatic* follows your device's light or dark setting; *Light* and *Dark* force one. |
+| **Clock font and weight** | Like a phone's lock screen: pick the big clock's font (System, Rounded, Neutral, Geometric, Grotesk, Condensed, Serif, Elegant, Mono) and drag its weight from Thin to Black. The preview shows the real time. |
+| **Text font** | The same choice for everything else: tiles, widgets, the admin page. |
+| **Time format** | *Automatic* follows your language; *12-hour* shows AM/PM (drawn smaller next to the big clock); *24-hour* shows 13:45. Applies to the clock, the calendar, upcoming episodes and the clock widget (unless that widget has its own format). **Show seconds** adds seconds to the big clock. |
 | **Wallpaper** | Eight built-in gradients, **Your colours** (pick a background and four glow colours, or press **Shuffle** for a random palette that goes together), or **Image**. |
 | **Image** | Upload a photo (JPEG, PNG, WebP, GIF or AVIF, up to 10 MB; bigger photos are scaled down in your browser first) or enter an image address. Uploads are stored in `/data/wallpapers` and served by HomeFrost. |
 | **Wallpaper blur / brightness** | Soften or darken a busy photo so tiles stay readable. |
@@ -221,7 +224,9 @@ Everything about the look is under **Appearance → Theme**. Every change shows 
 | **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
 | **Glass** | **Tint** makes cards clearer or more frosted, **Blur** sets how much the background blurs behind them, **Corner roundness** goes from crisp to pill-shaped. |
 
-The theme is applied before the page draws, so the dashboard never flashes the default look first.
+The theme is applied before the page draws, so the dashboard never flashes the default look first. All fonts except System are bundled with HomeFrost (open-source, SIL Open Font License) and served by your server: nothing is loaded from Google Fonts or any other site, and a page only downloads the fonts it uses.
+
+![Choosing the clock font, weight and time format](images/admin-fonts.webp)
 
 Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, and the **group order** (one group per line; others follow alphabetically).
 

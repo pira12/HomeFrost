@@ -61,3 +61,31 @@ test('wallpaper uploads: real images only, stored by hash, old ones pruned', asy
   assert.equal(readWallpaper(name), null);
   _setWallpaperDir('');
 });
+
+test('fonts and clock: choices validated, variables written, time format options', async () => {
+  const { FONTS, hourOptions } = await import('../../public/js/theme.js');
+  const t = themeOf({ textFont: 'rounded', clockFont: 'nope', clockWeight: 351, clockFormat: '13h', clockSeconds: 'yes' });
+  assert.deepEqual([t.textFont, t.clockFont, t.clockWeight, t.clockFormat, t.clockSeconds], ['rounded', 'system', 400, 'auto', false]);
+  const p = themeParts({ textFont: 'mono', clockFont: 'condensed', clockWeight: 700 });
+  assert.equal(p.vars['--font'], FONTS.mono.stack);
+  assert.equal(p.vars['--clock-font'], FONTS.condensed.stack);
+  assert.equal(p.vars['--clock-weight'], '700');
+  assert.equal(themeParts({}).vars['--font'], undefined); // system: keep the stylesheet's default
+  assert.deepEqual(hourOptions({ clockFormat: '12h' }), { hour12: true });
+  assert.deepEqual(hourOptions({ clockFormat: '24h' }), { hourCycle: 'h23' });
+  assert.deepEqual(hourOptions({}), {});
+  // every bundled font is declared in fonts.css and its files exist
+  const css = fs.readFileSync(new URL('../../public/css/fonts.css', import.meta.url), 'utf8');
+  for (const [id, f] of Object.entries(FONTS)) {
+    const fam = /"(HF [^"]+)"/.exec(f.stack)?.[1];
+    if (id === 'system') { assert.equal(fam, undefined); continue; }
+    assert.ok(css.includes(`'${fam}'`), id);
+  }
+  for (const m of css.matchAll(/url\(\/fonts\/([^)]+\.woff2)\)/g)) assert.ok(fs.existsSync(new URL(`../../public/fonts/${m[1]}`, import.meta.url)), m[1]);
+});
+
+test('settings: font and clock choices', () => {
+  const { settings } = applySettings(defaults().settings, { textFont: 'serif', clockFont: 'mono', clockWeight: 650, clockFormat: '24h', clockSeconds: true });
+  assert.deepEqual([settings.textFont, settings.clockFont, settings.clockWeight, settings.clockFormat, settings.clockSeconds], ['serif', 'mono', 700, '24h', true]);
+  assert.equal(applySettings(defaults().settings, { clockFont: '../x' }).settings.clockFont, 'system');
+});

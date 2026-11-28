@@ -3,7 +3,8 @@
 /* header */
 .top { display: flex; align-items: flex-end; justify-content: space-between; gap: 24px; flex-wrap: wrap; margin-bottom: 28px; }
 .eyebrow { margin: 0 0 6px; font-size: 13px; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; color: var(--text-2); }
-.clock { margin: 0; font-size: clamp(56px, 9vw, 96px); font-weight: 200; letter-spacing: -0.04em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.clock { margin: 0; font-family: var(--clock-font, var(--font)); font-size: clamp(56px, 9vw, 96px); font-weight: var(--clock-weight, 200); letter-spacing: -0.04em; line-height: 0.95; font-variant-numeric: tabular-nums; }
+.clock .ampm { font-size: 0.38em; letter-spacing: 0; margin-left: 0.15em; font-weight: max(400, var(--clock-weight, 200)); opacity: .8; }
 .hello { margin: 10px 0 0; font-size: 20px; font-weight: 500; color: var(--text-2); }
 .top-right { display: flex; align-items: center; gap: 12px; }
 .sys { display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-radius: 999px; font-size: 13px; }

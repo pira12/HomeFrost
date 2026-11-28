@@ -2,12 +2,13 @@
 //         events: [{ title, sub, start, end?, allDay, source, color }] }
 // All-day starts are 'YYYY-MM-DD' (no time zone); timed starts are ISO instants shown in the browser's time zone.
 import { el, empty } from './kit.js';
+import { timeText } from '../common.js';
 
 const DAY = 86400000;
 const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayOf = (e) => (e.allDay ? e.start.slice(0, 10) : localDay(new Date(e.start)));
 const color = (e) => `cal-c${Math.abs(Number(e.color) || 0) % 8}`;
-const time = (e) => (e.allDay ? 'All day' : new Date(e.start).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit' }));
+const time = (e) => (e.allDay ? 'All day' : timeText(e.start));
 
 function dayLabel(iso) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
