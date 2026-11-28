@@ -101,7 +101,8 @@ sequenceDiagram
 ## Running the tests
 
 ```sh
-npm test                                   # everything
+npm run check                              # syntax of every file, then all tests: run this before pushing
+npm test                                   # just the tests
 node --test test/types/sonarr.test.js      # one file
 ```
 

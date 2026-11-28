@@ -27,7 +27,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Added (documentation)
 
-- Open-source project documentation: guides for installation, configuration, widgets and development, screenshots, contributing guidelines, a security policy, issue templates and a CI workflow.
+- Open-source project documentation: guides for installation, configuration, widgets and development, screenshots, contributing guidelines, a security policy and issue templates.
 
 ## [1.0.0]
 
