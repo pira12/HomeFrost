@@ -128,7 +128,7 @@ html[data-nav="side"] .page-new { width: 76px; font-size: 12px; padding: 8px; }
 .icon-btn[aria-pressed="true"] { background: var(--accent); color: #fff; }
 
 /* groups */
-#groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); gap: 34px 24px; }
+#groups { display: grid; grid-template-columns: repeat(6, minmax(0, 1fr)); grid-auto-flow: row dense; gap: 34px 24px; align-items: start; }
 #groups > * { grid-column: 1 / -1; }
 #groups > .group[data-span="2"] { grid-column: span 2; }
 #groups > .group[data-span="3"] { grid-column: span 3; }

@@ -289,15 +289,40 @@ const isDown = (app) => (app.status && !app.status.up) || app.state === 'stopped
 const SPANS = [2, 3, 4, 6]; // sixths of the row: a third, half, two thirds, full
 const SPAN_NAMES = { 2: 'a third', 3: 'half', 4: 'two thirds', 6: 'the full width' };
 
+// Set by hand with the resize handle (0 = back to automatic).
 function setSpan(section, span) {
-  if (section.dataset.span === String(span)) return;
-  section.dataset.span = String(span);
   const name = section.querySelector('.grid').dataset.group;
+  if (span) section.dataset.size = String(span); else delete section.dataset.size;
   editState.groupSizes[name.toLowerCase()] = span;
-  const grip = section.querySelector('.group-resize');
-  grip.setAttribute('aria-valuenow', String(span));
-  grip.setAttribute('aria-valuetext', SPAN_NAMES[span]);
+  applySpans();
 }
+
+// The width a group needs for its tiles, if groups may share a row: the smallest of a third, half or two
+// thirds of the row that fits them all on one line, else the full row.
+function autoSpan(n, rowWidth) {
+  const gap = 24, tile = 208, tileGap = 14;
+  for (const span of [2, 3, 4]) {
+    const w = ((rowWidth - 5 * gap) / 6) * span + (span - 1) * gap;
+    if (Math.floor((w + tileGap) / (tile + tileGap)) >= Math.max(n, 1)) return span;
+  }
+  return 6;
+}
+
+function applySpans() {
+  const root = $('groups');
+  const side = data?.settings?.groupsSideBySide !== false;
+  const row = root.getBoundingClientRect().width || 1200;
+  for (const section of root.querySelectorAll('.group')) {
+    const n = section.querySelectorAll('.grid .tile').length;
+    const span = Number(section.dataset.size) || (side ? autoSpan(n, row) : 6);
+    section.dataset.span = String(span);
+    const grip = section.querySelector('.group-resize');
+    grip?.setAttribute('aria-valuenow', String(span));
+    grip?.setAttribute('aria-valuetext', `${SPAN_NAMES[span]}${section.dataset.size ? '' : ' (automatic)'}`);
+  }
+}
+let spanTimer = 0;
+window.addEventListener('resize', () => { clearTimeout(spanTimer); spanTimer = setTimeout(applySpans, 150); });
 
 // A handle on the group's right edge: drag it to make the group a third, half, two thirds or all of the row.
 function resizeGrip(section) {
@@ -308,7 +333,8 @@ function resizeGrip(section) {
   grip.setAttribute('aria-valuemin', '2');
   grip.setAttribute('aria-valuemax', '6');
   grip.setAttribute('aria-valuenow', section.dataset.span || '6');
-  grip.title = 'Drag to resize this group';
+  grip.title = 'Drag to resize this group. Double-click for its automatic width.';
+  grip.addEventListener('dblclick', (e) => { e.preventDefault(); if (editing) { setSpan(section, 0); toast('Automatic width'); } });
   grip.addEventListener('pointerdown', (e) => {
     if (!editing) return;
     e.preventDefault();
@@ -322,7 +348,7 @@ function resizeGrip(section) {
     const move = (ev) => {
       const frac = (startW + ev.clientX - startX) / row;
       const span = SPANS.reduce((best, s) => (Math.abs(s / 6 - frac) < Math.abs(best / 6 - frac) ? s : best), 6);
-      setSpan(section, span);
+      if (String(span) !== section.dataset.span || !section.dataset.size) setSpan(section, span);
     };
     const up = () => {
       grip.removeEventListener('pointermove', move);
@@ -589,10 +615,12 @@ function render() {
       folderGrid.append(folderTile(g, list, section.dataset.page, i++));
     }
     setFoldButton(section, fold);
-    section.dataset.span = String(settings.groupSizes?.[g.toLowerCase()] || 6);
+    const size = settings.groupSizes?.[g.toLowerCase()];
+    if (size) section.dataset.size = String(size);
     section.append(resizeGrip(section));
     root.append(section);
   }
+  applySpans();
   const add = el('button', 'group-add', '+ Add group');
   add.type = 'button';
   add.addEventListener('click', () => addGroupInline(add));
@@ -871,7 +899,7 @@ function startEditing() {
     }),
     sortable({
       containers: () => [...document.querySelectorAll('.group:not(.hidden) .grid')], item: '.tile',
-      onChange: ({ from, to }) => { for (const g of [from, to]) g.closest('.group').querySelector('.count').textContent = String(g.querySelectorAll('.tile').length); },
+      onChange: ({ from, to }) => { for (const g of [from, to]) g.closest('.group').querySelector('.count').textContent = String(g.querySelectorAll('.tile').length); applySpans(); },
       onDropTarget: ({ item }) => toast(`To move ${item.closest('.group').querySelector('h2').firstChild.textContent} to another page, pick the page next to the group's name.`),
     }),
     sortable({

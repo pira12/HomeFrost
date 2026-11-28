@@ -426,6 +426,7 @@ function fillForms() {
   lk.showWidgets.checked = s.showWidgets !== false;
   lk.units.value = s.units || 'metric';
   lk.pageWidth.value = s.pageWidth || 'standard';
+  lk.groupsSideBySide.checked = s.groupsSideBySide !== false;
   lk.groupOrder.value = (s.groupOrder || []).join('\n');
 
 
@@ -520,6 +521,7 @@ $('look-form').addEventListener('submit', (e) => {
     showWidgets: f.showWidgets.checked,
     units: f.units.value,
     pageWidth: f.pageWidth.value,
+    groupsSideBySide: f.groupsSideBySide.checked,
     groupOrder: f.groupOrder.value.split('\n').map((s) => s.trim()).filter(Boolean),
   });
 });
