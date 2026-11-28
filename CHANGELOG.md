@@ -20,7 +20,8 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - **Custom CSS**.
 - New widgets: **Calendar** (iCal plus Sonarr/Radarr/Lidarr), **RSS feeds**, **Notes / to-do** (edited on the dashboard), **Beszel**, **Actual Budget** (via actual-http-api), **Ollama**, **Open WebUI**, **Glances**, **Tautulli**, **Speedtest Tracker**, **Paperless-ngx**, **Audiobookshelf**, **Frigate** and **Portainer**.
 - Custom API widget: **extra requests**, reached with `@name.` paths.
-- **Group widths**: in edit mode, drag a group's right edge to make it a third, half or two thirds of the row, so small groups sit side by side.
+- **Small groups side by side**: groups with a few apps take only the width they need and share a row (Appearance → General can turn it off). In edit mode, drag a group's right edge to set its width yourself, or double-click it to go back to automatic.
+- **Widgets beside the apps**: show widgets in a column left or right of the apps on wide screens (Appearance → General → Widgets).
 - **Page width** setting (Narrow, Standard, Wide, Full screen width) under Admin → Appearance → General.
 - **Groups you control**: add your own groups (kept even while empty), remove groups (their apps move to Apps), rename a group (also for apps discovered into it later), merge two groups, and show any group as an **iOS-style folder** that opens on click. From edit mode on the dashboard or Admin → Apps → Groups.
 - **Hiding apps made easy**: a **Hide** button on every tile in edit mode, and in Admin → Apps a filter for apps that are not responding (with **Hide all**) or hidden. Useful for apps that are down for now, or sites a proxy still lists after they're gone.
@@ -34,6 +35,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Fixed
 
+- Dragging in a single column (or a full-width widget) now uses the top and bottom half of each item to decide where it lands.
 - In edit mode, pressing or holding a tile no longer opens the app.
 - Dragging in edit mode: the dragged item no longer slides in from the top-left corner; it starts right under the pointer.
 - The dashboard no longer visibly refreshes every 15 seconds. New status checks and uptime are updated in place, and cards only animate in on first load.

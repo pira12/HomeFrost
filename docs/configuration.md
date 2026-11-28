@@ -204,7 +204,8 @@ HomeFrost sorts discovered apps into groups by what they do (Media, Network, Mon
 - **Remove a group** with **Remove** next to its name. Its apps move to **Apps**, and so do apps discovered for it later.
 - **Move an app** to another group by dragging its tile there in edit mode, or by changing **Group** when you edit it.
 - **Rename a group** by clicking its name in edit mode, or under **Admin → Apps → Groups**. The new name sticks for apps discovered into the group later. Rename it to the name of another group to merge the two.
-- **Resize a group** by dragging the handle on its right edge in edit mode. With the arrow keys on the focused handle it works without a mouse too.
+- **Side by side**: groups with only a few apps take just the width they need, so small groups share a row and the page stays short. Turn this off under **Appearance → General → Put small groups side by side** to give every group its own row.
+- **Resize a group** by dragging the handle on its right edge in edit mode; a width you set always wins. Double-click the handle to go back to the automatic width. The arrow keys on the focused handle work too.
 - **Show a group as a folder**, like on an iPhone: one tile with small icons of its apps, which opens on click. The folder shows how many of its apps are down. Folders sit next to each other, and search still finds the apps inside them.
 
 ## Search
@@ -253,7 +254,7 @@ The theme is applied before the page draws, so the dashboard never flashes the d
 
 ![Choosing the clock font, weight and time format](images/admin-fonts.webp)
 
-Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
+Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, where **widgets** go (above the apps, or in a column left or right of them on wide screens), the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
 
 ### Custom CSS
 
