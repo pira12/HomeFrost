@@ -37,7 +37,8 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 | ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). |
 | 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
 | 🔐 **Sign-in your way** | Password, single sign-on with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID…), or the user name your authenticating reverse proxy sends. |
-| 🎨 **Liquid-glass design** | Four wallpapers or your own image, an accent colour, custom CSS, automatic light/dark mode, a phone layout, and installable as an app (PWA). |
+| 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, eight gradient wallpapers, your own colours or an uploaded photo (with blur and brightness), any accent colour, and adjustable glass tint, blur and roundness, all previewed live. Custom CSS for the rest. |
+| 📱 **Everywhere** | A phone layout, and installable as an app (PWA). |
 | 🖼️ **~2000 app icons** | Matched automatically from [dashboard-icons](https://dashboardicons.com), cached locally and served by HomeFrost itself. |
 | 🔒 **Private by design** | One Node.js process, zero npm dependencies. Your browser only talks to HomeFrost: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
 
@@ -64,14 +65,14 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 
 <table>
   <tr>
-    <td width="33%"><img src="docs/images/wallpaper-ocean.webp" alt="Ocean wallpaper"></td>
-    <td width="33%"><img src="docs/images/wallpaper-sunset.webp" alt="Sunset wallpaper"></td>
-    <td width="33%"><img src="docs/images/wallpaper-graphite.webp" alt="Graphite wallpaper"></td>
+    <td width="33%"><img src="docs/images/theme-forest.webp" alt="The Forest theme"></td>
+    <td width="33%"><img src="docs/images/theme-paper.webp" alt="The Paper theme in light mode"></td>
+    <td width="33%"><img src="docs/images/theme-photo.webp" alt="An uploaded photo as wallpaper, blurred and darkened"></td>
   </tr>
   <tr>
-    <td align="center">Ocean</td>
-    <td align="center">Sunset</td>
-    <td align="center">Graphite</td>
+    <td align="center">Forest</td>
+    <td align="center">Paper, in light mode</td>
+    <td align="center">Your own photo, blurred</td>
   </tr>
 </table>
 
@@ -85,11 +86,11 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
     <td align="center"><b>Add widget</b>: <i>Test</i> shows exactly what the widget will display</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/admin-pages.webp" alt="Admin page: pages with the groups on each"></td>
+    <td width="50%"><img src="docs/images/admin-appearance.webp" alt="Admin page: the theme editor with quick themes, wallpapers, accent colours and glass sliders"></td>
     <td width="50%"><img src="docs/images/admin-sso.webp" alt="Admin page: single sign-on settings"></td>
   </tr>
   <tr>
-    <td align="center"><b>Pages</b>: an icon, a name and the groups for each</td>
+    <td align="center"><b>Theme editor</b>: quick themes, colours and glass, previewed live</td>
     <td align="center"><b>Single sign-on</b> with any OpenID Connect provider</td>
   </tr>
 </table>

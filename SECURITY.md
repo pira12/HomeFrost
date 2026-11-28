@@ -31,6 +31,7 @@ Only the latest version on the `main` branch receives security fixes.
 - A strict Content-Security-Policy, `X-Frame-Options: DENY` and `nosniff` are always sent.
 - Only `http(s)` links are accepted, so `javascript:` URLs can't be stored. This also applies to links and icons that come from container labels or TrueNAS.
 - All text is rendered as text, never as HTML. This includes feed titles, calendar events and notes.
+- **Wallpaper uploads** are admin-only, at most 10 MB, and accepted only when their first bytes show a JPEG, PNG, WebP, GIF or AVIF image (an SVG or HTML file renamed to .png is refused). They're stored under a hash of their contents and served with a sandboxing Content-Security-Policy.
 - **Custom CSS** can only be set by the admin, is served from HomeFrost's own origin, and may not contain `<style>` tags or `@import`.
 - By default the dashboard is readable without signing in, while the admin page always needs your password. To lock the dashboard too, turn on **Security → Require sign-in to view the dashboard**.
 

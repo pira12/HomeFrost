@@ -26,7 +26,7 @@ Open the gear button on the dashboard, or go to `/admin` directly. The page has 
 | **Widgets** | Add, edit, reorder and remove widgets. See [Widgets](widgets.md). |
 | **Bookmarks** | Add and edit bookmark groups. |
 | **Discovery** | Docker, TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes; the host name used in app links; status checks. |
-| **Appearance** | Title, wallpaper, accent colour, group order, pages and the navbar, search engine, custom CSS. |
+| **Appearance** | Theme (quick themes, light/dark, wallpaper, your own colours or photo, accent, glass), general settings, pages and the navbar, search engine, custom CSS. |
 | **Security** | Require sign-in for the dashboard, password, [single sign-on](sign-in.md), backup and restore, sign out everywhere. |
 
 ![The Apps tab of the admin page](images/admin-apps.webp)
@@ -206,22 +206,36 @@ The server downloads the library index once a week and each icon the first time 
 
 ## Appearance
 
-![The Appearance tab](images/admin-appearance.webp)
+Everything about the look is under **Appearance → Theme**. Every change shows on the admin page straight away, so you can try things out; **Save theme** puts it on the dashboard, and **Reset to default** brings back the original look.
 
-- **Wallpaper**: Aurora, Ocean, Sunset, Graphite, or your own image URL.
-- **Accent colour**: buttons, the active page tab, focus rings and today's date in the calendar.
-- **Group order**: one group per line. Groups you don't list follow alphabetically.
-- **Open apps in a new tab**, **Show server info** (the host, uptime, load and RAM pill), **Show widgets**.
-- **Units**: metric or imperial, used by the weather widget.
-- **Custom CSS**: loaded after HomeFrost's own styles on the dashboard and the admin page, up to 20,000 characters. The design uses CSS variables you can override, for example:
+![The theme editor](images/admin-appearance.webp)
 
-  ```css
-  :root { --radius-l: 14px; --blur: 12px; }   /* squarer tiles, less blur */
-  .tile .sub { display: none; }               /* hide the second line on tiles */
-  .clock { font-weight: 400; }
-  ```
+| Setting | What it does |
+|---|---|
+| **Quick themes** | Twelve ready-made looks (Aurora, Ocean, Sunset, Forest, Rose, Midnight, Dawn, Graphite, Frost, Neon, Paper, Mono). One click sets the wallpaper, accent colour and mode; tweak anything afterwards. |
+| **Mode** | *Automatic* follows your device's light or dark setting; *Light* and *Dark* force one. |
+| **Wallpaper** | Eight built-in gradients, **Your colours** (pick a background and four glow colours, or press **Shuffle** for a random palette that goes together), or **Image**. |
+| **Image** | Upload a photo (JPEG, PNG, WebP, GIF or AVIF, up to 10 MB; bigger photos are scaled down in your browser first) or enter an image address. Uploads are stored in `/data/wallpapers` and served by HomeFrost. |
+| **Wallpaper blur / brightness** | Soften or darken a busy photo so tiles stay readable. |
+| **Moving glow** | Turn off the slowly drifting light for a still background. |
+| **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
+| **Glass** | **Tint** makes cards clearer or more frosted, **Blur** sets how much the background blurs behind them, **Corner roundness** goes from crisp to pill-shaped. |
 
-Light and dark mode follow your operating system.
+The theme is applied before the page draws, so the dashboard never flashes the default look first.
+
+Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, and the **group order** (one group per line; others follow alphabetically).
+
+### Custom CSS
+
+For anything the theme editor doesn't cover, **Appearance → Custom CSS** is loaded after HomeFrost's own styles on the dashboard and the admin page (up to 20,000 characters). The design uses CSS variables you can override, for example:
+
+```css
+:root { --radius-l: 14px; }                  /* tiles only */
+.tile .sub { display: none; }               /* hide the second line on tiles */
+.clock { font-weight: 400; }
+```
+
+Useful variables: `--accent`, `--text`, `--text-2`, `--glass`, `--blur`, `--radius-xl`/`-l`/`-m`, `--ok`, `--warn`, `--bad`.
 
 ## Installing as an app
 
@@ -234,6 +248,7 @@ Under **Security → Backup**, **Download backup** saves all settings, apps, ove
 - API keys, tokens and passwords are left out unless you turn on **Include API keys and passwords**. Keep such a file somewhere safe.
 - **Restore…** replaces everything with the backup's contents. Secrets that the backup doesn't contain are kept from the current server where they still apply, so restoring a backup without secrets on the same server loses nothing.
 - Widgets whose type no longer exists are skipped, and the restore reports what it skipped.
+- An uploaded wallpaper photo is a file on the server, not part of the backup: copy `/data/wallpapers` along if you move servers, or upload it again.
 
 The file is also a convenient way to move HomeFrost to another server.
 
