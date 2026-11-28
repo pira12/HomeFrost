@@ -29,6 +29,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Fixed
 
+- The dashboard no longer visibly refreshes every 15 seconds. New status checks and uptime are updated in place, and cards only animate in on first load.
 - The image failed to start (`EACCES … /app/server.js`) when built from a folder whose files only their owner can read, as on many NAS datasets.
 - TrueNAS install guide: build the image first; the YAML installer can't build one.
 - The Units select in Appearance was too narrow for its text.

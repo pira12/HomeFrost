@@ -9,6 +9,7 @@ const $ = (id) => document.getElementById(id);
 let data = null;
 let lastHours = '{}';
 let lastJson = '';
+let lastShape = ''; // the dashboard without its live values (status checks, uptime)
 let widgetList = [];
 let editing = null; // sortable instances while the layout is being edited
 
@@ -146,8 +147,12 @@ document.addEventListener('pointerup', (e) => {
 });
 
 // ---------- render ----------
+let lastSys = null;
 function renderSystem(sys) {
   const box = $('sys');
+  const sig = JSON.stringify(sys && [sys.hostname, formatUptime(sys.uptime), sys.load != null ? sys.load.toFixed(2) : '', formatBytes(sys.memTotal)]);
+  if (sig === lastSys) return;
+  lastSys = sig;
   box.replaceChildren();
   if (!sys) { box.classList.add('hidden'); return; }
   const host = el('span', 'host');
@@ -171,6 +176,31 @@ function statusText(app) {
   return s.up ? `Up${s.ms != null ? ` · ${s.ms} ms` : ''}` : `Down${s.error ? `: ${s.error}` : ''}`;
 }
 
+// The parts of a tile that change with every status check. Updated in place, so polling never rebuilds the page.
+function updateTile(a, app) {
+  const down = app.status && !app.status.up;
+  const text = app.state === 'stopped' ? 'Stopped' : down ? 'Not responding' : app.state === 'error' ? 'Needs attention' : a.dataset.host;
+  const sub = a.querySelector('.sub');
+  if (sub.textContent !== text) sub.textContent = text;
+  a.title = [app.description || app.title, statusText(app)].filter(Boolean).join(' — ');
+  a.querySelector('.dot').title = statusText(app) || app.state;
+  a.classList.toggle('is-down', !!down);
+}
+
+function updateLive() {
+  renderSystem(data.system);
+  const byId = new Map(data.apps.map((app) => [app.id || '', app]));
+  for (const a of document.querySelectorAll('#groups .tile')) {
+    const app = byId.get(a.dataset.appid);
+    if (app) updateTile(a, app);
+  }
+}
+
+// Everything that decides what is on the page, without the values that change on every poll.
+function shapeOf(d) {
+  return JSON.stringify({ ...d, system: d.system && { hostname: d.system.hostname }, apps: d.apps.map(({ status, ...app }) => app) });
+}
+
 function tile(app, i, settings) {
   const a = el('a', `tile glass${app.state === 'stopped' || app.state === 'error' ? ' is-stopped' : ''}`);
   const url = resolveUrl(app.url, settings.publicHost);
@@ -179,7 +209,6 @@ function tile(app, i, settings) {
   a.style.setProperty('--i', i);
   a.dataset.search = `${app.title} ${app.group} ${app.description || ''}`.toLowerCase();
   a.dataset.appid = app.id || '';
-  a.title = [app.description || app.title, statusText(app)].filter(Boolean).join(' — ');
 
   const iconWrap = el('div', 'tile-icon');
   iconWrap.append(iconEl(app));
@@ -189,12 +218,11 @@ function tile(app, i, settings) {
   if (app.upgrade) name.append(el('span', 'badge', 'Update'));
   let sub = app.description;
   if (!sub && url) { try { sub = new URL(url).host; } catch { sub = ''; } }
-  const down = app.status && !app.status.up;
-  meta.append(name, el('div', 'sub', app.state === 'stopped' ? 'Stopped' : down ? 'Not responding' : app.state === 'error' ? 'Needs attention' : sub || ''));
+  a.dataset.host = sub || '';
+  meta.append(name, el('div', 'sub'));
   a.append(meta);
-  const dot = el('span', `dot ${app.state}`);
-  dot.title = statusText(app) || app.state;
-  a.append(dot);
+  a.append(el('span', `dot ${app.state}`));
+  updateTile(a, app);
 
   a.addEventListener('pointermove', (e) => {
     const r = a.getBoundingClientRect();
@@ -277,6 +305,8 @@ function render() {
     : 'Turn on discovery or add your first app in the admin page.';
   applyBadges();
   showPage();
+  // Cards rise in on first load only; later re-renders (a new app, a renamed group) swap in quietly.
+  if (!document.documentElement.classList.contains('is-loaded')) setTimeout(() => document.documentElement.classList.add('is-loaded'), 700 + i * 25);
 }
 
 // Shows the current page, or everything matching the search across all pages.
@@ -400,7 +430,9 @@ async function load() {
     if (json === lastJson) return;
     lastJson = json;
     data = next;
-    render();
+    const shape = shapeOf(next);
+    if (shape === lastShape) updateLive();
+    else { lastShape = shape; render(); }
     tick();
   } catch (e) {
     if (e.status === 401) { location.href = '/admin?next=/'; return; }
@@ -569,7 +601,7 @@ async function stopEditing(save) {
     try { await api('/api/admin/layout', { method: 'POST', body }); toast('Layout saved'); }
     catch (e) { toast(e.message, true); }
   }
-  lastJson = ''; widgetsJson = ''; shownWidgetsKey = '';
+  lastJson = ''; lastShape = ''; widgetsJson = ''; shownWidgetsKey = '';
   await Promise.all([load(), loadWidgets()]);
   renderPages();
 }
