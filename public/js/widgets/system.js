@@ -1,5 +1,5 @@
-// System renderer. overview: { hostname, cpu: { load, cores, percent }, memory: { used, total }, uptime, disk }
-//                  storage:  { hostname, pools: [{ name, used, total, state }], disk }
+// System renderer. overview: { hostname, cpu: { load, cores, percent }, memory: { used, total, cache }, uptime, disk, pools }
+//                  storage:  { hostname, pools: [{ name, used, total, status, state }], disk }
 import { el, stats, rows, progress, empty, fmt } from './kit.js';
 
 const level = (f) => (f > 0.92 ? 'error' : f > 0.8 ? 'warn' : 'ok');
@@ -7,11 +7,11 @@ const level = (f) => (f > 0.92 ? 'error' : f > 0.8 ? 'warn' : 'ok');
 const alert = (f) => (f != null && f > 0.8 ? level(f) : undefined);
 const frac = (used, total) => (total > 0 && used != null ? Math.min(1, used / total) : null);
 
-function bar(label, valueText, f) {
+function bar(label, valueText, f, state) {
   const box = el('div', 'w-meter');
   const head = el('div', 'w-meter-head');
   head.append(el('span', 'w-meter-label', label), el('span', 'w-meter-value', valueText));
-  box.append(head, progress(f ?? 0, f == null ? 'idle' : level(f)));
+  box.append(head, progress(f ?? 0, state || (f == null ? 'idle' : level(f))));
   return box;
 }
 
@@ -31,14 +31,22 @@ function overview(body, d, size) {
   const bars = el('div', 'w-sys-bars');
   bars.append(
     bar('CPU', `${fmt.percent(cpu.percent)} · load ${fmt.number(cpu.load)}`, cpu.percent),
-    bar('Memory', `${fmt.bytes(mem.used)} of ${fmt.bytes(mem.total)}`, memF),
+    bar('Memory', `${fmt.bytes(mem.used)} of ${fmt.bytes(mem.total)}${mem.cache ? ` · ${fmt.bytes(mem.cache)} ZFS cache` : ''}`, memF),
   );
-  if (disk) bars.append(bar('Disk (/data)', `${fmt.bytes(disk.used)} of ${fmt.bytes(disk.total)}`, diskF));
+  // With TrueNAS connected, its pools say more than the folder HomeFrost keeps its settings in.
+  const pools = Array.isArray(d.pools) ? d.pools : [];
+  for (const p of pools.slice(0, size === 'large' ? 4 : 2)) {
+    const f = frac(p.used, p.total);
+    bars.append(bar(p.name, `${fmt.bytes(p.used)} of ${fmt.bytes(p.total)}${p.state === 'error' ? ` · ${p.status || 'needs attention'}` : ''}`, f, p.state === 'error' ? 'error' : null));
+  }
+  if (!pools.length && disk) bars.append(bar('Disk', `${fmt.bytes(disk.used)} of ${fmt.bytes(disk.total)}`, diskF));
   if (size === 'large') {
     body.append(stats([
       { label: 'CPU', value: fmt.percent(cpu.percent), sub: `${cpu.cores ?? '–'} cores` },
       { label: 'Memory', value: fmt.percent(memF), sub: fmt.bytes(mem.total) },
-      { label: 'Disk', value: fmt.percent(diskF), sub: disk ? fmt.bytes(disk.total) : 'unavailable' },
+      pools.length
+        ? { label: pools[0].name, value: fmt.percent(frac(pools[0].used, pools[0].total)), sub: fmt.bytes(pools[0].total) }
+        : { label: 'Disk', value: fmt.percent(diskF), sub: disk ? fmt.bytes(disk.total) : 'unavailable' },
       { label: 'Uptime', value: fmt.duration(d.uptime), sub: d.hostname },
     ]));
     body.append(bars);
