@@ -148,7 +148,12 @@ function renderApps() {
     if (app.overridden) title.append(el('span', 'chip edited', 'Edited'));
     if (app.state && app.state !== 'link') { const d = el('span', `dot ${app.state}`); d.title = app.state; title.append(d); }
     if (app.hidden) title.append(el('span', 'chip', 'Hidden'));
-    else if (isDown(app)) title.append(el('span', 'chip down', app.state === 'stopped' ? 'Stopped' : 'Not responding'));
+    else if (isDown(app)) {
+      const why = app.status && !app.status.up && app.status.error ? app.status.error : '';
+      const chip = el('span', 'chip down', app.state === 'stopped' ? 'Stopped' : why ? `Not responding: ${why}` : 'Not responding');
+      if (app.status) chip.title = `HomeFrost checks ${app.checkUrl || app.url} from its own container. Set a Check URL in the app's settings if that address only works from your browser.`;
+      title.append(chip);
+    }
     info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
     row.append(info, el('span', 'group-name', app.group || ''));
 
