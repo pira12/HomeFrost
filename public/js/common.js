@@ -35,6 +35,8 @@ export function iconSources(app) {
     else out.push(`${ICON_LIB}/${encodeURIComponent(i.toLowerCase())}`);
   }
   for (const c of app.iconCandidates || []) if (c) out.push(`${ICON_LIB}/${encodeURIComponent(c)}`);
+  // Last resort for an app on the dashboard: the icon its own website uses.
+  if (app.id && /^https?:\/\//i.test(app.url || '')) out.push(`/icons/site/${encodeURIComponent(app.id)}`);
   return [...new Set(out)];
 }
 
