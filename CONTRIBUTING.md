@@ -27,7 +27,7 @@ You need Node.js 22.4 or newer. There are no dependencies to install and no buil
 1. Fork the repository and create a branch from `main`.
 2. Keep the change focused: one fix or feature per pull request.
 3. Add or update tests. Widget types need a test with a recorded fixture.
-4. Run `npm run check` and make sure it passes: it checks every JavaScript file for syntax errors and runs the tests. GitHub Actions runs the same check, plus a Docker build, on every push and pull request.
+4. Run `npm run check` and make sure it passes: it confirms there are no npm dependencies, checks every JavaScript file for syntax errors and runs the tests. GitHub Actions runs the same check, plus a Docker build, on every push and pull request.
 5. Update the docs if behaviour or settings change.
 6. Use a [Conventional Commits](https://www.conventionalcommits.org) title, e.g. `feat(widgets): add Example widget` or `fix(admin): keep group order after rename`.
 
@@ -35,7 +35,7 @@ For larger changes, open an issue first so we can agree on the approach before y
 
 ## Guidelines
 
-- **No new npm dependencies.** Zero dependencies is a feature: it keeps the image small and the supply chain short.
+- **No npm dependencies.** Zero dependencies is a feature: it keeps the image small and the supply chain short. `npm run check` enforces it: `package.json` may not list any packages, and code may only import Node's built-in modules (always with the `node:` prefix) and HomeFrost's own files.
 - **Secrets stay on the server.** Anything that is a key, token or password must be a `secret` field and must never reach the browser.
 - **Plain language.** Help text and error messages should tell the user what to do next.
 - **Accessible UI.** Use real buttons and labels, keep focus visible, and check both light and dark mode.

@@ -101,7 +101,7 @@ sequenceDiagram
 ## Running the tests
 
 ```sh
-npm run check                              # syntax of every file, then all tests: run this before pushing
+npm run check                              # no npm dependencies, syntax of every file, then all tests: run this before pushing
 npm test                                   # just the tests
 node --test test/types/sonarr.test.js      # one file
 ```
@@ -196,7 +196,8 @@ Add a row to the table in [widgets.md](widgets.md#widget-types) with the views a
 
 ## Code style
 
-- No dependencies. If you need something, write the small version yourself or ask in an issue first.
+- No dependencies (enforced by `npm run check`). If you need something, write the small version yourself or ask in an issue first. Import Node's built-ins with the `node:` prefix.
+- The Docker base image is pinned to an exact Node.js version; Dependabot proposes updates as pull requests (`.github/dependabot.yml`).
 - ES modules, modern Node.js APIs (`fetch`, `node:test`, `AbortSignal.timeout`…).
 - Keep user-facing text short and plain. Error messages should say what to do next.
 - Commit messages follow [Conventional Commits](https://www.conventionalcommits.org): `feat(widgets): …`, `fix(admin): …`, `docs: …`.
