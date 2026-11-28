@@ -49,3 +49,10 @@ test('needs a name', () => {
   assert.ok(renameGroup(state(), 'Media', '  ').error);
   assert.ok(renameGroup(state(), '', 'X').error);
 });
+
+test('a group keeps its width when renamed', () => {
+  const s = state();
+  s.settings.groupSizes = { media: 3 };
+  renameGroup(s, 'Media', 'Movies');
+  assert.deepEqual(s.settings.groupSizes, { movies: 3 });
+});

@@ -185,10 +185,13 @@ When you're signed in as admin, the dashboard shows an extra **Edit layout** but
 - drop an app into **another group** to move it there,
 - drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
 - focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end),
+- **drag the handle on a group's right edge** to make it a third, half, two thirds or the full width of the row, so smaller groups sit side by side (on phones every group is full width),
 - **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile,
 - press **Hide** on a tile to take an app off the dashboard right away (for example one that's down for now). It stays in **Admin → Apps**, under **Hidden**, where you can show it again.
 
-**Done** saves the new order; **Cancel** throws it away. Renaming a group, making a folder and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
+In edit mode a tap or click on a tile never opens the app, so you can grab tiles without launching them.
+
+**Done** saves the new order and group widths; **Cancel** throws them away. Renaming a group, making a folder and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
 
 ![Editing the layout](images/edit-mode.webp)
 
@@ -198,6 +201,7 @@ HomeFrost sorts discovered apps into groups by what they do (Media, Network, Mon
 
 - **Move an app** to another group by dragging its tile there in edit mode, or by changing **Group** when you edit it.
 - **Rename a group** by clicking its name in edit mode, or under **Admin → Apps → Groups**. The new name sticks for apps discovered into the group later. Rename it to the name of another group to merge the two.
+- **Resize a group** by dragging the handle on its right edge in edit mode. With the arrow keys on the focused handle it works without a mouse too.
 - **Show a group as a folder**, like on an iPhone: one tile with small icons of its apps, which opens on click. The folder shows how many of its apps are down. Folders sit next to each other, and search still finds the apps inside them.
 
 ## Search
@@ -246,7 +250,7 @@ The theme is applied before the page draws, so the dashboard never flashes the d
 
 ![Choosing the clock font, weight and time format](images/admin-fonts.webp)
 
-Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, and the **group order** (one group per line; others follow alphabetically).
+Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
 
 ### Custom CSS
 

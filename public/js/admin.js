@@ -391,6 +391,7 @@ function fillForms() {
   lk.showSystem.checked = s.showSystem;
   lk.showWidgets.checked = s.showWidgets !== false;
   lk.units.value = s.units || 'metric';
+  lk.pageWidth.value = s.pageWidth || 'standard';
   lk.groupOrder.value = (s.groupOrder || []).join('\n');
 
 
@@ -484,6 +485,7 @@ $('look-form').addEventListener('submit', (e) => {
     showSystem: f.showSystem.checked,
     showWidgets: f.showWidgets.checked,
     units: f.units.value,
+    pageWidth: f.pageWidth.value,
     groupOrder: f.groupOrder.value.split('\n').map((s) => s.trim()).filter(Boolean),
   });
 });
