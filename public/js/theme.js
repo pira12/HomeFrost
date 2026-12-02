@@ -81,7 +81,7 @@ export function themeOf(s = {}) {
     themeMode: ['auto', 'light', 'dark'].includes(s.themeMode) ? s.themeMode : d.themeMode,
     wallpaper: WALLPAPERS.includes(s.wallpaper) ? s.wallpaper : d.wallpaper,
     wallpaperUrl: typeof s.wallpaperUrl === 'string' ? s.wallpaperUrl : '',
-    wallImage: typeof s.wallImage === 'string' && /^[a-f0-9]{16,64}\.(jpg|png|webp|gif|avif)$/.test(s.wallImage) ? s.wallImage : '',
+    wallImage: typeof s.wallImage === 'string' && /^[a-f0-9]{16,64}\.(jpg|png|webp|gif|avif|mp4|webm)$/.test(s.wallImage) ? s.wallImage : '',
     wallColors: colors,
     wallBlur: clamp(s.wallBlur, 0, 30, d.wallBlur),
     wallBrightness: clamp(s.wallBrightness, 40, 130, d.wallBrightness),
@@ -100,10 +100,15 @@ export function themeOf(s = {}) {
   };
 }
 
-/** The wallpaper image address, or '' for the built-in gradients. */
+/** The wallpaper image address, or '' for the built-in gradients (and for a video, see wallpaperVideo). */
 export function wallpaperImage(t) {
-  if (t.wallpaper !== 'custom') return '';
+  if (t.wallpaper !== 'custom' || isVideoFile(t.wallImage)) return '';
   return t.wallImage ? `/wallpaper/${t.wallImage}` : t.wallpaperUrl;
+}
+export const isVideoFile = (name) => /\.(mp4|webm)$/.test(name || '');
+/** The address of an uploaded video wallpaper, or ''. */
+export function wallpaperVideo(t) {
+  return t.wallpaper === 'custom' && isVideoFile(t.wallImage) ? `/wallpaper/${t.wallImage}` : '';
 }
 
 /** { attrs, vars } for <html>: attributes (data-theme, data-wall, data-motion) and CSS variables. */
@@ -150,8 +155,35 @@ export function applyTheme(settings, root = document.documentElement) {
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   const wall = document.querySelector('.wall');
   if (wall) wall.style.backgroundImage = image ? `url(${JSON.stringify(image)})` : '';
+  if (wall) setWallVideo(wall, wallpaperVideo(themeOf(settings)));
   // Imported only when a page applies a theme: the server imports this file too.
   import('./wall-effects.js').then((m) => m.setEffect(themeOf(settings).wallEffect)).catch(() => {});
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = attrs['data-theme'] === 'light' ? '#eef0ff' : '#0b0d1a';
+}
+
+/**
+ * Browser only: a video wallpaper plays muted and looping behind everything. It pauses while the page is hidden,
+ * and shows its first frame without playing when the device asks for reduced motion.
+ */
+let videoCleanup = null;
+function setWallVideo(wall, src) {
+  const old = wall.querySelector('video.wall-video');
+  if (old && old.getAttribute('src') === src) return;
+  videoCleanup?.();
+  videoCleanup = null;
+  old?.remove();
+  if (!src) return;
+  const v = document.createElement('video');
+  v.className = 'wall-video';
+  v.muted = true; v.loop = true; v.playsInline = true; v.preload = 'auto';
+  v.setAttribute('muted', ''); v.setAttribute('playsinline', ''); v.setAttribute('aria-hidden', 'true');
+  v.disablePictureInPicture = true;
+  v.src = src;
+  wall.prepend(v);
+  const still = () => window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
+  const sync = () => { if (document.hidden || still()) v.pause(); else v.play().catch(() => {}); };
+  document.addEventListener('visibilitychange', sync);
+  sync();
+  videoCleanup = () => document.removeEventListener('visibilitychange', sync);
 }

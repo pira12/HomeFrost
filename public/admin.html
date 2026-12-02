@@ -161,7 +161,7 @@
             <label><input type="radio" name="wallpaper" value="dawn"><i class="sw dawn"></i>Dawn</label>
             <label><input type="radio" name="wallpaper" value="graphite"><i class="sw graphite"></i>Graphite</label>
             <label><input type="radio" name="wallpaper" value="colors"><i class="sw colors" id="sw-colors"></i>Your colours</label>
-            <label><input type="radio" name="wallpaper" value="custom"><i class="sw custom" id="sw-image"></i>Image</label>
+            <label><input type="radio" name="wallpaper" value="custom"><i class="sw custom" id="sw-image"></i>Your own</label>
           </div>
         </div>
 
@@ -176,14 +176,24 @@
           </div>
         </div>
 
-        <div class="field sub-panel" id="wall-image"><span>Image</span>
-          <div class="image-row">
+        <div class="field sub-panel" id="wall-image"><span>Your own wallpaper</span>
+          <div class="drop" id="wall-drop">
             <div class="image-preview" id="image-preview"></div>
-            <div class="image-actions">
-              <label class="btn ghost small file-btn">Upload image…<input type="file" id="wall-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif" class="sr-only"></label>
+            <div class="drop-text">
+              <b>Drop a photo, an animated GIF or a video here</b>
+              <span>or <label class="file-link">choose a file<input type="file" id="wall-file" accept="image/jpeg,image/png,image/webp,image/gif,image/avif,video/mp4,video/webm,.mp4,.webm,.gif" class="sr-only"></label></span>
+              <small>Photos and GIFs up to 25 MB (bigger photos are made smaller first) · MP4 or WebM video up to 100 MB, played muted and looping. Stored on your server.</small>
               <button class="btn ghost small hidden" type="button" id="wall-file-remove">Remove upload</button>
-              <small>Up to 10 MB; larger photos are scaled down first. Stored on your server.</small>
             </div>
+          </div>
+          <div class="upload-status hidden" id="upload-status" role="status" aria-live="polite">
+            <div class="up-row">
+              <span class="up-icon" aria-hidden="true"></span>
+              <span class="up-text"><b id="up-name"></b><small id="up-state"></small></span>
+              <button class="btn ghost small" type="button" id="up-cancel">Cancel</button>
+              <button class="btn ghost small hidden" type="button" id="up-retry">Try again</button>
+            </div>
+            <div class="up-bar" id="up-bar" role="progressbar" aria-valuemin="0" aria-valuemax="100" aria-label="Upload progress"><i></i></div>
           </div>
           <input class="input" name="wallpaperUrl" placeholder="…or the address of an image: https://…/photo.jpg" spellcheck="false" aria-label="Wallpaper image address">
         </div>

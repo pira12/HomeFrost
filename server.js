@@ -18,7 +18,7 @@ import { AlertMonitor, sendAlert, testMessage } from './lib/alerts.js';
 import { createSuggester } from './lib/search.js';
 import * as oidc from './lib/oidc.js';
 import { startIconLibrary, handleIconRequest } from './lib/icons.js';
-import { saveWallpaper, pruneWallpapers, readWallpaper } from './lib/wallpaper.js';
+import { saveWallpaperStream, pruneWallpapers, serveWallpaper } from './lib/wallpaper.js';
 import { themeCss, themeParts } from './public/js/theme.js';
 import * as registry from './lib/widgets/registry.js';
 import { WidgetEngine } from './lib/widgets/engine.js';
@@ -84,7 +84,7 @@ const suggest = createSuggester();
 
 // ---------- helpers ----------
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src * data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; img-src * data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; media-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
@@ -156,9 +156,13 @@ function readJson(req, limit = 64 * 1024) {
   });
 }
 
-// Blocks cross-site requests: state-changing calls must be same-origin JSON.
-function sameOrigin(req) {
-  if (!(req.headers['content-type'] || '').startsWith('application/json')) return false;
+// Blocks cross-site requests: state-changing calls must be same-origin JSON. A wallpaper upload sends the file
+// itself instead, with a header of HomeFrost's own: a browser won't add one to a request from another site
+// without a CORS preflight, which HomeFrost never answers.
+function sameOrigin(req, path) {
+  const type = req.headers['content-type'] || '';
+  const upload = path === '/api/admin/wallpaper' && type === 'application/octet-stream' && req.headers['x-homefrost-upload'] === '1';
+  if (!type.startsWith('application/json') && !upload) return false;
   const origin = req.headers.origin;
   if (!origin) return true; // same-origin fetches from older browsers; SameSite=Strict still applies
   try { return new URL(origin).host === req.headers.host; } catch { return false; }
@@ -272,7 +276,7 @@ async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
 
-  if (m !== 'GET' && !sameOrigin(req)) return fail(res, 403, 'Cross-site request blocked');
+  if (m !== 'GET' && !sameOrigin(req, p)) return fail(res, 403, 'Cross-site request blocked');
 
   if (p === '/api/session' && m === 'GET') {
     return send(res, 200, {
@@ -593,8 +597,9 @@ async function api(req, res, url) {
 
   // ---- wallpaper upload ----
   if (p === '/api/admin/wallpaper' && m === 'POST') {
-    const b = await readJson(req, 15 * 1024 * 1024);
-    const name = saveWallpaper(b.dataUrl);
+    // the raw file as the body (see sameOrigin); checked and size-capped while it streams to disk
+    if (req.headers['content-type'] !== 'application/octet-stream') return fail(res, 400, 'Send the file itself');
+    const name = await saveWallpaperStream(req);
     state.settings.wallImage = name;
     state.settings.wallpaper = 'custom';
     persist();
@@ -728,9 +733,10 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
     if (url.pathname.startsWith('/wallpaper/')) {
       if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
-      const img = readWallpaper(url.pathname.slice('/wallpaper/'.length));
-      if (!img) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
-      return send(res, 200, img.body, { 'Content-Type': img.type, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+      const sent = serveWallpaper(req, res, url.pathname.slice('/wallpaper/'.length),
+        { ...SECURITY_HEADERS, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+      if (!sent) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
+      return;
     }
     if (url.pathname === '/custom.css') return send(res, 200, customCss(), { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
     if (url.pathname === '/manifest.webmanifest') return send(res, 200, manifest(), { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' });

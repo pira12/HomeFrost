@@ -44,21 +44,60 @@ test('settings: theme fields validated and clamped', () => {
   assert.equal(applySettings(defaults().settings, { themeMode: 'neon' }).settings.themeMode, 'auto');
 });
 
-test('wallpaper uploads: real images only, stored by hash, old ones pruned', async () => {
+test('wallpaper uploads: images and videos by their first bytes, size caps, stored by hash, old ones pruned', async () => {
+  const { Readable } = await import('node:stream');
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-wall-'));
-  const { saveWallpaper, readWallpaper, pruneWallpapers, sniff, _setWallpaperDir } = await import('../../lib/wallpaper.js');
+  const { saveWallpaperStream, serveWallpaper, pruneWallpapers, sniff, isVideo, MAX_IMAGE, _setWallpaperDir } = await import('../../lib/wallpaper.js');
   _setWallpaperDir(dir);
+  const body = (buf, headers = {}) => Object.assign(Readable.from([buf]), { headers });
   const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4d40000000049454e44ae426082', 'hex');
-  assert.equal(sniff(png), 'png');
-  const name = saveWallpaper(`data:image/png;base64,${png.toString('base64')}`);
+  const mp4 = Buffer.concat([Buffer.from('00000018ftypisom', 'latin1').subarray(0, 4), Buffer.from('ftypisom'), Buffer.alloc(64)]);
+  const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(64)]);
+  const mov = Buffer.concat([Buffer.alloc(4), Buffer.from('ftypqt  '), Buffer.alloc(64)]);
+  const gif = Buffer.concat([Buffer.from('GIF89a'), Buffer.alloc(64)]);
+  assert.deepEqual([sniff(png), sniff(mp4), sniff(webm), sniff(gif), sniff(mov)], ['png', 'mp4', 'webm', 'gif', null]);
+  assert.ok(isVideo('abc.mp4') && !isVideo('abc.gif'));
+
+  const name = await saveWallpaperStream(body(png));
   assert.match(name, /^[a-f0-9]{32}\.png$/);
-  assert.equal(readWallpaper(name).type, 'image/png');
-  assert.equal(readWallpaper('../homefrost.json'), null);
-  assert.throws(() => saveWallpaper(`data:image/png;base64,${Buffer.from('<svg onload=alert(1)>').toString('base64')}`), /not a JPEG/);
-  assert.throws(() => saveWallpaper('https://x.test/a.png'), /Choose/);
-  assert.ok(fs.existsSync(path.join(dir, name)));
+  assert.match(await saveWallpaperStream(body(webm)), /\.webm$/);
+  await assert.rejects(saveWallpaperStream(body(Buffer.from('<svg onload=alert(1)></svg>'))), /not a JPEG/);
+  await assert.rejects(saveWallpaperStream(body(mov)), /not a JPEG/);
+  // an image over 25 MB is refused while it streams; a declared size over 100 MB before reading anything
+  const bigImage = Readable.from((function* () { yield gif; for (let i = 0; i < 27; i++) yield Buffer.alloc(1024 * 1024); })());
+  await assert.rejects(saveWallpaperStream(Object.assign(bigImage, { headers: {} })), (e) => e.status === 413 && /image is too large \(25 MB/.test(e.message));
+  await assert.rejects(saveWallpaperStream(body(png, { 'content-length': String(200 * 1024 * 1024) })), (e) => e.status === 413);
+  assert.ok(MAX_IMAGE === 25 * 1024 * 1024);
+  // nothing half-written stays behind
+  assert.deepEqual(fs.readdirSync(dir).filter((f) => f.endsWith('.tmp')), []);
+
+  // serving: whole file, or the range a video player asks for
+  const { Writable } = await import('node:stream');
+  const serve = (n, headers = {}) => new Promise((resolve) => {
+    const out = { status: 0, headers: {}, body: [] };
+    const w = new Writable({ write(c, _e, cb) { out.body.push(c); cb(); }, final(cb) { resolve({ ...out, body: Buffer.concat(out.body) }); cb(); } });
+    w.writeHead = (status, h) => { out.status = status; out.headers = h; };
+    const ok = serveWallpaper({ headers, method: 'GET' }, w, n, { 'X-Test': '1' });
+    if (!ok) resolve(null);
+    else if (out.status === 416) resolve({ ...out, body: Buffer.alloc(0) });
+  });
+  const whole = await serve(name);
+  assert.equal(whole.status, 200);
+  assert.equal(whole.headers['Content-Type'], 'image/png');
+  assert.equal(whole.headers['Accept-Ranges'], 'bytes');
+  assert.equal(whole.headers['X-Test'], '1');
+  assert.ok(whole.body.equals(png));
+  const part = await serve(name, { range: 'bytes=0-7' });
+  assert.equal(part.status, 206);
+  assert.equal(part.headers['Content-Range'], `bytes 0-7/${png.length}`);
+  assert.ok(part.body.equals(png.subarray(0, 8)));
+  const tail = await serve(name, { range: 'bytes=-4' });
+  assert.ok(tail.body.equals(png.subarray(-4)));
+  assert.equal((await serve(name, { range: `bytes=${png.length + 5}-` })).status, 416);
+  assert.equal(await serve('../homefrost.json'), null);
+
   pruneWallpapers('');
-  assert.equal(readWallpaper(name), null);
+  assert.equal(await serve(name), null);
   _setWallpaperDir('');
 });
 

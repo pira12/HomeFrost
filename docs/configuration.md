@@ -273,7 +273,7 @@ Everything about the look is under **Look → Theme**. Every change shows on the
 | **Text font** | The same choice for everything else: tiles, widgets, the admin page. |
 | **Time format** | *Automatic* follows your language; *12-hour* shows AM/PM (drawn smaller next to the big clock); *24-hour* shows 13:45. Applies to the clock, the calendar, upcoming episodes and the clock widget (unless that widget has its own format). **Show seconds** adds seconds to the big clock. |
 | **Wallpaper** | Eight built-in gradients, **Your colours** (pick a background and four glow colours, or press **Shuffle** for a random palette that goes together), or **Image**. |
-| **Image** | Upload a photo (JPEG, PNG, WebP, GIF or AVIF, up to 10 MB; bigger photos are scaled down in your browser first) or enter an image address. Uploads are stored in `/data/wallpapers` and served by HomeFrost. |
+| **Your own** | Drop a file on the panel or choose one: a photo (JPEG, PNG, WebP or AVIF), an **animated GIF or WebP**, or a **video loop** (MP4 or WebM). Photos and GIFs can be 25 MB (big photos are made smaller in your browser first; GIF and WebP are never re-encoded, so they keep moving), videos 100 MB. A video plays muted and looping behind the dashboard, pauses while the tab is hidden, and stays on its first frame if your device is set to reduce motion. You see the file's name and size, a progress bar you can cancel, then **Done** with a preview, or what went wrong (with **Try again** when it was the connection). iPhone videos are QuickTime (.mov): export them as MP4 first. Uploads are stored in `/data/wallpapers` and served by HomeFrost. You can also enter the address of an image instead. |
 | **Wallpaper blur / brightness** | Soften or darken a busy photo so tiles stay readable. |
 | **Animation** | What moves over the wallpaper, in its own colours: **Still**, **Drifting glow** (the coloured light drifts slowly), **Aurora** (curtains of light), **Starfield** (twinkling stars and the odd shooting star), **Waves** or **Floating lights**. Animations run at most 30 frames a second, pause while the tab is hidden, and stay still if your device is set to reduce motion. The quick themes **Night sky**, **Northern lights**, **Lagoon** and **Lanterns** each come with one. |
 | **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
@@ -316,7 +316,7 @@ Under **Security → Backup**, **Download backup** saves all settings, apps, ove
 - API keys, tokens and passwords are left out unless you turn on **Include API keys and passwords**. Keep such a file somewhere safe.
 - **Restore…** replaces everything with the backup's contents. Secrets that the backup doesn't contain are kept from the current server where they still apply, so restoring a backup without secrets on the same server loses nothing.
 - Widgets whose type no longer exists are skipped, and the restore reports what it skipped.
-- An uploaded wallpaper photo is a file on the server, not part of the backup: copy `/data/wallpapers` along if you move servers, or upload it again.
+- An uploaded wallpaper (photo, GIF or video) is a file on the server, not part of the backup: copy `/data/wallpapers` along if you move servers, or upload it again.
 
 The file is also a convenient way to move HomeFrost to another server.
 
