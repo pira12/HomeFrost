@@ -1,11 +1,11 @@
 // Admin → Appearance → Theme: quick themes, mode, wallpaper, colours, image upload, glass.
 // Every change is previewed on this page at once; Save stores it for the dashboard.
 import { api, el, toast, renderClock, setTimeFormat } from './common.js';
-import { PRESETS, THEME_DEFAULTS, FONTS, applyTheme, themeOf, hourOptions } from './theme.js';
+import { PRESETS, THEME_DEFAULTS, FONTS, WALL_EFFECTS, applyTheme, themeOf, hourOptions } from './theme.js';
 
 const $ = (id) => document.getElementById(id);
 const ACCENTS = ['#0a84ff', '#5e5ce6', '#bf5af2', '#ff375f', '#ff9f0a', '#ffd60a', '#30d158', '#64d2ff'];
-const KEYS = ['themeMode', 'wallpaper', 'wallpaperUrl', 'wallColors', 'wallBlur', 'wallBrightness', 'wallMotion', 'glassTone', 'glassOpacity', 'glassBlur', 'cornerRadius', 'accent',
+const KEYS = ['themeMode', 'wallpaper', 'wallpaperUrl', 'wallColors', 'wallBlur', 'wallBrightness', 'wallMotion', 'wallEffect', 'glassTone', 'glassOpacity', 'glassBlur', 'cornerRadius', 'accent',
   'textFont', 'clockFont', 'clockWeight', 'clockFormat', 'clockSeconds'];
 const WEIGHTS = { 100: 'Thin', 200: 'Extra light', 300: 'Light', 400: 'Regular', 500: 'Medium', 600: 'Semibold', 700: 'Bold', 800: 'Extra bold', 900: 'Black' };
 let ctx = null;   // { getState, setState, saveSettings }
@@ -38,7 +38,7 @@ function fill() {
   f.wallpaperUrl.value = t.wallpaperUrl || '';
   t.wallColors.forEach((c, i) => { f[`c${i}`].value = c; });
   for (const k of Object.keys(UNITS)) { f[k].value = t[k]; $(`o-${k}`).textContent = UNITS[k](t[k]); }
-  f.wallMotion.checked = t.wallMotion;
+  f.wallEffect.value = t.wallEffect;
   f.clockFormat.value = t.clockFormat;
   f.glassTone.value = t.glassTone;
   f.clockSeconds.checked = t.clockSeconds;
@@ -82,10 +82,24 @@ function read() {
   draft.wallpaperUrl = f.wallpaperUrl.value.trim();
   draft.wallColors = [0, 1, 2, 3, 4].map((i) => f[`c${i}`].value);
   for (const k of Object.keys(UNITS)) draft[k] = Number(f[k].value);
-  draft.wallMotion = f.wallMotion.checked;
+  draft.wallEffect = f.wallEffect.value || 'glow';
+  draft.wallMotion = draft.wallEffect !== 'none';
   draft.clockFormat = f.clockFormat.value || 'auto';
   draft.glassTone = f.glassTone.value || 'frosted';
   draft.clockSeconds = f.clockSeconds.checked;
+}
+
+// ---------- animation ----------
+function effectChoices() {
+  $('wall-effects').replaceChildren(...Object.entries(WALL_EFFECTS).map(([id, name]) => {
+    const label = el('label');
+    const input = el('input');
+    input.type = 'radio';
+    input.name = 'wallEffect';
+    input.value = id;
+    label.append(input, el('span', null, name));
+    return label;
+  }));
 }
 
 // ---------- presets ----------
@@ -105,7 +119,7 @@ function presetSwatch(p) {
   b.addEventListener('click', () => {
     const { id, name, ...fields } = p;
     // a preset sets its own look and puts the effects back to normal
-    draft = { ...draft, wallBlur: 0, wallBrightness: 100, wallMotion: true, glassTone: 'frosted', glassOpacity: 100, glassBlur: 28, cornerRadius: 100, ...fields };
+    draft = { ...draft, wallBlur: 0, wallBrightness: 100, wallMotion: true, wallEffect: 'glow', glassTone: 'frosted', glassOpacity: 100, glassBlur: 28, cornerRadius: 100, ...fields };
     fill(); preview();
   });
   return b;
@@ -184,6 +198,7 @@ function fontPickers() {
 
 export function initTheme(deps) {
   ctx = deps;
+  effectChoices();
   fontPickers();
   setInterval(() => { if (draft && !document.hidden) tickPreview(); }, 1000);
   $('presets').append(...PRESETS.map(presetSwatch));
@@ -204,7 +219,7 @@ export function initTheme(deps) {
     if (!e.target.name) return;
     read(); fill(); preview();
   });
-  f.addEventListener('change', (e) => { if (['wallpaper', 'themeMode', 'clockFormat', 'glassTone'].includes(e.target.name)) { read(); fill(); preview(); } });
+  f.addEventListener('change', (e) => { if (['wallpaper', 'wallEffect', 'themeMode', 'clockFormat', 'glassTone'].includes(e.target.name)) { read(); fill(); preview(); } });
   $('accent-reset').addEventListener('click', () => { draft.accent = ''; fill(); preview(); });
   $('shuffle-colors').addEventListener('click', () => { draft.wallColors = shufflePalette(); draft.wallpaper = 'colors'; fill(); preview(); });
   $('theme-reset').addEventListener('click', () => {

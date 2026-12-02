@@ -206,6 +206,7 @@ async function restore(file) {
 // ---------------- init ----------------
 export function fillMore(st) {
   renderBookmarks();
+  if ($('pages-form').classList.contains('is-dirty')) return; // keep pages you're still editing
   pageDraft = structuredClone(st.settings.pages || []);
   renderPages();
   const f = $('pages-form').elements;

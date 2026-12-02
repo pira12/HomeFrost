@@ -16,7 +16,7 @@ test('themeOf: defaults, clamping, and junk rejected', () => {
 
 test('themeParts and themeCss: attributes, variables, wallpaper image', () => {
   const p = themeParts({ themeMode: 'light', wallpaper: 'colors', wallColors: ['#111111', '#222222', '#333333', '#444444', '#555555'], wallMotion: false, accent: '#FF00AA', glassOpacity: 150 });
-  assert.deepEqual(p.attrs, { 'data-wall': 'colors', 'data-motion': 'off', 'data-glass': 'frosted', 'data-theme': 'light' });
+  assert.deepEqual(p.attrs, { 'data-wall': 'colors', 'data-motion': 'off', 'data-effect': 'none', 'data-glass': 'frosted', 'data-theme': 'light' });
   assert.equal(p.vars['--c4'], '#555555');
   assert.equal(p.vars['--accent'], '#ff00aa');
   assert.equal(p.vars['--glass-k'], '1.5');
@@ -99,4 +99,23 @@ test('glass style: frosted by default, smoked on request, anything else frosted'
   const css = fs.readFileSync(new URL('../../public/css/glass.css', import.meta.url), 'utf8');
   assert.match(css, /@media \(prefers-color-scheme: dark\) \{\s*:root\[data-glass="smoked"\]:not\(\[data-theme="light"\]\)/);
   assert.match(css, /:root\[data-glass="smoked"\]\[data-theme="dark"\] \{/);
+});
+
+test('animated wallpapers: the effect setting, and the older moving-glow switch', async () => {
+  const { themeOf, themeParts, WALL_EFFECTS } = await import('../../public/js/theme.js');
+  const { applySettings } = await import('../../lib/settings.js');
+  const { defaults } = await import('../../lib/store.js');
+  assert.deepEqual(Object.keys(WALL_EFFECTS), ['none', 'glow', 'aurora', 'stars', 'waves', 'bokeh']);
+  // before there was a choice: the switch decides
+  assert.equal(themeOf({}).wallEffect, 'glow');
+  assert.equal(themeOf({ wallMotion: false }).wallEffect, 'none');
+  // a chosen effect wins; unknown ones fall back
+  assert.equal(themeOf({ wallMotion: false, wallEffect: 'stars' }).wallEffect, 'stars');
+  assert.equal(themeOf({ wallEffect: 'fireworks' }).wallEffect, 'glow');
+  // the CSS glows only drift with "glow"
+  assert.equal(themeParts({ wallEffect: 'glow' }).attrs['data-motion'], 'on');
+  assert.deepEqual([themeParts({ wallEffect: 'aurora' }).attrs['data-motion'], themeParts({ wallEffect: 'aurora' }).attrs['data-effect']], ['off', 'aurora']);
+  const s = defaults().settings;
+  assert.equal(applySettings(s, { wallEffect: 'waves' }).settings.wallEffect, 'waves');
+  assert.equal(applySettings(s, { wallEffect: '<script>' }).settings.wallEffect, 'glow');
 });

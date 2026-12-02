@@ -57,9 +57,13 @@ test.describe('alerts', () => {
   test('the form explains each service, sends a test and saves', async ({ page }) => {
     const errors = collectErrors(page);
     const url = `http://127.0.0.1:${hook.address().port}/hook`;
-    await openTab(page, 'discovery');
+    await openTab(page, 'status');
     const form = page.locator('#alerts-form');
     await expect(form.getByRole('heading', { name: 'Alerts' })).toBeVisible();
+    // switched off, the card shows only its heading; switching it on opens it
+    await expect(form.locator('select[name=kind]')).toBeHidden();
+    await form.locator('input[name=enabled]').check();
+    await expect(form.locator('.unsaved-note')).toHaveText('Not saved yet');
 
     await form.locator('select[name=kind]').selectOption('discord');
     await expect(form.locator('#alerts-token-field')).toBeHidden();
@@ -73,14 +77,14 @@ test.describe('alerts', () => {
     await expect(page.getByText('Test alert sent')).toBeVisible();
     expect(received.at(-1)).toMatchObject({ path: '/hook', auth: 'Bearer e2e-token', body: { event: 'test', title: 'HomeFrost test alert' } });
 
-    await form.locator('input[name=enabled]').check();
     await form.locator('select[name=graceMinutes]').selectOption('5');
     const saved = page.waitForResponse((r) => r.url().endsWith('/api/admin/settings') && r.request().method() === 'PUT');
     await form.getByRole('button', { name: 'Save' }).click();
     expect((await saved).ok()).toBe(true);
+    await expect(form.locator('.unsaved-note')).toHaveCount(0);
 
     await page.reload();
-    await page.locator('[role=tab][data-tab="discovery"]').click();
+    await expect(page.locator('section[data-tab="status"]')).toBeVisible(); // the tab is kept in the address
     await expect(form.locator('input[name=url]')).toHaveValue(url);
     await expect(form.locator('select[name=graceMinutes]')).toHaveValue('5');
     await expect(form.locator('input[name=enabled]')).toBeChecked();
@@ -90,8 +94,9 @@ test.describe('alerts', () => {
   });
 
   test('a test to an address that does not answer says why', async ({ page }) => {
-    await openTab(page, 'discovery');
+    await openTab(page, 'status');
     const form = page.locator('#alerts-form');
+    await form.locator('input[name=enabled]').check();
     await form.locator('select[name=kind]').selectOption('webhook');
     await form.locator('input[name=url]').fill('http://127.0.0.1:9/nothing-here');
     await form.locator('#alerts-test').click();

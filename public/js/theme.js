@@ -9,7 +9,8 @@ export const THEME_DEFAULTS = {
   wallColors: ['#1a1446', '#6a3cff', '#00c2ff', '#ff4fa0', '#19e6b0'], // background + four glows, for "colors"
   wallBlur: 0,                // px, 0-30, for image wallpapers mostly
   wallBrightness: 100,        // %, 40-130
-  wallMotion: true,           // the glows drift slowly
+  wallMotion: true,           // the glows drift slowly (older setting: wallEffect 'glow' or 'none')
+  wallEffect: '',             // animation over the wallpaper, see WALL_EFFECTS; '' = from wallMotion
   glassTone: 'frosted',       // frosted (light tint) | smoked (dark tint, used while the page is dark)
   glassOpacity: 100,          // %, 30-200 of the default glass tint
   glassBlur: 28,              // px, 0-60
@@ -37,6 +38,16 @@ export const FONTS = {
   mono: { name: 'Mono', stack: '"HF JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Consolas, monospace' },
 };
 
+// Animations over the wallpaper. 'glow' is CSS (the glows drift); the others are drawn by public/js/wall-effects.js.
+export const WALL_EFFECTS = {
+  none: 'Still',
+  glow: 'Drifting glow',
+  aurora: 'Aurora',
+  stars: 'Starfield',
+  waves: 'Waves',
+  bokeh: 'Floating lights',
+};
+
 export const WALLPAPERS = ['aurora', 'ocean', 'sunset', 'graphite', 'forest', 'rose', 'midnight', 'dawn', 'colors', 'custom'];
 
 // One-click themes in the admin page. Only fields listed here change; everything else stays.
@@ -52,6 +63,10 @@ export const PRESETS = [
   { id: 'frost', name: 'Frost', wallpaper: 'colors', wallColors: ['#0e1a2b', '#5ac8fa', '#a0e7ff', '#ffffff', '#3a6df0'], accent: '#5ac8fa', themeMode: 'auto', glassOpacity: 140 },
   { id: 'neon', name: 'Neon', wallpaper: 'colors', wallColors: ['#08020f', '#ff00c8', '#00f0ff', '#7b2bff', '#00ff95'], accent: '#ff00c8', themeMode: 'dark', glassOpacity: 70, glassTone: 'smoked' },
   { id: 'paper', name: 'Paper', wallpaper: 'colors', wallColors: ['#efe7dc', '#e8c9a0', '#cfe0d4', '#f3d3c8', '#d7d0ea'], accent: '#c2703d', themeMode: 'light', glassOpacity: 120, wallMotion: false },
+  { id: 'night', name: 'Night sky', wallpaper: 'midnight', wallEffect: 'stars', accent: '#7d7aff', themeMode: 'dark', glassTone: 'smoked' },
+  { id: 'northern', name: 'Northern lights', wallpaper: 'forest', wallEffect: 'aurora', accent: '#30d158', themeMode: 'dark', glassTone: 'smoked' },
+  { id: 'lagoon', name: 'Lagoon', wallpaper: 'ocean', wallEffect: 'waves', accent: '#00b4d8', themeMode: 'auto' },
+  { id: 'lanterns', name: 'Lanterns', wallpaper: 'sunset', wallEffect: 'bokeh', accent: '#ff9f0a', themeMode: 'dark' },
   { id: 'mono', name: 'Mono', wallpaper: 'graphite', accent: '#ffffff', themeMode: 'dark', glassOpacity: 60, cornerRadius: 60, glassTone: 'smoked' },
 ];
 
@@ -71,6 +86,7 @@ export function themeOf(s = {}) {
     wallBlur: clamp(s.wallBlur, 0, 30, d.wallBlur),
     wallBrightness: clamp(s.wallBrightness, 40, 130, d.wallBrightness),
     wallMotion: s.wallMotion !== false,
+    wallEffect: Object.hasOwn(WALL_EFFECTS, s.wallEffect) ? s.wallEffect : s.wallMotion !== false ? 'glow' : 'none',
     glassTone: s.glassTone === 'smoked' ? 'smoked' : 'frosted',
     glassOpacity: clamp(s.glassOpacity, 30, 200, d.glassOpacity),
     glassBlur: clamp(s.glassBlur, 0, 60, d.glassBlur),
@@ -93,7 +109,8 @@ export function wallpaperImage(t) {
 /** { attrs, vars } for <html>: attributes (data-theme, data-wall, data-motion) and CSS variables. */
 export function themeParts(settings) {
   const t = themeOf(settings);
-  const attrs = { 'data-wall': t.wallpaper, 'data-motion': t.wallMotion ? 'on' : 'off', 'data-glass': t.glassTone };
+  // The glows drift only with the 'glow' animation; the drawn ones bring their own movement over still glows.
+  const attrs = { 'data-wall': t.wallpaper, 'data-motion': t.wallEffect === 'glow' ? 'on' : 'off', 'data-effect': t.wallEffect, 'data-glass': t.glassTone };
   if (t.themeMode !== 'auto') attrs['data-theme'] = t.themeMode;
   const vars = {
     '--glass-k': String(t.glassOpacity / 100),
@@ -133,6 +150,8 @@ export function applyTheme(settings, root = document.documentElement) {
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   const wall = document.querySelector('.wall');
   if (wall) wall.style.backgroundImage = image ? `url(${JSON.stringify(image)})` : '';
+  // Imported only when a page applies a theme: the server imports this file too.
+  import('./wall-effects.js').then((m) => m.setEffect(themeOf(settings).wallEffect)).catch(() => {});
   const meta = document.querySelector('meta[name="theme-color"]');
   if (meta) meta.content = attrs['data-theme'] === 'light' ? '#eef0ff' : '#0b0d1a';
 }

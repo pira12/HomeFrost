@@ -88,7 +88,7 @@ networks:
 
 Go to `http://<truenas-ip>:7575/admin` and sign in. Your TrueNAS apps show up on `http://<truenas-ip>:7575` within 15 seconds.
 
-Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**) and paste it under **Admin → Discovery → TrueNAS**, with your TrueNAS IP as the address. Docker discovery alone already finds your apps; the key adds TrueNAS's official names, icons, versions and **Update** badges.
+Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**) and paste it under **Admin → Connections → TrueNAS**, with your TrueNAS IP as the address. Docker discovery alone already finds your apps; the key adds TrueNAS's official names, icons, versions and **Update** badges.
 
 ### If it doesn't start
 
@@ -142,7 +142,7 @@ If you prefer, set `ADMIN_PASSWORD` (10 or more characters) for the first start 
 |---|---|---|
 | `PORT` | `7575` | Listen port |
 | `DATA_DIR` | `/data` | Where settings, sessions and the icon cache are stored |
-| `DOCKER_HOST` | `/var/run/docker.sock` | Docker endpoint for discovery, e.g. `tcp://socket-proxy:2375`. An endpoint set in **Admin → Discovery → Docker** takes precedence |
+| `DOCKER_HOST` | `/var/run/docker.sock` | Docker endpoint for discovery, e.g. `tcp://socket-proxy:2375`. An endpoint set in **Admin → Connections → Docker** takes precedence |
 | `ADMIN_PASSWORD` | – | Sets the admin password on first start |
 | `RESET_ADMIN` | – | `1` clears the admin password on start (see below) |
 | `TRUST_PROXY` | – | `1` trusts `X-Forwarded-For`/`X-Forwarded-Proto` from your reverse proxy |

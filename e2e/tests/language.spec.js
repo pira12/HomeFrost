@@ -50,9 +50,9 @@ test.describe('language', () => {
 
   test('the admin page sets it', async ({ page }) => {
     await page.goto('/admin');
-    await page.locator('[role=tab][data-tab="appearance"]').click();
+    await page.locator('[role=tab][data-tab="dashboard"]').click();
     const select = page.locator('select[name=language]');
-    await expect(select.locator('option')).toHaveText(['Automatic (the browser\'s language)', 'English', 'Nederlands', 'Deutsch']);
+    await expect(select.locator('option')).toHaveText(['Automatic (browser)', 'English', 'Nederlands', 'Deutsch']);
     await select.selectOption('nl');
     const saved = page.waitForResponse((r) => r.url().endsWith('/api/admin/settings') && r.request().method() === 'PUT');
     await page.locator('#look-form').getByRole('button', { name: 'Save' }).click();

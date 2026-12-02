@@ -263,3 +263,18 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .uptime-bar .warn { background: #ffd60a; }
 .uptime-bar .bad { background: var(--danger, #ff453a); }
 .uptime-text { font-size: 12px; color: var(--text-2); white-space: nowrap; font-variant-numeric: tabular-nums; }
+
+/* a segmented control with more choices than fit on one line */
+.seg.seg-wrap { display: flex; flex-wrap: wrap; width: auto; border-radius: 18px; }
+
+/* ---------- clearer settings ---------- */
+.tab-intro { margin: -6px 4px 18px; font-size: 14.5px; color: var(--text-2); max-width: 70ch; }
+/* a card that is switched off shows only its heading (and Save, once you've switched it) */
+.card.is-off > :not(.card-head):not(.actions) { display: none; }
+.card.is-off:not(.is-dirty) > .actions { display: none; }
+.card.is-off { gap: 0; }
+/* unsaved changes */
+.card.is-dirty { box-shadow: var(--inner), var(--shadow), 0 0 0 2px color-mix(in srgb, var(--accent) 55%, transparent); }
+.unsaved-note { margin-right: auto; align-self: center; font-size: 13px; font-weight: 650; color: var(--accent); }
+.unsaved-note::before { content: ""; display: inline-block; width: 7px; height: 7px; margin-right: 7px; border-radius: 50%; background: currentColor; vertical-align: 1px; }
+.card-sub { margin: 10px 0 -6px; padding-top: 16px; border-top: 1px solid color-mix(in srgb, var(--text) 12%, transparent); font-size: 15px; font-weight: 700; }
