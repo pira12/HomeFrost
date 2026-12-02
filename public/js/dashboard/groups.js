@@ -15,8 +15,9 @@ export function folderTile(name, apps, page, i) {
   b.dataset.page = page;
   b.dataset.folder = name;
   b.style.setProperty('--i', i);
-  const icons = el('div', 'folder-icons');
-  for (const app of apps.slice(0, 9)) icons.append(iconEl(app, true));
+  // Up to four apps fill a 2×2 grid with icons you can recognise; more get the 3×3 grid of a phone's folder.
+  const icons = el('div', `folder-icons${apps.length <= 4 ? ' four' : ''}`);
+  for (const app of apps.slice(0, apps.length <= 4 ? 4 : 9)) icons.append(iconEl(app, true));
   const meta = el('div', 'meta');
   meta.append(el('div', 'name', name), el('div', 'sub'));
   b.append(icons, meta, el('span', 'dot'));
@@ -64,18 +65,10 @@ export function setFoldButton(section, fold) {
   fold.setAttribute('aria-pressed', String(on));
 }
 
-export async function toggleFolder(section, fold) {
-  const name = section.querySelector('.grid').dataset.group;
-  const list = (st.data.settings.groupFolders || []).filter((x) => x.toLowerCase() !== name.toLowerCase());
-  const on = !section.classList.contains('is-folder');
-  if (on) list.push(name);
-  try {
-    await api('/api/admin/settings', { method: 'PUT', body: { groupFolders: list } });
-    st.data.settings.groupFolders = list;
-    section.classList.toggle('is-folder', on);
-    setFoldButton(section, fold);
-    toast(on ? t('{group} becomes a folder when you press Done', { group: name }) : t('{group} shows its apps again', { group: name }));
-  } catch (e) { toast(e.message, true); }
+// Part of the edit session like every other change: the group shows as a folder at once, Done keeps it, Cancel doesn't.
+export function toggleFolder(section, fold) {
+  section.classList.toggle('is-folder');
+  setFoldButton(section, fold);
 }
 
 // ---------- groups ----------

@@ -9,17 +9,23 @@ import { fillGroupPickers, forgetWidgets, loadWidgets, renderWidgetsForPage, syn
 import { reload, showPage } from './view.js';
 import { t } from '../i18n.js';
 
+// The groups in page order, and the ones shown as folders: compared at Done to save only what changed.
+const groupSections = () => [...document.querySelectorAll('#groups > .group')];
+const groupName = (section) => section.querySelector('.grid').dataset.group;
+const orderSnapshot = () => groupSections().map(groupName).join('\n');
+const folderSnapshot = () => groupSections().filter((s) => s.classList.contains('is-folder')).map(groupName).join('\n');
+
 // group name -> tile ids in order, to save only the groups that changed
 const gridSnapshot = () => Object.fromEntries([...document.querySelectorAll('.group .grid')].map((g) => [g.dataset.group, [...g.querySelectorAll('.tile')].map((t) => t.dataset.appid).join('\n')]));
 
 export function startEditing() {
   if (st.editing || !st.data?.admin) return;
   q.value = ''; closeSuggest(); showPage();
-  st.editState = { widgetOrder: st.widgetList.map((w) => w.id), widgetPages: {}, bookmarkPages: {}, groupPages: {}, groupSizes: {}, grids: gridSnapshot() };
+  st.editState = { widgetOrder: st.widgetList.map((w) => w.id), widgetPages: {}, bookmarkPages: {}, groupPages: {}, groupSizes: {}, grids: gridSnapshot(), groupOrder: orderSnapshot(), folders: folderSnapshot() };
   document.documentElement.classList.add('is-editing');
   $('editbar').classList.remove('hidden');
   $('edit').setAttribute('aria-pressed', 'true');
-  for (const t of document.querySelectorAll('.tile, .w-card, .bm-group')) t.tabIndex = 0;
+  for (const node of document.querySelectorAll('.tile, .w-card, .bm-group')) node.tabIndex = 0;
   const moved = (what, id) => toast(t('{name} moved to {page}', { name: what, page: pageName(id) }));
   st.editing = [
     sortable({
@@ -36,6 +42,12 @@ export function startEditing() {
       containers: () => [...document.querySelectorAll('.group:not(.hidden) .grid')], item: '.tile',
       onChange: ({ from, to }) => { for (const g of [from, to]) g.closest('.group').querySelector('.count').textContent = String(g.querySelectorAll('.tile').length); applySpans(); },
       onDropTarget: ({ item }) => toast(t('To move {group} to another page, pick the page next to the group\'s name.', { group: item.closest('.group').querySelector('h2').firstChild.textContent })),
+    }),
+    // Whole groups, by the handle in their heading (a group is full of tiles that are sortable themselves).
+    sortable({
+      containers: () => [$('groups')], item: '.group', handle: '.group-handle',
+      onChange: () => applySpans(),
+      onDropTarget: () => toast(t('To move a group to another page, pick the page next to its name.')),
     }),
     sortable({
       containers: () => [$('bookmarks')], item: '.bm-group',
@@ -70,13 +82,15 @@ export async function stopEditing(save) {
     body.bookmarkPages = es.bookmarkPages;
     body.groupPages = es.groupPages;
     body.groupSizes = es.groupSizes;
+    if (orderSnapshot() !== es.groupOrder) body.groupOrder = groupSections().map(groupName);
+    if (folderSnapshot() !== es.folders) body.groupFolders = groupSections().filter((s) => s.classList.contains('is-folder')).map(groupName);
   }
   for (const s of st.editing) s.destroy();
   st.editing = null;
   document.documentElement.classList.remove('is-editing');
   $('editbar').classList.add('hidden');
   $('edit').setAttribute('aria-pressed', 'false');
-  for (const t of document.querySelectorAll('.tile, .w-card, .bm-group')) t.removeAttribute('tabindex');
+  for (const node of document.querySelectorAll('.tile, .w-card, .bm-group')) node.removeAttribute('tabindex');
   if (save) {
     try { await api('/api/admin/layout', { method: 'POST', body }); toast(t('Layout saved')); }
     catch (e) { toast(e.message, true); }

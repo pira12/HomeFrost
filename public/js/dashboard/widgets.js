@@ -13,11 +13,11 @@ let loadingWidgets = false;
 let retries = 0;
 
 export function applyBadges() {
-  for (const t of document.querySelectorAll('.tile')) {
-    const text = badgeText(badges[t.dataset.appid]);
-    let b = t.querySelector('.tile-badge');
+  for (const node of document.querySelectorAll('.tile')) {
+    const text = badgeText(badges[node.dataset.appid]);
+    let b = node.querySelector('.tile-badge');
     if (!text) { b?.remove(); continue; }
-    if (!b) { b = el('span', 'tile-badge'); t.querySelector('.tile-icon')?.append(b); }
+    if (!b) { b = el('span', 'tile-badge'); node.querySelector('.tile-icon')?.append(b); }
     if (b.textContent !== text) b.textContent = text;
   }
 }

@@ -110,7 +110,8 @@ html[data-nav="side"] .page-new { width: 76px; font-size: 12px; padding: 8px; }
 
 /* edit mode */
 .editbar { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; padding: 12px 14px 12px 20px; border-radius: var(--radius-l); margin: -16px 0 28px; font-size: 14px; color: var(--text-2); }
-.editbar .spacer { flex: 1; }
+.editbar .spacer { flex: 0 0 0; }
+.editbar > span:first-child { flex: 1 1 320px; min-width: 0; }
 .is-editing .tile, .is-editing .w-card, .is-editing .bm-group { cursor: grab; touch-action: none; user-select: none; -webkit-user-select: none; }
 .is-editing .tile, .is-editing .w-card, .is-editing .bm-group { outline: 1.5px dashed color-mix(in srgb, var(--text) 35%, transparent); outline-offset: 3px; }
 .is-editing .tile:focus-visible, .is-editing .w-card:focus-visible, .is-editing .bm-group:focus-visible { outline: 2px solid var(--accent); }
@@ -197,6 +198,10 @@ html[data-theme="light"][data-nav="bottom"] .pages, html[data-theme="light"][dat
   background: color-mix(in srgb, var(--text) 12%, transparent); box-shadow: var(--inner);
 }
 .folder-icons .app-icon { width: 100%; height: auto; aspect-ratio: 1; border-radius: 4px; box-shadow: none; }
+/* up to four apps: a 2×2 grid, big enough to recognise each icon */
+.folder-icons.four { grid-template-columns: repeat(2, 1fr); gap: 4px; padding: 7px; }
+.folder-icons.four .app-icon { border-radius: 6px; }
+.folder-icons.four .app-icon .mono { font-size: 10px; }
 .folder-icons .app-icon img { inset: 1px; width: calc(100% - 2px); height: calc(100% - 2px); }
 .folder-icons .app-icon .mono { font-size: 7px; }
 
@@ -287,3 +292,45 @@ html[data-width="full"] { --page-width: none; }
     grid-auto-flow: row dense; column-gap: 20px; row-gap: 30px; align-items: stretch; grid-column: auto;
   }
 }
+
+/* ---------- moving groups (edit mode) ---------- */
+.group-handle {
+  display: none; flex: none; width: 26px; height: 26px; margin: -4px -2px -4px -6px; padding: 0; border: 0; border-radius: 8px;
+  background: none; color: var(--text-3); cursor: grab; touch-action: none;
+}
+.group-handle svg { width: 18px; height: 18px; fill: currentColor; display: block; margin: auto; }
+.group-handle:hover, .group-handle:focus-visible { color: var(--text); background: color-mix(in srgb, var(--text) 10%, transparent); outline: none; }
+.group-handle:focus-visible { box-shadow: 0 0 0 2px var(--accent); }
+.is-editing .group-handle { display: inline-block; }
+.is-editing #groups > .group.drag-source { opacity: .35; }
+
+/* ---------- a group that is a folder, while editing ----------
+   It shows as an open folder at once: a tinted box with a folder mark, its apps inside. On the dashboard it is one folder tile. */
+.is-editing #groups > .group.is-folder {
+  padding: 12px 12px 14px; outline-color: color-mix(in srgb, var(--accent) 55%, transparent); outline-style: solid;
+  background: color-mix(in srgb, var(--accent) 10%, color-mix(in srgb, var(--text) 6%, transparent));
+}
+.is-editing #groups > .group.is-folder > h2 { margin-left: 2px; }
+.is-editing #groups > .group.is-folder .group-title::before {
+  content: ""; display: inline-block; width: 16px; height: 14px; margin-right: 7px; vertical-align: -1px; border-radius: 3px 3px 4px 4px;
+  background: color-mix(in srgb, var(--accent) 70%, var(--text));
+  -webkit-mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath d='M0 2a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+          mask: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 14'%3E%3Cpath d='M0 2a2 2 0 0 1 2-2h4l2 2h6a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H2a2 2 0 0 1-2-2z'/%3E%3C/svg%3E") center / contain no-repeat;
+}
+.is-editing #groups > .group.is-folder .tile { padding: 10px 12px; }
+.is-editing #groups > .group.is-folder .tile .app-icon { width: 40px; height: 40px; }
+
+/* ---------- phones: two columns of compact tiles ---------- */
+@media (max-width: 640px) {
+  .content, html .content > .apps { --unit: 140px; column-gap: 12px; }
+  #bookmarks > .bm-group { grid-column: 1 / -1; }
+  .tile { gap: 8px; padding: 14px 8px 12px; }
+  .tile .name { font-size: 14px; }
+  .tile .dot { top: 10px; right: 10px; }
+}
+@media (max-width: 640px) {
+  .folder-tile { text-align: center; }
+}
+/* a group one column wide: "Remove" becomes a ✕ so the heading stays on one line (screen readers still hear "Remove") */
+.is-editing #groups > .group[data-span="1"] .group-remove { font-size: 0; padding: 5px 9px; line-height: 1; }
+.is-editing #groups > .group[data-span="1"] .group-remove::before { content: "✕"; font-size: 12px; font-weight: 700; }

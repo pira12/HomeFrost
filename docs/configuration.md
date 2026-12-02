@@ -208,18 +208,18 @@ Bookmarks are compact lists of plain links, shown below your apps: documentation
 
 When you're signed in as admin, the dashboard shows an extra **Edit layout** button next to the gear. In edit mode:
 
-- **drag** widgets, app tiles and bookmark groups to reorder them,
+- **drag** widgets, app tiles and bookmark groups to reorder them, and **whole groups by the ⠿ handle** before their name,
 - drop an app into **another group** to move it there,
 - drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
 - focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end),
 - **drag the handle on a group's right edge** to make it any number of columns wide (on phones every group is full width),
 - add a group with **+ Add group**, or remove one with **Remove** next to its name,
-- **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile,
+- **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile: it turns into an open folder (a tinted box with a folder mark) straight away, and becomes a folder tile when you press Done,
 - press **Hide** on a tile to take an app off the dashboard right away (for example one that's down for now). It stays in **Admin → Apps**, under **Hidden**, where you can show it again.
 
 In edit mode a tap or click on a tile never opens the app, so you can grab tiles without launching them.
 
-**Done** saves the new order and group widths; **Cancel** throws them away. Renaming, adding and removing a group, making a folder and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
+**Done** saves the new order of apps, groups, widgets and bookmarks, group widths and folders; **Cancel** throws them away. Renaming, adding and removing a group and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
 
 ![Editing the layout](images/edit-mode.webp)
 
@@ -234,7 +234,8 @@ HomeFrost sorts discovered apps into groups by what they do (Media, Network, Mon
 - **One grid for everything**: the page is divided into columns exactly one app tile wide. Tiles, widgets (small = 1 column, medium = 2, large = the whole row), folders and bookmark groups all snap to them, and fill empty space next to each other.
 - **Side by side**: a group is as many columns wide as it has apps, so small groups share a row and the page stays short. Turn this off under **Appearance → General → Put small groups side by side** to give every group its own row.
 - **Resize a group** by dragging the handle on its right edge in edit mode; it snaps to whole columns, and a width you set always wins. Double-click the handle to go back to the automatic width. The arrow keys on the focused handle work too.
-- **Show a group as a folder**, like on an iPhone: one tile with small icons of its apps, which opens on click. The folder shows how many of its apps are down. Folders sit next to each other, and search still finds the apps inside them.
+- **Move a group** by dragging the ⠿ handle before its name in edit mode, or focus the handle and use the arrow keys (Home/End for the start or end). The order is saved on Done, and is the same as **Group order** under Admin → Appearance → General.
+- **Show a group as a folder**, like on an iPhone: one tile with the icons of its apps (up to four large, more as a 3×3 grid), which opens on click. The folder sits in its group's place, so you put it where you want by moving the group. It shows how many of its apps are down, and search still finds the apps inside it.
 
 ## Search
 

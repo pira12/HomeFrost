@@ -578,6 +578,15 @@ async function api(req, res, url) {
     if (b.groupSizes && typeof b.groupSizes === 'object') {
       state.settings.groupSizes = cleanGroupSizes({ ...state.settings.groupSizes, ...b.groupSizes });
     }
+    // Groups dragged into a new order, and groups made into folders (or back), checked like an admin-page save.
+    const groupPatch = {};
+    if (Array.isArray(b.groupOrder)) groupPatch.groupOrder = b.groupOrder;
+    if (Array.isArray(b.groupFolders)) groupPatch.groupFolders = b.groupFolders;
+    if (Object.keys(groupPatch).length) {
+      const { settings } = applySettings(state.settings, groupPatch);
+      if ('groupOrder' in groupPatch) state.settings.groupOrder = settings.groupOrder;
+      if ('groupFolders' in groupPatch) state.settings.groupFolders = settings.groupFolders;
+    }
     persist();
     return send(res, 200, { ok: true });
   }

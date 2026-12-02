@@ -8,6 +8,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Added
 
+- **Move whole groups** in edit mode by the ⠿ handle before their name, or with the arrow keys; saved on Done.
 - **Dashboard in Dutch and German**: Appearance → Language (Automatic follows the browser). The dashboard and every widget are translated; dates and numbers follow the language. The admin page stays English. Adding a language is one file; see the development guide.
 - **Alerts**: a message to ntfy, Gotify, Discord or any webhook when an app goes down and when it's back (Admin → Discovery → Alerts), with a grace period, one summary when many apps go down at once, and a **Send a test** button. While alerts are on, status checks keep running without anyone looking at the dashboard.
 - **Uptime history**: a week of status checks per app, kept across restarts. Tile tooltips show the 24-hour uptime, and Admin → Apps shows a bar per app, one segment per hour.
@@ -36,6 +37,8 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Changed
 
+- **Folders**: **Make folder** in edit mode shows the group as an open folder straight away, and is saved on Done like every other layout change (Cancel undoes it). Each folder now sits in its own group's place instead of all folders gathering in one row, and folders with up to four apps show their icons large in a 2×2 grid.
+- **Phones**: apps sit two to a row as compact tiles again, instead of one large card per row.
 - `public/js/dashboard.js` is split into modules under `public/js/dashboard/`, one per part of the dashboard.
 - **One clean grid**: the page has columns exactly one app tile wide, and app tiles, widgets, folders and bookmark groups all snap to them, so everything lines up. They fill empty space next to each other instead of each starting a new row, and cards in a row are equally tall. Folders got a heading like other groups.
 - **System widget**: real CPU use instead of the load average, memory without the ZFS cache (shown apart, like TrueNAS does), your TrueNAS pools with their usable space instead of HomeFrost's data folder, and the TrueNAS name instead of the container's ID.
@@ -47,6 +50,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Fixed
 
+- Dragging widgets and bookmark groups with the mouse in edit mode did nothing (the keyboard still worked).
 - Web search: after a folder had been opened, Enter opened an app from that folder instead of searching the web, and search suggestions stopped appearing.
 - A folder's "down" count now matches the dots on its tiles: a running container whose status check can't reach it no longer counts as down.
 - Dragging in a single column (or a full-width widget) now uses the top and bottom half of each item to decide where it lands.

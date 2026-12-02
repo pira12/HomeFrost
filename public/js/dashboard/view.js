@@ -50,13 +50,13 @@ function render() {
   const root = $('groups');
   root.replaceChildren();
   const folders = new Set((settings.groupFolders || []).map((x) => x.toLowerCase()));
-  let folderGrid = null;
   let i = 0;
   for (const g of sortGroups([...byGroup.keys()], settings.groupOrder)) {
     const list = byGroup.get(g).sort(byOrder);
     const section = el('section', 'group');
     section.dataset.page = pageOfGroup(g);
     const h = el('h2');
+    h.append(groupHandle(g));
     const title = el('span', 'group-title', g);
     title.addEventListener('click', () => { if (st.editing) renameGroupInline(section); });
     h.append(title, el('span', 'count', String(list.length)));
@@ -82,25 +82,16 @@ function render() {
     grid.dataset.group = g;
     for (const app of list) grid.append(tile(app, i++, settings));
     section.append(h, grid);
-    // A group shown as a folder: one folder tile (folders sit side by side where the first one is), while its
-    // section stays in the page for search and edit mode.
-    if (folders.has(g.toLowerCase())) {
-      section.classList.add('is-folder');
-      if (!folderGrid) {
-        const row = el('section', 'folder-row');
-        const h = el('h2');
-        h.append(el('span', 'group-title', t('Folders')));
-        folderGrid = el('div', 'grid');
-        row.append(h, folderGrid);
-        root.append(row);
-      }
-      folderGrid.append(folderTile(g, list, section.dataset.page, i++));
-    }
+    const isFolder = folders.has(g.toLowerCase());
+    section.classList.toggle('is-folder', isFolder);
     setFoldButton(section, fold);
     const size = settings.groupSizes?.[g.toLowerCase()];
     if (size) section.dataset.size = String(size);
     section.append(resizeGrip(section));
     root.append(section);
+    // A group shown as a folder: a folder tile in the group's own place. The group's section stays in the
+    // page, hidden, for search and edit mode (where it shows as an open folder).
+    if (isFolder) root.append(folderSlot(g, list, section.dataset.page, i++));
   }
   applySpans();
   const add = el('button', 'group-add', t('+ Add group'));
@@ -120,6 +111,39 @@ function render() {
   if (!document.documentElement.classList.contains('is-loaded')) setTimeout(() => document.documentElement.classList.add('is-loaded'), 700 + i * 25);
 }
 
+// The handle a group is dragged by in edit mode (or moved with the arrow keys).
+function groupHandle(name) {
+  const b = el('button', 'group-handle drag-handle');
+  b.type = 'button';
+  b.setAttribute('aria-label', t('Move {group}. Drag, or use the arrow keys.', { group: name }));
+  b.title = t('Drag to move this group');
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 24 24');
+  svg.setAttribute('aria-hidden', 'true');
+  for (const y of [6, 12, 18]) for (const x of [9, 15]) {
+    const c = document.createElementNS(NS, 'circle');
+    c.setAttribute('cx', x); c.setAttribute('cy', y); c.setAttribute('r', '1.6');
+    svg.append(c);
+  }
+  b.append(svg);
+  return b;
+}
+
+// A folder in its group's place: a heading-sized gap (so it lines up with the groups beside it) and the folder tile.
+function folderSlot(name, apps, page, i) {
+  const slot = el('section', 'folder-row');
+  slot.dataset.page = page;
+  slot.dataset.folder = name;
+  const h = el('h2');
+  h.setAttribute('aria-hidden', 'true');
+  h.append('\u00a0');
+  const grid = el('div', 'grid');
+  grid.append(folderTile(name, apps, page, i));
+  slot.append(h, grid);
+  return slot;
+}
+
 // Shows the current page, or everything matching the search across all pages.
 export function showPage() {
   const term = q.value.trim().toLowerCase();
@@ -132,9 +156,9 @@ export function showPage() {
       continue;
     }
     let visible = 0;
-    for (const t of section.querySelectorAll('.tile')) {
-      const show = term ? t.dataset.search.includes(term) : onPage(section);
-      t.classList.toggle('hidden', !show);
+    for (const node of section.querySelectorAll('.tile')) {
+      const show = term ? node.dataset.search.includes(term) : onPage(section);
+      node.classList.toggle('hidden', !show);
       if (show) visible++;
     }
     section.classList.toggle('hidden', visible === 0 && !(st.editing && onPage(section)));
