@@ -8,6 +8,7 @@ import path from 'node:path';
 const PORT = Number(process.env.E2E_PORT || 7599);
 const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'homefrost-e2e-'));
 export const ADMIN_PASSWORD = 'e2e-password-123';
+export const BASE_URL = `http://127.0.0.1:${PORT}`;
 
 export default defineConfig({
   testDir: './tests',
@@ -17,7 +18,7 @@ export default defineConfig({
   retries: process.env.CI ? 1 : 0,
   reporter: process.env.CI ? [['list'], ['html', { open: 'never' }]] : 'list',
   use: {
-    baseURL: `http://127.0.0.1:${PORT}`,
+    baseURL: BASE_URL,
     trace: 'retain-on-failure',
     ...devices['Desktop Chrome'],
   },

@@ -1,5 +1,5 @@
 import { expect } from '@playwright/test';
-import { ADMIN_PASSWORD } from '../playwright.config.js';
+import { ADMIN_PASSWORD, BASE_URL } from '../playwright.config.js';
 
 // Signs the browser context in as the admin (the session cookie is shared with the page).
 export async function signIn(page) {
@@ -17,7 +17,7 @@ export async function saveSettings(page, body) {
 // so tests never touch the network. Returns the list of URLs, newest last.
 export async function trapOutsideNavigation(page) {
   const seen = [];
-  const local = new URL(page.context()._options.baseURL || 'http://127.0.0.1').host;
+  const local = new URL(BASE_URL).host;
   await page.context().route('**/*', (route) => {
     const url = new URL(route.request().url());
     if (url.host === local || url.protocol === 'data:' || url.protocol === 'blob:') return route.continue();
