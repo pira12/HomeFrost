@@ -4,8 +4,20 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
 ### Added
 
+- **Upload your own moving wallpaper**: an animated GIF or WebP, or an MP4/WebM video loop (played muted and looping, paused while the tab is hidden, still with reduced motion), next to photos. Up to 25 MB for images and 100 MB for videos, streamed to disk and served with range requests.
+- **Friendlier uploads**: drop a file on the panel or choose one; you see its name and size, a progress bar with a Cancel button, *Checking…*, then *Done* with a preview, or what went wrong (with *Try again* when it was the connection). Problems with the file are explained before anything is sent, with a hint for iPhone (.mov) videos. GIF and WebP are no longer re-encoded, so they keep moving.
+- **Built-in animations**: Look → Theme → Animation puts aurora curtains, a starfield, waves or floating lights over any wallpaper, in its colours (Still and Drifting glow are still there). Four new quick themes use them. Light on the device: small canvases, 30 frames a second at most, paused while the tab is hidden, still with reduced motion.
+- **Clearer settings**: the tabs are now Apps, Widgets, Bookmarks, Look, Dashboard, Connections, Status & alerts and Security, each with a line saying what it's for. Cards that are switched off show only their heading. Unsaved changes are marked on their card, saving one card no longer wipes what you typed in another, and leaving the page with unsaved changes asks first. The open tab is kept in the address.
+- **Move whole groups** in edit mode by the ⠿ handle before their name, or with the arrow keys; saved on Done.
+- **Dashboard in Dutch and German**: Appearance → Language (Automatic follows the browser). The dashboard and every widget are translated; dates and numbers follow the language. The admin page stays English. Adding a language is one file; see the development guide.
+- **Alerts**: a message to ntfy, Gotify, Discord or any webhook when an app goes down and when it's back (Admin → Status & alerts → Alerts), with a grace period, one summary when many apps go down at once, and a **Send a test** button. While alerts are on, status checks keep running without anyone looking at the dashboard.
+- **Uptime history**: a week of status checks per app, kept across restarts. Tile tooltips show the 24-hour uptime, and Admin → Apps shows a bar per app, one segment per hour.
+- **Browser tests** (Playwright, in `e2e/`) for search, folders, pages, edit mode, groups, status checks, alerts and signing in; CI runs them on every pull request.
+- **Ready-made images**: `ghcr.io/viperean/homefrost`, for amd64 and arm64. Installing is now one `compose.yaml` and `docker compose up -d`, and TrueNAS no longer needs a build step. Tags: `:latest` (newest release), `:1.1` and `:1.1.0` to stay on a version, `:edge` for the main branch.
 - **Status checks**: every tile, including your own links, is checked once a minute; down apps are marked and the tooltip shows the response time. Per-app opt-out and separate check URL.
 - **Web search** from the search bar (DuckDuckGo, Google, Bing, Brave, Startpage, Kagi or a custom URL such as SearXNG), opening typed addresses, and optional suggestions fetched by the server.
 - **Pages with a navbar** at the bottom (a floating dock), the side (a rail) or the top. Each page has an icon. Pages can be set up in one click from the app groups, or on the dashboard in edit mode: add a page from the navbar, drop widgets and bookmark groups on a page, move app groups with a menu. Alt+1…9 and swiping switch pages.
@@ -20,24 +32,29 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - **Custom CSS**.
 - New widgets: **Calendar** (iCal plus Sonarr/Radarr/Lidarr), **RSS feeds**, **Notes / to-do** (edited on the dashboard), **Beszel**, **Actual Budget** (via actual-http-api), **Ollama**, **Open WebUI**, **Glances**, **Tautulli**, **Speedtest Tracker**, **Paperless-ngx**, **Audiobookshelf**, **Frigate** and **Portainer**.
 - Custom API widget: **extra requests**, reached with `@name.` paths.
-- **Small groups side by side**: groups with a few apps take only the width they need and share a row (Appearance → General can turn it off). In edit mode, drag a group's right edge to set its width yourself, or double-click it to go back to automatic.
+- **Small groups side by side**: groups with a few apps take only the width they need and share a row (Dashboard → General can turn it off). In edit mode, drag a group's right edge to set its width yourself, or double-click it to go back to automatic.
 - **Website icons**: apps the icon library doesn't know get the icon of their own website.
-- **Widgets beside the apps**: show widgets in a column left or right of the apps on wide screens (Appearance → General → Widgets).
-- **Page width** setting (Narrow, Standard, Wide, Full screen width) under Admin → Appearance → General.
+- **Widgets beside the apps**: show widgets in a column left or right of the apps on wide screens (Dashboard → General → Widgets).
+- **Page width** setting (Narrow, Standard, Wide, Full screen width) under Admin → Dashboard → General.
 - **Groups you control**: add your own groups (kept even while empty), remove groups (their apps move to Apps), rename a group (also for apps discovered into it later), merge two groups, and show any group as an **iOS-style folder** that opens on click. From edit mode on the dashboard or Admin → Apps → Groups.
 - **Hiding apps made easy**: a **Hide** button on every tile in edit mode, and in Admin → Apps a filter for apps that are not responding (with **Hide all**) or hidden. Useful for apps that are down for now, or sites a proxy still lists after they're gone.
 
 ### Changed
 
+- **Folders**: **Make folder** in edit mode shows the group as an open folder straight away, and is saved on Done like every other layout change (Cancel undoes it). Each folder now sits in its own group's place instead of all folders gathering in one row, and folders with up to four apps show their icons large in a 2×2 grid.
+- **Phones**: apps sit two to a row as compact tiles again, instead of one large card per row.
+- `public/js/dashboard.js` is split into modules under `public/js/dashboard/`, one per part of the dashboard.
 - **One clean grid**: the page has columns exactly one app tile wide, and app tiles, widgets, folders and bookmark groups all snap to them, so everything lines up. They fill empty space next to each other instead of each starting a new row, and cards in a row are equally tall. Folders got a heading like other groups.
 - **System widget**: real CPU use instead of the load average, memory without the ZFS cache (shown apart, like TrueNAS does), your TrueNAS pools with their usable space instead of HomeFrost's data folder, and the TrueNAS name instead of the container's ID.
-- Status checks are off until you turn them on (Admin → Discovery → Links). A down app keeps its subtitle and shows its state with a red dot and the tooltip.
+- Status checks are off until you turn them on (Admin → Connections → Links to your apps). A down app keeps its subtitle and shows its state with a red dot and the tooltip.
+- **Install from the published image**: `compose.yaml` uses `ghcr.io/viperean/homefrost:latest` instead of building. To build your own, replace `image:` with `build: .` (see the installation guide).
 - **Safer Docker access by default**: the included compose file no longer gives HomeFrost the Docker socket. A socket proxy that only allows listing containers sits in between, on a private network. HomeFrost reads its endpoint from the new `DOCKER_HOST` variable.
 - The Docker base image is pinned to an exact Node.js and Alpine version, and Dependabot proposes updates for it and for the CI actions every week.
 - `npm run check` fails if an npm dependency is added, or if code imports anything other than Node's built-ins and HomeFrost's own files.
 
 ### Fixed
 
+- Dragging widgets and bookmark groups with the mouse in edit mode did nothing (the keyboard still worked).
 - Web search: after a folder had been opened, Enter opened an app from that folder instead of searching the web, and search suggestions stopped appearing.
 - A folder's "down" count now matches the dots on its tiles: a running container whose status check can't reach it no longer counts as down.
 - Dragging in a single column (or a full-width widget) now uses the top and bottom half of each item to decide where it lands.
@@ -65,3 +82,6 @@ First release.
 - Built-in icon library of ~2000 apps from dashboard-icons, cached locally.
 - Liquid-glass design with four wallpapers or a custom image, light and dark mode, and a mobile layout.
 - One-time setup code, scrypt password hashing, login rate limiting and write-only secrets.
+
+[Unreleased]: https://github.com/viperean/HomeFrost/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/viperean/HomeFrost/releases/tag/v1.1.0

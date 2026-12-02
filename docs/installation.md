@@ -1,6 +1,6 @@
 # Installation
 
-HomeFrost ships as a small Docker image you build yourself. It needs a volume for its settings and, for discovery, a way to list your containers: by default through a small socket proxy that allows nothing else.
+HomeFrost ships as a small Docker image, `ghcr.io/viperean/homefrost`, for amd64 and arm64 (Raspberry Pi, ARM NAS). It needs a volume for its settings and, for discovery, a way to list your containers: by default through a small socket proxy that allows nothing else.
 
 - [Docker Compose (any Docker host)](#docker-compose-any-docker-host)
 - [TrueNAS SCALE](#truenas-scale-2410-or-newer)
@@ -17,8 +17,9 @@ HomeFrost ships as a small Docker image you build yourself. It needs a volume fo
 Works on TrueNAS, Unraid, Synology, a Raspberry Pi or any other machine running Docker.
 
 ```sh
-git clone https://github.com/pira12/HomeFrost.git homefrost && cd homefrost
-docker compose up -d --build
+mkdir homefrost && cd homefrost
+curl -fsSLO https://raw.githubusercontent.com/viperean/HomeFrost/main/compose.yaml
+docker compose up -d
 docker logs homefrost        # shows your one-time setup code
 ```
 
@@ -31,39 +32,22 @@ Open `http://<server>:7575/admin`, enter the setup code from the log and choose 
 
 ## TrueNAS SCALE (24.10 or newer)
 
-TrueNAS's **Install via YAML** can't build an image, so you build it once in the shell and then install the app from YAML. The examples use a pool called `tank`: replace it with your own pool name everywhere (for example `main`).
+The examples use a pool called `tank`: replace it with your own pool name everywhere (for example `main`).
 
 ### 1. Create a dataset
 
 **Datasets → select your pool → Add Dataset**. Name it `homefrost` and set **Dataset Preset** to **Generic**. The Apps and SMB presets use ACLs that can stop the container from writing its settings.
 
-You now have `/mnt/tank/homefrost`. It will hold two folders: `src` (the code, replaced on every update) and `data` (your settings, kept).
+You now have `/mnt/tank/homefrost`. Make a `data` folder in it for your settings: **System → Shell**, then `sudo mkdir -p /mnt/tank/homefrost/data`.
 
-### 2. Get the code and build the image
-
-Open **System → Shell** and paste:
-
-```sh
-cd /mnt/tank/homefrost
-sudo git clone https://github.com/pira12/HomeFrost.git src
-sudo mkdir -p data
-cd src
-sudo docker build -t homefrost:latest .
-sudo docker images homefrost
-```
-
-The last command should show `homefrost   latest`. No `git` on your system? Replace the `git clone` line with `curl -L https://github.com/pira12/HomeFrost/archive/refs/heads/main.tar.gz | sudo tar xz && sudo mv HomeFrost-main src`.
-
-The code must end up in `src` itself. If you download or copy it some other way, it usually lands one folder deeper (`.../HomeFrost` or `.../HomeFrost-main`). Run `docker build` in the folder that contains the `Dockerfile` (`ls Dockerfile` tells you).
-
-### 3. Install the app
+### 2. Install the app
 
 **Apps → Discover Apps → ⋮ → Install via YAML**, name it `homefrost`, and paste:
 
 ```yaml
 services:
   socket-proxy:
-    image: tecnativa/docker-socket-proxy:v0.5.0
+    image: tecnativa/docker-socket-proxy:3.4
     restart: unless-stopped
     environment:
       CONTAINERS: 1
@@ -75,8 +59,7 @@ services:
       - no-new-privileges:true
 
   homefrost:
-    image: homefrost:latest
-    pull_policy: never
+    image: ghcr.io/viperean/homefrost:latest
     restart: unless-stopped
     depends_on:
       - socket-proxy
@@ -98,33 +81,31 @@ networks:
     internal: true
 ```
 
-- `pull_policy: never` makes TrueNAS use the image you built instead of looking for it online. The socket proxy is downloaded as usual.
 - `ADMIN_PASSWORD` sets your admin password on the first start (10 characters or more). Leave the line out to use the one-time setup code from the app's logs instead. Once you've signed in, you can remove it.
 - Port 7575 already taken? Change the first number, e.g. `"7576:7575"`.
 
-### 4. Open it
+### 3. Open it
 
 Go to `http://<truenas-ip>:7575/admin` and sign in. Your TrueNAS apps show up on `http://<truenas-ip>:7575` within 15 seconds.
 
-Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**) and paste it under **Admin → Discovery → TrueNAS**, with your TrueNAS IP as the address. Docker discovery alone already finds your apps; the key adds TrueNAS's official names, icons, versions and **Update** badges.
+Optional, for nicer names and icons: in TrueNAS create an API key (top-right user menu → **API Keys**) and paste it under **Admin → Connections → TrueNAS**, with your TrueNAS IP as the address. Docker discovery alone already finds your apps; the key adds TrueNAS's official names, icons, versions and **Update** badges.
 
 ### If it doesn't start
 
 | You see | Cause | Fix |
 |---|---|---|
-| `pull access denied for homefrost` | The image from step 2 is missing | Run step 2 again, check with `sudo docker images homefrost` |
 | `path ... not found`, `bind source path does not exist` | A path in the YAML doesn't match your pool | Fix the pool name in the `volumes` line |
 | `port is already allocated` | Something else uses port 7575 | Change the first number of the port |
-| Status keeps saying `Restarting` | The app crashes on start | `sudo docker logs --tail 20 ix-homefrost-homefrost-1` shows why; please [open an issue](https://github.com/pira12/HomeFrost/issues/new?template=bug_report.yml) with it |
+| Status keeps saying `Restarting` | The app crashes on start | `sudo docker logs --tail 20 ix-homefrost-homefrost-1` shows why; please [open an issue](https://github.com/viperean/HomeFrost/issues/new?template=bug_report.yml) with it |
 
 Errors from installing are in `sudo tail -n 3 /var/log/app_lifecycle.log`.
 
 ### Updating
 
+In **System → Shell**:
+
 ```sh
-cd /mnt/tank/homefrost/src
-sudo git pull
-sudo docker build -t homefrost:latest .
+sudo docker pull ghcr.io/viperean/homefrost:latest
 ```
 
 Then **Apps → homefrost → Restart**. Your settings stay in `data`.
@@ -140,6 +121,15 @@ npm start        # the real thing; set DATA_DIR to somewhere writable
 
 Without access to a Docker socket there is nothing to discover, but you can still add links and widgets from the admin page.
 
+### Building the image yourself
+
+To run your own changes in Docker, clone the repository and replace `image:` in `compose.yaml` with `build: .`:
+
+```sh
+git clone https://github.com/viperean/HomeFrost.git homefrost && cd homefrost
+docker compose up -d --build
+```
+
 ## First start and the setup code
 
 On first start HomeFrost has no admin password. So that nobody else on your network can claim the admin account, it prints a **one-time setup code** to its log, and the admin page asks for that code before you choose a password.
@@ -152,7 +142,7 @@ If you prefer, set `ADMIN_PASSWORD` (10 or more characters) for the first start 
 |---|---|---|
 | `PORT` | `7575` | Listen port |
 | `DATA_DIR` | `/data` | Where settings, sessions and the icon cache are stored |
-| `DOCKER_HOST` | `/var/run/docker.sock` | Docker endpoint for discovery, e.g. `tcp://socket-proxy:2375`. An endpoint set in **Admin → Discovery → Docker** takes precedence |
+| `DOCKER_HOST` | `/var/run/docker.sock` | Docker endpoint for discovery, e.g. `tcp://socket-proxy:2375`. An endpoint set in **Admin → Connections → Docker** takes precedence |
 | `ADMIN_PASSWORD` | – | Sets the admin password on first start |
 | `RESET_ADMIN` | – | `1` clears the admin password on start (see below) |
 | `TRUST_PROXY` | – | `1` trusts `X-Forwarded-For`/`X-Forwarded-Proto` from your reverse proxy |
@@ -190,9 +180,11 @@ HomeFrost then joins the socket's group on start and keeps running as an unprivi
 
 ```sh
 cd homefrost
-git pull
-docker compose up -d --build
+docker compose pull
+docker compose up -d
 ```
+
+`:latest` is the newest release. To stay on one version, use a tag such as `ghcr.io/viperean/homefrost:1.1` (updates within 1.1) or `:1.1.0` (exactly that). `:edge` follows the main branch and has what's not released yet.
 
 Your settings live in the `data` volume and are kept. Before a big upgrade, download a backup under **Admin → Security → Backup**.
 

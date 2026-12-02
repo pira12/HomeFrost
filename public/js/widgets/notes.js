@@ -2,6 +2,7 @@
 // A signed-in admin edits in place: tick items, add and remove them, or edit the note (saved when you leave the field).
 import { el, empty } from './kit.js';
 import { api, toast } from '../common.js';
+import { t } from '../i18n.js';
 
 async function save(id, patch) {
   try { return await api(`/api/notes/${encodeURIComponent(id)}`, { method: 'PUT', body: patch }); }
@@ -13,16 +14,16 @@ export function render(body, data, { id, canEdit, size }) {
   if (data.view === 'note') {
     const text = String(data.text || '');
     if (!canEdit) {
-      if (!text.trim()) { body.append(empty('No notes yet')); return; }
+      if (!text.trim()) { body.append(empty(t('No notes yet'))); return; }
       body.append(el('div', 'w-notes-text', text));
       return;
     }
     const ta = el('textarea', 'w-notes-edit');
     ta.value = text;
-    ta.placeholder = 'Write a note…';
+    ta.placeholder = t('Write a note…');
     ta.maxLength = 20000;
     ta.rows = size === 'small' ? 4 : 6;
-    ta.setAttribute('aria-label', 'Note');
+    ta.setAttribute('aria-label', t('Note'));
     ta.addEventListener('blur', async () => {
       if (ta.value === text) return;
       if (await save(id, { text: ta.value })) changed();
@@ -52,7 +53,7 @@ export function render(body, data, { id, canEdit, size }) {
       if (canEdit) {
         const rm = el('button', 'w-todo-rm', '×');
         rm.type = 'button';
-        rm.setAttribute('aria-label', `Remove ${it.text}`);
+        rm.setAttribute('aria-label', t('Remove {item}', { item: it.text }));
         rm.addEventListener('click', () => { items = items.filter((x) => x !== it); draw(); persist(); });
         li.append(rm);
       }
@@ -60,20 +61,20 @@ export function render(body, data, { id, canEdit, size }) {
     }
   };
   draw();
-  if (!items.length && !canEdit) { body.append(empty('Nothing to do')); return; }
+  if (!items.length && !canEdit) { body.append(empty(t('Nothing to do'))); return; }
   body.append(list);
   if (canEdit) {
     const form = el('form', 'w-todo-add');
     const input = el('input');
-    input.placeholder = 'Add a to-do';
+    input.placeholder = t('Add a to-do');
     input.maxLength = 300;
-    input.setAttribute('aria-label', 'New to-do');
+    input.setAttribute('aria-label', t('New to-do'));
     form.append(input);
     form.addEventListener('submit', (e) => {
       e.preventDefault();
-      const t = input.value.trim();
-      if (!t) return;
-      items.push({ id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, text: t, done: false });
+      const text = input.value.trim();
+      if (!text) return;
+      items.push({ id: `t${Date.now().toString(36)}${Math.random().toString(36).slice(2, 5)}`, text, done: false });
       input.value = '';
       draw();
       persist();

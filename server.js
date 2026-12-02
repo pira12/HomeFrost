@@ -14,10 +14,11 @@ import { applySettings, adminView, publicView, PAGE_WIDTHS, WIDGET_POSITIONS, cl
 import { appFields, cleanBookmarkGroup, MAX_BOOKMARK_GROUPS } from './lib/apps.js';
 import { createBackup, restoreBackup, cleanNotes } from './lib/backup.js';
 import { StatusChecker, checkTarget } from './lib/status.js';
+import { AlertMonitor, sendAlert, testMessage } from './lib/alerts.js';
 import { createSuggester } from './lib/search.js';
 import * as oidc from './lib/oidc.js';
 import { startIconLibrary, handleIconRequest } from './lib/icons.js';
-import { saveWallpaper, pruneWallpapers, readWallpaper } from './lib/wallpaper.js';
+import { saveWallpaperStream, pruneWallpapers, serveWallpaper } from './lib/wallpaper.js';
 import { themeCss, themeParts } from './public/js/theme.js';
 import * as registry from './lib/widgets/registry.js';
 import { WidgetEngine } from './lib/widgets/engine.js';
@@ -83,7 +84,7 @@ const suggest = createSuggester();
 
 // ---------- helpers ----------
 const SECURITY_HEADERS = {
-  'Content-Security-Policy': "default-src 'self'; img-src * data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
+  'Content-Security-Policy': "default-src 'self'; img-src * data: blob:; style-src 'self'; script-src 'self'; connect-src 'self'; media-src 'self' blob:; manifest-src 'self'; frame-ancestors 'none'; base-uri 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'X-Frame-Options': 'DENY',
   'Referrer-Policy': 'no-referrer',
@@ -155,9 +156,13 @@ function readJson(req, limit = 64 * 1024) {
   });
 }
 
-// Blocks cross-site requests: state-changing calls must be same-origin JSON.
-function sameOrigin(req) {
-  if (!(req.headers['content-type'] || '').startsWith('application/json')) return false;
+// Blocks cross-site requests: state-changing calls must be same-origin JSON. A wallpaper upload sends the file
+// itself instead, with a header of HomeFrost's own: a browser won't add one to a request from another site
+// without a CORS preflight, which HomeFrost never answers.
+function sameOrigin(req, path) {
+  const type = req.headers['content-type'] || '';
+  const upload = path === '/api/admin/wallpaper' && type === 'application/octet-stream' && req.headers['x-homefrost-upload'] === '1';
+  if (!type.startsWith('application/json') && !upload) return false;
   const origin = req.headers.origin;
   if (!origin) return true; // same-origin fetches from older browsers; SameSite=Strict still applies
   try { return new URL(origin).host === req.headers.host; } catch { return false; }
@@ -192,18 +197,49 @@ function allApps({ includeHidden }) {
   return out;
 }
 
+const alertsOn = () => state.settings.alerts.enabled && !!state.settings.alerts.url;
 const statusChecker = new StatusChecker({
   getTargets: () => (state.settings.statusChecks ? allApps({ includeHidden: false }).map((a) => checkTarget(a, state.settings.publicHost)).filter(Boolean) : []),
+  keepAwake: alertsOn, // alerts need checks while nobody has the dashboard open
 });
 statusChecker.start();
 
-function withStatus(apps) {
+// Uptime history survives restarts: saved next to the settings every few minutes and on shutdown.
+const HISTORY_FILE = path.join(store.DATA_DIR, 'status-history.json');
+try { statusChecker.importHistory(JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'))); }
+catch (e) { if (e.code !== 'ENOENT') console.warn(`[homefrost] uptime history not loaded: ${e.message}`); }
+function saveHistory() {
+  if (!statusChecker.changed) return;
+  try {
+    fs.mkdirSync(store.DATA_DIR, { recursive: true, mode: 0o700 });
+    const tmp = `${HISTORY_FILE}.${process.pid}.tmp`;
+    fs.writeFileSync(tmp, JSON.stringify(statusChecker.exportHistory()), { mode: 0o600 });
+    fs.renameSync(tmp, HISTORY_FILE);
+  } catch (e) { console.warn(`[homefrost] uptime history not saved: ${e.message}`); }
+}
+setInterval(saveHistory, 5 * 60 * 1000).unref();
+
+// Alerts: looks at the apps twice a minute, the way their dots show them.
+const alertMonitor = new AlertMonitor({ getConfig: () => state.settings.alerts });
+function alertApps() {
+  const host = state.settings.publicHost;
+  return withStatus(allApps({ includeHidden: false })).map((a) => ({
+    id: a.id, title: a.title, group: a.group,
+    url: host ? (a.url || '').replaceAll('{host}', host) : (a.url || '').includes('{host}') ? '' : a.url || '',
+    down: a.state === 'starting' || a.state === 'stopping' ? null : a.state === 'stopped' || a.state === 'error',
+    error: a.state === 'stopped' ? 'Stopped' : a.status && !a.status.up ? a.status.error || 'Not responding' : a.state === 'error' ? 'Unhealthy' : '',
+  }));
+}
+setInterval(() => { alertMonitor.observe(alertsOn() ? alertApps() : []).catch((e) => console.warn(`[homefrost] alerts: ${e.message}`)); }, 30 * 1000).unref();
+
+function withStatus(apps, { history = false } = {}) {
   if (!state.settings.statusChecks) return apps;
   return apps.map((a) => {
     const target = checkTarget(a, state.settings.publicHost);
     const r = target ? statusChecker.get(target) : null;
     if (!r) return a;
-    const status = { up: r.up, ms: r.ms, error: r.error };
+    const status = { up: r.up, ms: r.ms, error: r.error, uptime: statusChecker.uptime(target) };
+    if (history) status.history = statusChecker.history(target, 24);
     // Links and proxy apps have no container state of their own: the check decides.
     return a.state === 'link' ? { ...a, status, state: r.up ? 'running' : 'error' } : { ...a, status };
   });
@@ -240,7 +276,7 @@ async function api(req, res, url) {
   const p = url.pathname;
   const m = req.method;
 
-  if (m !== 'GET' && !sameOrigin(req)) return fail(res, 403, 'Cross-site request blocked');
+  if (m !== 'GET' && !sameOrigin(req, p)) return fail(res, 403, 'Cross-site request blocked');
 
   if (p === '/api/session' && m === 'GET') {
     return send(res, 200, {
@@ -363,7 +399,8 @@ async function api(req, res, url) {
 
   if (p === '/api/admin/state' && m === 'GET') {
     return send(res, 200, {
-      settings: adminView(state.settings), apps: withStatus(allApps({ includeHidden: true })), status: discovery.status,
+      settings: adminView(state.settings), apps: withStatus(allApps({ includeHidden: true }), { history: true }), status: discovery.status,
+      alertError: alertsOn() ? alertMonitor.lastError : null,
       bookmarks: state.bookmarks, redirectUri: redirectUri(req), trustProxy: TRUST_PROXY,
     });
   }
@@ -383,6 +420,15 @@ async function api(req, res, url) {
     persist();
     await discovery.refresh({ force: true });
     return send(res, 200, { settings: adminView(state.settings), status: discovery.status });
+  }
+
+  if (p === '/api/admin/alerts/test' && m === 'POST') {
+    // Sends a test with what the form holds now, saved or not; an empty token field uses the saved one.
+    const { settings, errors } = applySettings(state.settings, { alerts: { ...(await readJson(req)), enabled: true } });
+    if (errors.length) return fail(res, 400, errors.join('. '));
+    try { await sendAlert(settings.alerts, testMessage()); }
+    catch (e) { return fail(res, 502, `Not sent: ${e.message}`); }
+    return send(res, 200, { ok: true });
   }
 
   if (p === '/api/admin/discover' && m === 'POST') {
@@ -536,14 +582,24 @@ async function api(req, res, url) {
     if (b.groupSizes && typeof b.groupSizes === 'object') {
       state.settings.groupSizes = cleanGroupSizes({ ...state.settings.groupSizes, ...b.groupSizes });
     }
+    // Groups dragged into a new order, and groups made into folders (or back), checked like an admin-page save.
+    const groupPatch = {};
+    if (Array.isArray(b.groupOrder)) groupPatch.groupOrder = b.groupOrder;
+    if (Array.isArray(b.groupFolders)) groupPatch.groupFolders = b.groupFolders;
+    if (Object.keys(groupPatch).length) {
+      const { settings } = applySettings(state.settings, groupPatch);
+      if ('groupOrder' in groupPatch) state.settings.groupOrder = settings.groupOrder;
+      if ('groupFolders' in groupPatch) state.settings.groupFolders = settings.groupFolders;
+    }
     persist();
     return send(res, 200, { ok: true });
   }
 
   // ---- wallpaper upload ----
   if (p === '/api/admin/wallpaper' && m === 'POST') {
-    const b = await readJson(req, 15 * 1024 * 1024);
-    const name = saveWallpaper(b.dataUrl);
+    // the raw file as the body (see sameOrigin); checked and size-capped while it streams to disk
+    if (req.headers['content-type'] !== 'application/octet-stream') return fail(res, 400, 'Send the file itself');
+    const name = await saveWallpaperStream(req);
     state.settings.wallImage = name;
     state.settings.wallpaper = 'custom';
     persist();
@@ -611,7 +667,7 @@ const escAttr = (v) => String(v).replace(/[&"<>]/g, (c) => ({ '&': '&amp;', '"':
 function themed(html) {
   const s = state.settings;
   const { attrs } = themeParts(s);
-  const all = { ...attrs, 'data-nav': ['bottom', 'side', 'top'].includes(s.navPosition) ? s.navPosition : 'bottom', 'data-width': PAGE_WIDTHS.includes(s.pageWidth) ? s.pageWidth : 'standard', 'data-widgets': WIDGET_POSITIONS.includes(s.widgetsPosition) ? s.widgetsPosition : 'top' };
+  const all = { ...attrs, 'data-nav': ['bottom', 'side', 'top'].includes(s.navPosition) ? s.navPosition : 'bottom', 'data-width': PAGE_WIDTHS.includes(s.pageWidth) ? s.pageWidth : 'standard', 'data-widgets': WIDGET_POSITIONS.includes(s.widgetsPosition) ? s.widgetsPosition : 'top', 'data-lang': publicView(s).language };
   const text = Object.entries(all).map(([k, v]) => ` ${k}="${escAttr(v)}"`).join('');
   return html.toString('utf8').replace('<html lang="en">', `<html lang="en"${text}>`);
 }
@@ -677,9 +733,10 @@ const server = http.createServer(async (req, res) => {
     if (url.pathname === '/healthz') return send(res, 200, 'ok', { 'Content-Type': 'text/plain' });
     if (url.pathname.startsWith('/wallpaper/')) {
       if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
-      const img = readWallpaper(url.pathname.slice('/wallpaper/'.length));
-      if (!img) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
-      return send(res, 200, img.body, { 'Content-Type': img.type, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+      const sent = serveWallpaper(req, res, url.pathname.slice('/wallpaper/'.length),
+        { ...SECURITY_HEADERS, 'Cache-Control': 'private, max-age=31536000, immutable', 'Content-Security-Policy': "default-src 'none'; sandbox" });
+      if (!sent) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
+      return;
     }
     if (url.pathname === '/custom.css') return send(res, 200, customCss(), { 'Content-Type': 'text/css; charset=utf-8', 'Cache-Control': 'no-cache' });
     if (url.pathname === '/manifest.webmanifest') return send(res, 200, manifest(), { 'Content-Type': 'application/manifest+json', 'Cache-Control': 'no-cache' });
@@ -691,4 +748,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => console.log(`[homefrost] listening on :${PORT}${discovery.demo ? ' (demo mode)' : ''}`));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { server.close(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveHistory(); server.close(); process.exit(0); });

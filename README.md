@@ -9,7 +9,7 @@ It finds your apps by itself, shows live widgets for the services you run, and i
 [![Node.js 22.4+](https://img.shields.io/badge/node-%E2%89%A522.4-339933?logo=node.js&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](compose.yaml)
 [![Zero dependencies](https://img.shields.io/badge/npm%20dependencies-0-brightgreen)](package.json)
-[![Tests](https://github.com/pira12/HomeFrost/actions/workflows/ci.yml/badge.svg)](https://github.com/pira12/HomeFrost/actions/workflows/ci.yml)
+[![Tests](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml/badge.svg)](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml)
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
 
@@ -31,14 +31,14 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 |---|---|
 | 🔎 **Auto-discovery** | Docker (and Podman) on any host: TrueNAS, Unraid, Synology, a Raspberry Pi… Also finds sites published by **Traefik**, **Nginx Proxy Manager** and **Kubernetes** Ingresses, and gives matching containers their real `https://` address. Optional TrueNAS SCALE integration adds official names, icons, versions and **Update** badges. |
 | 🧩 **41 live widgets** | Clock, weather, system stats, calendar (iCal + Sonarr/Radarr/Lidarr), RSS feeds, notes and to-dos, a Custom API widget, and 34 services including Plex, Jellyfin, Sonarr, qBittorrent, Pi-hole, Proxmox, Home Assistant, Immich, Beszel, Frigate, Paperless-ngx, Portainer and Ollama. |
-| 🟢 **Up/down checks** | Every tile, including links you add yourself, is checked once a minute and shows its response time. Containers also show running, stopped and unhealthy. Widgets can put a badge (queue size, active streams…) on any tile. |
+| 🟢 **Up/down checks and alerts** | Every tile, including links you add yourself, is checked once a minute and shows its response time and a week of uptime history. Containers also show running, stopped and unhealthy. Get a message on **ntfy, Gotify, Discord or any webhook** when an app goes down. Widgets can put a badge (queue size, active streams…) on any tile. |
 | 🗂️ **Pages with a navbar** | Split the dashboard into pages with icons, in a navbar at the bottom, the side or the top. Set them up in one click from your app groups, or drag widgets onto a page right on the dashboard. |
 | ✋ **Drag and drop, bookmarks** | Rearrange widgets, apps and bookmarks by dragging them on the dashboard; add compact bookmark lists for everything that isn't an app. |
 | ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). |
 | 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
 | 🔐 **Sign-in your way** | Password, single sign-on with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID…), or the user name your authenticating reverse proxy sends. |
-| 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, lock-screen-style clock fonts and weights, a 12- or 24-hour clock, eight gradient wallpapers, your own colours or an uploaded photo (with blur and brightness), any accent colour, frosted or smoked (dark) glass with adjustable tint, blur and roundness, all previewed live. Custom CSS for the rest. |
-| 📱 **Everywhere** | A phone layout, and installable as an app (PWA). |
+| 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, lock-screen-style clock fonts and weights, a 12- or 24-hour clock, eight gradient wallpapers, your own colours, or an uploaded photo, animated GIF or video loop (with blur and brightness), moving effects (aurora, starfield, waves, floating lights), any accent colour, frosted or smoked (dark) glass with adjustable tint, blur and roundness, all previewed live. Custom CSS for the rest. |
+| 📱 **Everywhere** | A phone layout, installable as an app (PWA), and a dashboard in English, Dutch or German. |
 | 🖼️ **~2000 app icons** | Matched automatically from [dashboard-icons](https://dashboardicons.com), cached locally and served by HomeFrost itself. |
 | 🔒 **Private by design** | One Node.js process, zero npm dependencies. Your browser only talks to HomeFrost: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
 
@@ -105,10 +105,13 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 You need a machine with Docker and Docker Compose.
 
 ```sh
-git clone https://github.com/pira12/HomeFrost.git homefrost && cd homefrost
-docker compose up -d --build
+mkdir homefrost && cd homefrost
+curl -fsSLO https://raw.githubusercontent.com/viperean/HomeFrost/main/compose.yaml
+docker compose up -d
 docker logs homefrost        # prints your one-time setup code
 ```
+
+The image is `ghcr.io/viperean/homefrost`, for amd64 and arm64 (Raspberry Pi included).
 
 Open `http://<server>:7575/admin`, enter the setup code from the log and choose an admin password. Your containers appear on `http://<server>:7575` straight away.
 

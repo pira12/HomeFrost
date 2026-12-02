@@ -25,9 +25,13 @@ Open the gear button on the dashboard, or go to `/admin` directly. The page has 
 | **Apps** | See every discovered app and your own links. Rename, regroup, change the URL, icon or status check, hide, or add a new link. Under **Groups**, rename or merge groups and show them as folders. Show only apps that are **not responding** (and hide them all at once) or only **hidden** ones. **Scan now** runs discovery immediately. |
 | **Widgets** | Add, edit, reorder and remove widgets. See [Widgets](widgets.md). |
 | **Bookmarks** | Add and edit bookmark groups. |
-| **Discovery** | Docker, TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes; the host name used in app links; status checks. |
-| **Appearance** | Theme (quick themes, light/dark, wallpaper, your own colours or photo, accent, glass), general settings, pages and the navbar, search engine, custom CSS. |
+| **Look** | Theme: quick themes, light/dark, wallpaper (your own colours or photo), animation, accent, glass and fonts. Custom CSS. |
+| **Dashboard** | Title, language, units, layout (groups side by side, widget column, page width, group order), pages and the navbar, search engine. |
+| **Connections** | Docker, TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes; the address discovered apps link to. |
+| **Status & alerts** | Status checks and uptime, and alerts when an app goes down. |
 | **Security** | Require sign-in for the dashboard, password, [single sign-on](sign-in.md), backup and restore, sign out everywhere. |
+
+Each tab starts with a line saying what it's for. A card with a switch in its heading (TrueNAS, Traefik, single sign-on, alerts…) shows only its heading while it is off. When you change something in a card, it says **Not saved yet** next to its Save button until you save; saving another card keeps those changes, and leaving the page asks first. The open tab is part of the address (`/admin#look`), so a reload or a bookmark lands on it.
 
 ![The Apps tab of the admin page](images/admin-apps.webp)
 
@@ -44,13 +48,13 @@ Every container with a **published port** becomes a tile. HomeFrost:
 - marks containers as running, stopped or unhealthy,
 - picks a name and icon from the container, compose-service and image names.
 
-The included compose file connects it through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy), which only allows listing containers (`DOCKER_HOST=tcp://socket-proxy:2375`; see [Installation](installation.md#docker-access)). Without `DOCKER_HOST` it uses `/var/run/docker.sock`. An endpoint entered under **Discovery → Docker** overrides both.
+The included compose file connects it through [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy), which only allows listing containers (`DOCKER_HOST=tcp://socket-proxy:2375`; see [Installation](installation.md#docker-access)). Without `DOCKER_HOST` it uses `/var/run/docker.sock`. An endpoint entered under **Connections → Docker** overrides both.
 
 **Podman** has a Docker-compatible API: mount its socket (for example `/run/podman/podman.sock`, or `$XDG_RUNTIME_DIR/podman/podman.sock` for rootless Podman) into the container and enter that path as the endpoint.
 
 ### TrueNAS SCALE (optional)
 
-With an API key, HomeFrost also asks TrueNAS for its apps and adds official names, icons, versions and **Update** badges. Create a key in TrueNAS (top-right user menu → **API Keys**) and paste it under **Discovery → TrueNAS** together with the TrueNAS address.
+With an API key, HomeFrost also asks TrueNAS for its apps and adds official names, icons, versions and **Update** badges. Create a key in TrueNAS (top-right user menu → **API Keys**) and paste it under **Connections → TrueNAS** together with the TrueNAS address.
 
 The key is always sent over `wss://`, because TrueNAS revokes keys used over plain HTTP. If your TrueNAS uses its self-signed certificate, turn off certificate verification for that connection.
 
@@ -99,7 +103,7 @@ subjects:
 
 ### App links and the host name
 
-Discovered Docker apps link to `http://{host}:<port>`. `{host}` is replaced with the address you opened the dashboard on, so links work from both your LAN and a VPN. To force a fixed host name, set it under **Discovery → Links**.
+Discovered Docker apps link to `http://{host}:<port>`. `{host}` is replaced with the address you opened the dashboard on, so links work from both your LAN and a VPN. To force a fixed host name, set it under **Connections → Links to your apps**.
 
 ## Fine-tuning discovered apps
 
@@ -135,7 +139,7 @@ Only `http(s)` URLs are accepted, from labels as from anywhere else.
 
 ## Status checks
 
-Status checks are **off** until you turn on **Discovery → Links → Check whether apps are up**. Then HomeFrost asks each app's address once a minute, while someone has the dashboard open:
+Status checks are **off** until you turn on **Status & alerts → Status checks**. Then HomeFrost asks each app's address once a minute, while someone has the dashboard open:
 
 - Any HTTP answer below 500 counts as **up**, so a login page answering 401 is up. The tile's tooltip shows the response time.
 - No answer, a refused connection, a timeout or a 5xx error counts as **down**: the tile gets a red dot, and its tooltip says why (for example "Down: Host not found"). The subtitle stays as it is.
@@ -144,11 +148,38 @@ Status checks are **off** until you turn on **Discovery → Links → Check whet
 
 Checks send no credentials and don't verify certificates: they only ask "does it answer?".
 
+### Uptime
+
+HomeFrost remembers how each address answered, per hour, for a week. A tile's tooltip shows its uptime over the last 24 hours when it was less than 100%, and **Admin → Apps** shows a bar for each checked app: one segment per hour, green when every check was answered, yellow from 95%, red below that, grey for hours nobody had the dashboard open (or alerts off). The history is kept in `status-history.json` in the data folder, so it survives updates. It isn't part of backups.
+
+## Alerts
+
+**Status & alerts → Alerts** sends you a message when an app goes down, and when it's back up. It works with:
+
+| Send to | URL | Token |
+|---|---|---|
+| **ntfy** | Your server and topic, e.g. `https://ntfy.sh/my-homelab`. On the public ntfy.sh, pick a topic nobody can guess. | Only for a protected topic (`tk_…`). |
+| **Gotify** | Your Gotify server, e.g. `http://192.168.1.2:8070`. | Gotify → Apps → create an application, copy its token. |
+| **Discord** | A channel webhook: channel settings → Integrations → Webhooks. | — |
+| **Webhook (JSON)** | Any URL. HomeFrost POSTs `{ event, title, text, apps, at }` where `event` is `down`, `up` or `test`. Works with Home Assistant webhooks, n8n, Node-RED and others. | Optional, sent as `Authorization: Bearer …`. |
+
+**Send a test** sends a message with what the form holds, before you save it.
+
+How it decides:
+
+- An app is **down** when its dot is red: a stopped or unhealthy container, or a link (or proxy app) whose status check fails. A running container whose check fails keeps its green dot and doesn't alert, because HomeFrost often can't reach a container's address from inside its own container. Turn on status checks for links to be alerted about them.
+- It must stay down for the **wait** you pick (3 minutes by default), so a restart or an update doesn't wake anyone.
+- Apps that are already down when alerts are turned on, or when HomeFrost starts, are where things stand rather than news: they don't alert until they have been up again.
+- When more than five apps go down at once, for example when a host reboots, you get one message listing them.
+- While alerts are on, status checks keep running even when nobody has the dashboard open.
+
+If a message can't be sent, the Alerts card shows why. The token is stored like other secrets: write-only, and left out of backups unless you include secrets.
+
 ## Pages
 
 Pages keep the dashboard tidy: a *Home* page with your everyday widgets, a *Media* page with Plex and the *arr apps, a *Network* page, and so on. With two or more pages, a navbar appears.
 
-**The navbar** sits where you choose, under **Appearance → Pages → Navbar**:
+**The navbar** sits where you choose, under **Dashboard → Pages → Navbar**:
 
 | Position | Looks like |
 |---|---|
@@ -160,7 +191,7 @@ Pages keep the dashboard tidy: a *Home* page with your everyday widgets, a *Medi
 
 **Setting pages up.** Either way works, and you can mix them:
 
-- **In the admin page** (**Appearance → Pages**): add pages, give each a name and an icon (24 to choose from; a fitting one is picked from the name), and tick the app groups that belong on it. **Make a page per group** sets up a *Home* page plus one page per app group in one click, which is a good starting point to trim down.
+- **In the admin page** (**Dashboard → Pages**): add pages, give each a name and an icon (24 to choose from; a fitting one is picked from the name), and tick the app groups that belong on it. **Make a page per group** sets up a *Home* page plus one page per app group in one click, which is a good starting point to trim down.
 - **On the dashboard**, in edit mode: press **+ Add** in the navbar to add a page, **drop a widget or bookmark group on a page** in the navbar to move it there, and use the **page menu next to a group's name** to move a whole app group.
 
 Rules worth knowing:
@@ -181,18 +212,18 @@ Bookmarks are compact lists of plain links, shown below your apps: documentation
 
 When you're signed in as admin, the dashboard shows an extra **Edit layout** button next to the gear. In edit mode:
 
-- **drag** widgets, app tiles and bookmark groups to reorder them,
+- **drag** widgets, app tiles and bookmark groups to reorder them, and **whole groups by the ⠿ handle** before their name,
 - drop an app into **another group** to move it there,
 - drop a widget or bookmark group **on a page in the navbar** to move it to that page, pick a page in the **menu next to a group's name** to move a whole group, and add pages with **+ Add**,
 - focus an item with Tab and move it with the **arrow keys** (Home/End jump to the start or end),
 - **drag the handle on a group's right edge** to make it any number of columns wide (on phones every group is full width),
 - add a group with **+ Add group**, or remove one with **Remove** next to its name,
-- **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile,
+- **click a group's name** to rename it (also for apps discovered into it later; use another group's name to merge them), and press **Make folder** to show the group as one folder tile: it turns into an open folder (a tinted box with a folder mark) straight away, and becomes a folder tile when you press Done,
 - press **Hide** on a tile to take an app off the dashboard right away (for example one that's down for now). It stays in **Admin → Apps**, under **Hidden**, where you can show it again.
 
 In edit mode a tap or click on a tile never opens the app, so you can grab tiles without launching them.
 
-**Done** saves the new order and group widths; **Cancel** throws them away. Renaming, adding and removing a group, making a folder and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
+**Done** saves the new order of apps, groups, widgets and bookmarks, group widths and folders; **Cancel** throws them away. Renaming, adding and removing a group and hiding an app are saved right away. Changes to discovered apps are stored as overrides, like edits in the admin page.
 
 ![Editing the layout](images/edit-mode.webp)
 
@@ -205,13 +236,14 @@ HomeFrost sorts discovered apps into groups by what they do (Media, Network, Mon
 - **Move an app** to another group by dragging its tile there in edit mode, or by changing **Group** when you edit it.
 - **Rename a group** by clicking its name in edit mode, or under **Admin → Apps → Groups**. The new name sticks for apps discovered into the group later. Rename it to the name of another group to merge the two.
 - **One grid for everything**: the page is divided into columns exactly one app tile wide. Tiles, widgets (small = 1 column, medium = 2, large = the whole row), folders and bookmark groups all snap to them, and fill empty space next to each other.
-- **Side by side**: a group is as many columns wide as it has apps, so small groups share a row and the page stays short. Turn this off under **Appearance → General → Put small groups side by side** to give every group its own row.
+- **Side by side**: a group is as many columns wide as it has apps, so small groups share a row and the page stays short. Turn this off under **Dashboard → General → Put small groups side by side** to give every group its own row.
 - **Resize a group** by dragging the handle on its right edge in edit mode; it snaps to whole columns, and a width you set always wins. Double-click the handle to go back to the automatic width. The arrow keys on the focused handle work too.
-- **Show a group as a folder**, like on an iPhone: one tile with small icons of its apps, which opens on click. The folder shows how many of its apps are down. Folders sit next to each other, and search still finds the apps inside them.
+- **Move a group** by dragging the ⠿ handle before its name in edit mode, or focus the handle and use the arrow keys (Home/End for the start or end). The order is saved on Done, and is the same as **Group order** under Admin → Dashboard → General.
+- **Show a group as a folder**, like on an iPhone: one tile with the icons of its apps (up to four large, more as a 3×3 grid), which opens on click. The folder sits in its group's place, so you put it where you want by moving the group. It shows how many of its apps are down, and search still finds the apps inside it.
 
 ## Search
 
-Typing filters apps and bookmarks as you go. When nothing matches, `Enter` searches the web with the engine chosen under **Appearance → Search**: DuckDuckGo, Google, Bing, Brave Search, Startpage, Kagi, or any engine with a URL like `https://searx.example.com/search?q=%s` (SearXNG, Whoogle…). Typing an address such as `router.lan` or `192.168.1.1:8080` opens it. Set the engine to **Off** to search only your apps.
+Typing filters apps and bookmarks as you go. When nothing matches, `Enter` searches the web with the engine chosen under **Dashboard → Search**: DuckDuckGo, Google, Bing, Brave Search, Startpage, Kagi, or any engine with a URL like `https://searx.example.com/search?q=%s` (SearXNG, Whoogle…). Typing an address such as `router.lan` or `192.168.1.1:8080` opens it. Set the engine to **Off** to search only your apps.
 
 **Suggestions** (off by default) show search suggestions under the search bar. HomeFrost's server fetches them, so the engine sees HomeFrost's address rather than your browser, but it does see what you type.
 
@@ -223,9 +255,13 @@ Icons are matched automatically from the container, compose-service and image na
 
 The server downloads the library index once a week and each icon the first time it is shown, and keeps them in `/data/icons`. Your browser only talks to HomeFrost, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
 
+## Language
+
+**Dashboard → General → Language** shows the dashboard and its widgets in English, Dutch (Nederlands) or German (Deutsch). **Automatic** uses the first of your browser's languages that HomeFrost has, and English otherwise. Dates, times and numbers follow the chosen language. The admin page, and messages that come from the server (such as a widget's error), stay in English. Want another language? See [Translations](development.md#translations); it's one file.
+
 ## Appearance
 
-Everything about the look is under **Appearance → Theme**. Every change shows on the admin page straight away, so you can try things out; **Save theme** puts it on the dashboard, and **Reset to default** brings back the original look.
+Everything about the look is under **Look → Theme**. Every change shows on the admin page straight away, so you can try things out; **Save theme** puts it on the dashboard, and **Reset to default** brings back the original look.
 
 ![The theme editor](images/admin-appearance.webp)
 
@@ -237,9 +273,9 @@ Everything about the look is under **Appearance → Theme**. Every change shows 
 | **Text font** | The same choice for everything else: tiles, widgets, the admin page. |
 | **Time format** | *Automatic* follows your language; *12-hour* shows AM/PM (drawn smaller next to the big clock); *24-hour* shows 13:45. Applies to the clock, the calendar, upcoming episodes and the clock widget (unless that widget has its own format). **Show seconds** adds seconds to the big clock. |
 | **Wallpaper** | Eight built-in gradients, **Your colours** (pick a background and four glow colours, or press **Shuffle** for a random palette that goes together), or **Image**. |
-| **Image** | Upload a photo (JPEG, PNG, WebP, GIF or AVIF, up to 10 MB; bigger photos are scaled down in your browser first) or enter an image address. Uploads are stored in `/data/wallpapers` and served by HomeFrost. |
+| **Your own** | Drop a file on the panel or choose one: a photo (JPEG, PNG, WebP or AVIF), an **animated GIF or WebP**, or a **video loop** (MP4 or WebM). Photos and GIFs can be 25 MB (big photos are made smaller in your browser first; GIF and WebP are never re-encoded, so they keep moving), videos 100 MB. A video plays muted and looping behind the dashboard, pauses while the tab is hidden, and stays on its first frame if your device is set to reduce motion. You see the file's name and size, a progress bar you can cancel, then **Done** with a preview, or what went wrong (with **Try again** when it was the connection). iPhone videos are QuickTime (.mov): export them as MP4 first. Uploads are stored in `/data/wallpapers` and served by HomeFrost. You can also enter the address of an image instead. |
 | **Wallpaper blur / brightness** | Soften or darken a busy photo so tiles stay readable. |
-| **Moving glow** | Turn off the slowly drifting light for a still background. |
+| **Animation** | What moves over the wallpaper, in its own colours: **Still**, **Drifting glow** (the coloured light drifts slowly), **Aurora** (curtains of light), **Starfield** (twinkling stars and the odd shooting star), **Waves** or **Floating lights**. Animations run at most 30 frames a second, pause while the tab is hidden, and stay still if your device is set to reduce motion. The quick themes **Night sky**, **Northern lights**, **Lagoon** and **Lanterns** each come with one. |
 | **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
 | **Glass** | **Style**: *Frosted* (light tint, the default) or *Smoked* (dark tinted panels with more contrast, used while the page is dark; in light mode the glass stays light). **Tint** makes cards clearer or more opaque, **Blur** sets how much the background blurs behind them, **Corner roundness** goes from crisp to pill-shaped. |
 
@@ -255,11 +291,11 @@ The theme is applied before the page draws, so the dashboard never flashes the d
 
 ![Choosing the clock font, weight and time format](images/admin-fonts.webp)
 
-Under **Appearance → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, where **widgets** go (above the apps, or in a column left or right of them on wide screens), the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
+Under **Dashboard → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, where **widgets** go (above the apps, or in a column left or right of them on wide screens), the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
 
 ### Custom CSS
 
-For anything the theme editor doesn't cover, **Appearance → Custom CSS** is loaded after HomeFrost's own styles on the dashboard and the admin page (up to 20,000 characters). The design uses CSS variables you can override, for example:
+For anything the theme editor doesn't cover, **Look → Custom CSS** is loaded after HomeFrost's own styles on the dashboard and the admin page (up to 20,000 characters). The design uses CSS variables you can override, for example:
 
 ```css
 :root { --radius-l: 14px; }                  /* tiles only */
@@ -271,7 +307,7 @@ Useful variables: `--accent`, `--text`, `--text-2`, `--glass`, `--blur`, `--radi
 
 ## Installing as an app
 
-HomeFrost is a Progressive Web App. In Chrome or Edge use **Install app** in the address bar; in Safari on iPhone or iPad use **Share → Add to Home Screen**. It then opens in its own window without browser controls, on the page chosen under **Appearance → Pages → Installed app opens on**.
+HomeFrost is a Progressive Web App. In Chrome or Edge use **Install app** in the address bar; in Safari on iPhone or iPad use **Share → Add to Home Screen**. It then opens in its own window without browser controls, on the page chosen under **Dashboard → Pages → Installed app opens on**.
 
 ## Backup and restore
 
@@ -280,7 +316,7 @@ Under **Security → Backup**, **Download backup** saves all settings, apps, ove
 - API keys, tokens and passwords are left out unless you turn on **Include API keys and passwords**. Keep such a file somewhere safe.
 - **Restore…** replaces everything with the backup's contents. Secrets that the backup doesn't contain are kept from the current server where they still apply, so restoring a backup without secrets on the same server loses nothing.
 - Widgets whose type no longer exists are skipped, and the restore reports what it skipped.
-- An uploaded wallpaper photo is a file on the server, not part of the backup: copy `/data/wallpapers` along if you move servers, or upload it again.
+- An uploaded wallpaper (photo, GIF or video) is a file on the server, not part of the backup: copy `/data/wallpapers` along if you move servers, or upload it again.
 
 The file is also a convenient way to move HomeFrost to another server.
 

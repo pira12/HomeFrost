@@ -3,27 +3,28 @@
 // All-day starts are 'YYYY-MM-DD' (no time zone); timed starts are ISO instants shown in the browser's time zone.
 import { el, empty } from './kit.js';
 import { timeText } from '../common.js';
+import { locale, t } from '../i18n.js';
 
 const DAY = 86400000;
 const localDay = (d) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
 const dayOf = (e) => (e.allDay ? e.start.slice(0, 10) : localDay(new Date(e.start)));
 const color = (e) => `cal-c${Math.abs(Number(e.color) || 0) % 8}`;
-const time = (e) => (e.allDay ? 'All day' : timeText(e.start));
+const time = (e) => (e.allDay ? t('All day') : timeText(e.start));
 
 function dayLabel(iso) {
   const today = new Date(); today.setHours(0, 0, 0, 0);
   const [y, m, d] = iso.split('-').map(Number);
   const date = new Date(y, m - 1, d);
   const diff = Math.round((date - today) / DAY);
-  if (diff === 0) return 'Today';
-  if (diff === 1) return 'Tomorrow';
-  return date.toLocaleDateString([], { weekday: diff < 7 && diff > 0 ? 'long' : 'short', month: diff < 7 && diff > 0 ? undefined : 'short', day: diff < 7 && diff > 0 ? undefined : 'numeric' });
+  if (diff === 0) return t('Today');
+  if (diff === 1) return t('Tomorrow');
+  return date.toLocaleDateString(locale, { weekday: diff < 7 && diff > 0 ? 'long' : 'short', month: diff < 7 && diff > 0 ? undefined : 'short', day: diff < 7 && diff > 0 ? undefined : 'numeric' });
 }
 
 function agenda(body, events, size) {
   const today = localDay(new Date());
   const upcoming = events.filter((e) => dayOf(e) >= today);
-  if (!upcoming.length) { body.append(empty('Nothing coming up')); return; }
+  if (!upcoming.length) { body.append(empty(t('Nothing coming up'))); return; }
   const max = size === 'small' ? 4 : size === 'medium' ? 8 : 14;
   const list = el('div', 'cal-agenda');
   let shown = 0;
@@ -42,7 +43,7 @@ function agenda(body, events, size) {
     list.append(row);
     shown++;
   }
-  if (upcoming.length > shown) list.append(el('div', 'w-more', `+${upcoming.length - shown} more`));
+  if (upcoming.length > shown) list.append(el('div', 'w-more', t('+{n} more', { n: upcoming.length - shown })));
   body.append(list);
 }
 
@@ -56,9 +57,9 @@ function month(body, events, ym, size) {
   for (const e of events) { const d = dayOf(e); if (!byDay.has(d)) byDay.set(d, []); byDay.get(d).push(e); }
   const today = localDay(new Date());
 
-  body.append(el('div', 'cal-month-name', first.toLocaleDateString([], { month: 'long', year: 'numeric' })));
+  body.append(el('div', 'cal-month-name', first.toLocaleDateString(locale, { month: 'long', year: 'numeric' })));
   const grid = el('div', `cal-grid${size === 'large' ? ' roomy' : ''}`);
-  const names = [...Array(7)].map((_, i) => new Date(2024, 0, (mondayFirst ? 1 : 7) + i).toLocaleDateString([], { weekday: size === 'small' ? 'narrow' : 'short' }));
+  const names = [...Array(7)].map((_, i) => new Date(2024, 0, (mondayFirst ? 1 : 7) + i).toLocaleDateString(locale, { weekday: size === 'small' ? 'narrow' : 'short' }));
   for (const n of names) grid.append(el('div', 'cal-wd', n));
   for (let i = 0; i < lead; i++) grid.append(el('div', 'cal-cell empty'));
   for (let d = 1; d <= days; d++) {
@@ -101,5 +102,5 @@ export function render(body, d, { size, view }) {
   const events = Array.isArray(d.events) ? d.events : [];
   if ((d.view || view) === 'month') month(body, events, d.month, size);
   else agenda(body, events, size);
-  if (Array.isArray(d.failed) && d.failed.length) body.append(el('div', 'w-more', `Could not read: ${d.failed.join(', ')}`));
+  if (Array.isArray(d.failed) && d.failed.length) body.append(el('div', 'w-more', t('Could not read: {feeds}', { feeds: d.failed.join(', ') })));
 }

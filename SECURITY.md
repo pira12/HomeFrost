@@ -31,7 +31,7 @@ Only the latest version on the `main` branch receives security fixes.
 - A strict Content-Security-Policy, `X-Frame-Options: DENY` and `nosniff` are always sent.
 - Only `http(s)` links are accepted, so `javascript:` URLs can't be stored. This also applies to links and icons that come from container labels or TrueNAS.
 - All text is rendered as text, never as HTML. This includes feed titles, calendar events and notes.
-- **Wallpaper uploads** are admin-only, at most 10 MB, and accepted only when their first bytes show a JPEG, PNG, WebP, GIF or AVIF image (an SVG or HTML file renamed to .png is refused). They're stored under a hash of their contents and served with a sandboxing Content-Security-Policy.
+- **Wallpaper uploads** are admin-only and accepted only when their first bytes show a JPEG, PNG, WebP, GIF or AVIF image or an MP4 or WebM video (an SVG or HTML file renamed to .png, or a QuickTime file, is refused). Images can be 25 MB and videos 100 MB; the limit is checked while the file streams to disk, and a refused or interrupted upload leaves nothing behind. The file is sent as the request body with a header of HomeFrost's own (`X-HomeFrost-Upload`), which a page on another site can't add without a CORS preflight that HomeFrost never answers; every other change still has to be same-origin JSON. Uploads are stored under a hash of their contents and served with a sandboxing Content-Security-Policy and `nosniff`. Pages may play media only from HomeFrost itself (`media-src 'self' blob:`).
 - **Custom CSS** can only be set by the admin, is served from HomeFrost's own origin, and may not contain `<style>` tags or `@import`.
 - By default the dashboard is readable without signing in, while the admin page always needs your password. To lock the dashboard too, turn on **Security → Require sign-in to view the dashboard**.
 
@@ -52,6 +52,7 @@ Only the latest version on the `main` branch receives security fixes.
 - **Search suggestions** are off by default. When on, HomeFrost's server sends what you type to the chosen search engine, so the engine sees HomeFrost's address, not yours, but it does see the text.
 - **Feeds and calendars** are fetched by the server with the same size limits and timeouts as every other widget, and read by parsers built to stay fast on broken or hostile input, so a bad feed can't stall HomeFrost.
 - Status checks go to any address an app tile has, including addresses from Docker labels. Only "up", the response time and a short error reach the dashboard.
+- **Alerts** are off by default. When on, the server POSTs app names, groups, addresses and the reason they're down to the one URL the admin set (ntfy, Gotify, Discord or a webhook), with certificate checks on and without following redirects to another site. The token is write-only and left out of backups unless you include secrets. While alerts are on, status checks keep running without visitors.
 
 ### Visible without signing in
 

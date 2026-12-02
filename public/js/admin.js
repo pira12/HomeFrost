@@ -2,6 +2,8 @@ import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { initMore, fillMore } from './admin-more.js';
 import { initTheme, fillTheme } from './admin-theme.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
+import { LANGUAGES } from './languages.js';
+import { initForms, fillable, savedForms, saveFailed, updateFolds } from './admin-forms.js';
 
 const $ = (id) => document.getElementById(id);
 const next = new URLSearchParams(location.search).get('next');
@@ -105,11 +107,20 @@ async function openPanel() {
   $('auth').classList.add('hidden');
   $('panel').classList.remove('hidden');
   await refresh();
+  const want = location.hash.slice(1);
+  if (want) showTab(OLD_TABS[want] || want);
 }
 
-// tabs
+// tabs: the open one is in the address (#look, #connections…), so a reload or a link lands there
+const OLD_TABS = { discovery: 'connections', appearance: 'look' }; // links from before the tabs were regrouped
+function showTab(name) {
+  const b = document.querySelector(`[role=tab][data-tab="${CSS.escape(name)}"]`);
+  if (b) b.click();
+}
+window.addEventListener('hashchange', () => { const want = location.hash.slice(1); showTab(OLD_TABS[want] || want); });
 for (const b of document.querySelectorAll('[role=tab]')) {
   b.addEventListener('click', () => {
+    if (location.hash.slice(1) !== b.dataset.tab) history.replaceState(null, '', `#${b.dataset.tab}`);
     for (const t of document.querySelectorAll('[role=tab]')) t.setAttribute('aria-selected', String(t === b));
     for (const s of document.querySelectorAll('section.tab')) s.classList.toggle('hidden', s.dataset.tab !== b.dataset.tab);
   });
@@ -117,6 +128,22 @@ for (const b of document.querySelectorAll('[role=tab]')) {
 
 // ---------------- apps tab ----------------
 const SOURCE = { docker: 'Docker', truenas: 'TrueNAS', manual: 'Manual', traefik: 'Traefik', npm: 'Nginx Proxy Manager', k8s: 'Kubernetes' };
+
+// The last 24 hours of status checks: one segment per hour, coloured by how many checks were answered.
+function uptimeBar(status) {
+  const wrap = el('div', 'uptime');
+  const bar = el('div', 'uptime-bar');
+  const hourNow = new Date().getHours();
+  status.history.forEach((h, i) => {
+    const seg = el('span', h.up == null ? 'none' : h.up === 100 ? 'ok' : h.up >= 95 ? 'warn' : 'bad');
+    const hour = (hourNow - status.history.length + 1 + i + 24) % 24;
+    seg.title = `${String(hour).padStart(2, '0')}:00 · ${h.up == null ? 'not checked' : `${h.up}% up${h.ms != null ? ` · ${h.ms} ms` : ''}`}`;
+    bar.append(seg);
+  });
+  wrap.append(bar, el('span', 'uptime-text', status.uptime != null ? `${status.uptime}% · 24 h` : ''));
+  wrap.setAttribute('aria-label', `Up ${status.uptime ?? '?'}% of checks in the last 24 hours`);
+  return wrap;
+}
 
 function renderApps() {
   const list = $('app-list');
@@ -155,6 +182,7 @@ function renderApps() {
       title.append(chip);
     }
     info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
+    if (app.status?.history?.some((h) => h.up != null)) info.append(uptimeBar(app.status));
     row.append(info, el('span', 'group-name', app.group || ''));
 
     const actions = el('div', 'row-actions');
@@ -367,83 +395,104 @@ function statusLine(box, s) {
 
 function fillForms() {
   const s = st.settings;
-  const dk = $('docker-form').elements;
-  dk.enabled.checked = s.docker.enabled;
-  dk.endpoint.value = s.docker.endpoint || '';
+  const secretInput = (input, isSet, label) => { input.value = ''; input.placeholder = isSet ? 'Saved. Leave empty to keep it.' : label; };
+  // A form with changes you haven't saved keeps them: saving another form must not wipe them.
+  if (fillable('docker-form')) {
+    const dk = $('docker-form').elements;
+    dk.enabled.checked = s.docker.enabled;
+    dk.endpoint.value = s.docker.endpoint || '';
+  }
   statusLine($('docker-status'), st.status.docker);
 
-  const tn = $('truenas-form').elements;
-  tn.enabled.checked = s.truenas.enabled;
-  tn.host.value = s.truenas.host || '';
-  tn.apiKey.value = '';
-  tn.apiKey.placeholder = s.truenas.apiKeySet ? 'Saved. Leave empty to keep it.' : 'Paste your API key';
-  tn.verifyTls.checked = s.truenas.verifyTls;
+  if (fillable('truenas-form')) {
+    const tn = $('truenas-form').elements;
+    tn.enabled.checked = s.truenas.enabled;
+    tn.host.value = s.truenas.host || '';
+    tn.apiKey.value = '';
+    tn.apiKey.placeholder = s.truenas.apiKeySet ? 'Saved. Leave empty to keep it.' : 'Paste your API key';
+    tn.verifyTls.checked = s.truenas.verifyTls;
+  }
   $('clear-key').classList.toggle('hidden', !s.truenas.apiKeySet);
   statusLine($('truenas-status'), st.status.truenas);
 
-  const hf = $('host-form').elements;
-  hf.publicHost.value = s.publicHost || '';
-  hf.statusChecks.checked = !!s.statusChecks;
+  if (fillable('host-form')) $('host-form').elements.publicHost.value = s.publicHost || '';
+  if (fillable('status-form')) $('status-form').elements.statusChecks.checked = !!s.statusChecks;
+  if (fillable('alerts-form')) fillAlerts(s.alerts);
 
-  const secretInput = (input, isSet, label) => { input.value = ''; input.placeholder = isSet ? 'Saved. Leave empty to keep it.' : label; };
-  const tf = $('traefik-form').elements;
-  tf.enabled.checked = s.traefik.enabled; tf.url.value = s.traefik.url; tf.username.value = s.traefik.username;
-  tf.entrypoints.value = s.traefik.entrypoints; tf.verifyTls.checked = s.traefik.verifyTls;
-  secretInput(tf.password, s.traefik.passwordSet, '');
+  if (fillable('traefik-form')) {
+    const tf = $('traefik-form').elements;
+    tf.enabled.checked = s.traefik.enabled; tf.url.value = s.traefik.url; tf.username.value = s.traefik.username;
+    tf.entrypoints.value = s.traefik.entrypoints; tf.verifyTls.checked = s.traefik.verifyTls;
+    secretInput(tf.password, s.traefik.passwordSet, '');
+  }
   $('traefik-form').querySelector('[data-clear]').classList.toggle('hidden', !s.traefik.passwordSet);
   statusLine($('traefik-status'), st.status.traefik);
-  const nf = $('npm-form').elements;
-  nf.enabled.checked = s.npm.enabled; nf.url.value = s.npm.url; nf.email.value = s.npm.email; nf.verifyTls.checked = s.npm.verifyTls;
-  secretInput(nf.password, s.npm.passwordSet, '');
+  if (fillable('npm-form')) {
+    const nf = $('npm-form').elements;
+    nf.enabled.checked = s.npm.enabled; nf.url.value = s.npm.url; nf.email.value = s.npm.email; nf.verifyTls.checked = s.npm.verifyTls;
+    secretInput(nf.password, s.npm.passwordSet, '');
+  }
   $('npm-form').querySelector('[data-clear]').classList.toggle('hidden', !s.npm.passwordSet);
   statusLine($('npm-status'), st.status.npm);
-  const kf = $('kubernetes-form').elements;
-  kf.enabled.checked = s.kubernetes.enabled; kf.apiUrl.value = s.kubernetes.apiUrl; kf.verifyTls.checked = s.kubernetes.verifyTls;
-  secretInput(kf.token, s.kubernetes.tokenSet, '');
+  if (fillable('kubernetes-form')) {
+    const kf = $('kubernetes-form').elements;
+    kf.enabled.checked = s.kubernetes.enabled; kf.apiUrl.value = s.kubernetes.apiUrl; kf.verifyTls.checked = s.kubernetes.verifyTls;
+    secretInput(kf.token, s.kubernetes.tokenSet, '');
+  }
   $('kubernetes-form').querySelector('[data-clear]').classList.toggle('hidden', !s.kubernetes.tokenSet);
   statusLine($('kubernetes-status'), st.status.kubernetes);
 
-  const of = $('oidc-form').elements;
-  of.enabled.checked = s.oidc.enabled; of.issuer.value = s.oidc.issuer; of.clientId.value = s.oidc.clientId; of.label.value = s.oidc.label;
-  of.allowedUsers.value = s.oidc.allowedUsers.join('\n'); of.allowedGroups.value = s.oidc.allowedGroups.join('\n');
-  secretInput(of.clientSecret, s.oidc.clientSecretSet, '');
+  if (fillable('oidc-form')) {
+    const of = $('oidc-form').elements;
+    of.enabled.checked = s.oidc.enabled; of.issuer.value = s.oidc.issuer; of.clientId.value = s.oidc.clientId; of.label.value = s.oidc.label;
+    of.allowedUsers.value = s.oidc.allowedUsers.join('\n'); of.allowedGroups.value = s.oidc.allowedGroups.join('\n');
+    secretInput(of.clientSecret, s.oidc.clientSecretSet, '');
+  }
   $('oidc-form').querySelector('[data-clear]').classList.toggle('hidden', !s.oidc.clientSecretSet);
   $('oidc-redirect').value = st.redirectUri || '';
-  const xf = $('header-form').elements;
-  xf.enabled.checked = s.headerAuth.enabled; xf.header.value = s.headerAuth.header; xf.allowedUsers.value = s.headerAuth.allowedUsers.join('\n');
+  if (fillable('header-form')) {
+    const xf = $('header-form').elements;
+    xf.enabled.checked = s.headerAuth.enabled; xf.header.value = s.headerAuth.header; xf.allowedUsers.value = s.headerAuth.allowedUsers.join('\n');
+  }
   $('header-warning').textContent = st.trustProxy ? '' : 'HomeFrost must run with TRUST_PROXY=1 for this to work, and must only be reachable through the proxy.';
   $('header-warning').classList.toggle('hidden', !!st.trustProxy);
 
-  const sf = $('search-form').elements;
-  sf.engine.value = s.search.engine; sf.customUrl.value = s.search.customUrl; sf.suggestions.checked = s.search.suggestions;
-  $('search-custom').classList.toggle('hidden', s.search.engine !== 'custom');
-  $('css-form').elements.customCss.value = s.customCss || '';
+  if (fillable('search-form')) {
+    const sf = $('search-form').elements;
+    sf.engine.value = s.search.engine; sf.customUrl.value = s.search.customUrl; sf.suggestions.checked = s.search.suggestions;
+    $('search-custom').classList.toggle('hidden', s.search.engine !== 'custom');
+  }
+  if (fillable('css-form')) $('css-form').elements.customCss.value = s.customCss || '';
 
-  const lk = $('look-form').elements;
-  lk.title.value = s.title;
-  lk.openInNewTab.checked = s.openInNewTab;
-  lk.showSystem.checked = s.showSystem;
-  lk.showWidgets.checked = s.showWidgets !== false;
-  lk.units.value = s.units || 'metric';
-  lk.pageWidth.value = s.pageWidth || 'standard';
-  lk.widgetsPosition.value = s.widgetsPosition || 'top';
-  lk.groupsSideBySide.checked = s.groupsSideBySide !== false;
-  lk.groupOrder.value = (s.groupOrder || []).join('\n');
+  if (fillable('look-form')) {
+    const lk = $('look-form').elements;
+    lk.title.value = s.title;
+    lk.openInNewTab.checked = s.openInNewTab;
+    lk.showSystem.checked = s.showSystem;
+    lk.showWidgets.checked = s.showWidgets !== false;
+    lk.units.value = s.units || 'metric';
+    lk.language.value = s.language || 'auto';
+    lk.pageWidth.value = s.pageWidth || 'standard';
+    lk.widgetsPosition.value = s.widgetsPosition || 'top';
+    lk.groupsSideBySide.checked = s.groupsSideBySide !== false;
+    lk.groupOrder.value = (s.groupOrder || []).join('\n');
+  }
 
-
-  $('privacy-form').elements.requireLogin.checked = s.requireLogin;
+  if (fillable('privacy-form')) $('privacy-form').elements.requireLogin.checked = s.requireLogin;
   fillMore(st);
   fillTheme(st);
+  updateFolds();
 }
 
 async function saveSettings(body, message = 'Saved') {
   try {
     const r = await api('/api/admin/settings', { method: 'PUT', body });
     st.settings = r.settings; st.status = r.status;
+    savedForms();
     await refresh();
     toast(message);
     return true;
-  } catch (e) { toast(e.message, true); return false; }
+  } catch (e) { saveFailed(); toast(e.message, true); return false; }
 }
 
 $('docker-form').addEventListener('submit', (e) => {
@@ -466,8 +515,52 @@ $('clear-key').addEventListener('click', () => {
 
 $('host-form').addEventListener('submit', (e) => {
   e.preventDefault();
-  const f = e.target.elements;
-  saveSettings({ publicHost: f.publicHost.value.trim(), statusChecks: f.statusChecks.checked });
+  saveSettings({ publicHost: e.target.elements.publicHost.value.trim() });
+});
+$('status-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  saveSettings({ statusChecks: e.target.elements.statusChecks.checked });
+});
+
+// ---------- alerts ----------
+const ALERT_HELP = {
+  ntfy: { placeholder: 'https://ntfy.sh/my-homelab', url: 'Your ntfy server and topic. Pick a topic name nobody can guess on the public ntfy.sh.', token: 'Only for a protected topic: an access token (tk_…).', label: 'Access token' },
+  gotify: { placeholder: 'http://192.168.1.2:8070', url: 'Your Gotify server.', token: 'Gotify → Apps → create an application and copy its token.', label: 'App token' },
+  discord: { placeholder: 'https://discord.com/api/webhooks/…', url: 'Channel settings → Integrations → Webhooks → New webhook → Copy webhook URL.', token: '', label: '' },
+  webhook: { placeholder: 'https://example.com/hooks/homefrost', url: 'HomeFrost POSTs JSON: { event, title, text, apps, at }. Works with Home Assistant webhooks, n8n, Node-RED and others.', token: 'Optional: sent as "Authorization: Bearer …".', label: 'Bearer token' },
+};
+function alertHelp(kind) {
+  const h = ALERT_HELP[kind] || ALERT_HELP.webhook;
+  const f = $('alerts-form').elements;
+  f.url.placeholder = h.placeholder;
+  $('alerts-url-help').textContent = h.url;
+  $('alerts-token-field').classList.toggle('hidden', !h.token);
+  $('alerts-token-label').textContent = h.label;
+  $('alerts-token-help').textContent = h.token;
+}
+function fillAlerts(a) {
+  const f = $('alerts-form').elements;
+  f.enabled.checked = a.enabled; f.kind.value = a.kind; f.url.value = a.url; f.recovery.checked = a.recovery;
+  f.graceMinutes.value = [...f.graceMinutes.options].some((o) => Number(o.value) === a.graceMinutes) ? String(a.graceMinutes) : '3';
+  f.token.value = '';
+  f.token.placeholder = a.tokenSet ? 'Saved. Leave empty to keep it.' : '';
+  $('alerts-form').querySelector('[data-clear]').classList.toggle('hidden', !a.tokenSet);
+  alertHelp(a.kind);
+  const box = $('alerts-status');
+  const err = st.alertError;
+  box.classList.toggle('hidden', !err);
+  if (err) box.replaceChildren(el('span', 'dot error'), el('span', null, `Last alert not sent: ${err.message}`));
+}
+const readAlerts = (f) => ({ enabled: f.enabled.checked, kind: f.kind.value, url: f.url.value.trim(), token: f.token.value.trim(), graceMinutes: Number(f.graceMinutes.value), recovery: f.recovery.checked });
+$('alerts-form').addEventListener('change', (e) => { if (e.target.name === 'kind') alertHelp(e.target.value); });
+$('alerts-test').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try {
+    await api('/api/admin/alerts/test', { method: 'POST', body: readAlerts($('alerts-form').elements) });
+    toast('Test alert sent. Check that it arrived.');
+  } catch (ex) { toast(ex.message, true); }
+  finally { btn.disabled = false; }
 });
 
 // Traefik, Nginx Proxy Manager, Kubernetes, single sign-on: same pattern, secrets are write-only.
@@ -476,6 +569,7 @@ const forms = {
   traefik: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), username: f.username.value.trim(), password: f.password.value, entrypoints: f.entrypoints.value, verifyTls: f.verifyTls.checked }),
   npm: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), email: f.email.value.trim(), password: f.password.value, verifyTls: f.verifyTls.checked }),
   kubernetes: (f) => ({ enabled: f.enabled.checked, apiUrl: f.apiUrl.value.trim(), token: f.token.value.trim(), verifyTls: f.verifyTls.checked }),
+  alerts: (f) => readAlerts(f),
   oidc: (f) => ({ enabled: f.enabled.checked, issuer: f.issuer.value.trim(), clientId: f.clientId.value.trim(), clientSecret: f.clientSecret.value.trim(), label: f.label.value.trim(), allowedUsers: lines(f.allowedUsers.value), allowedGroups: lines(f.allowedGroups.value) }),
 };
 for (const [key, read] of Object.entries(forms)) {
@@ -521,6 +615,7 @@ $('look-form').addEventListener('submit', (e) => {
     showSystem: f.showSystem.checked,
     showWidgets: f.showWidgets.checked,
     units: f.units.value,
+    language: f.language.value,
     pageWidth: f.pageWidth.value,
     widgetsPosition: f.widgetsPosition.value,
     groupsSideBySide: f.groupsSideBySide.checked,
@@ -550,6 +645,13 @@ $('logout-all').addEventListener('click', async () => {
   showAuth(false);
 });
 
+for (const [code, name] of Object.entries(LANGUAGES)) {
+  const o = el('option', null, name);
+  o.value = code;
+  $('language-select').append(o);
+}
+
+initForms();
 initWidgets({ getState: () => st, svgButton, ICONS });
 initMore({ getState: () => st, refresh, saveSettings, svgButton, ICONS });
 initTheme({ getState: () => st, setState: (settings) => { st.settings = settings; }, saveSettings });

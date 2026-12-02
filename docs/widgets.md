@@ -41,7 +41,7 @@ Each widget has:
 | **Badge** | Some types expose one number (active streams, queue size, failing disks…). You can show it as a badge on any app tile. |
 | **Verify certificate** | On by default. Turn it off only for a service with a self-signed certificate (Proxmox usually has one); it affects only that widget. |
 
-Under **Admin → Appearance** you can hide all widgets with **Show widgets** and choose **Units** (metric or imperial) for the weather.
+Under **Admin → Dashboard → General** you can hide all widgets with **Show widgets** and choose **Units** (metric or imperial) for the weather.
 
 When widgets are hidden and none of them feeds a badge, HomeFrost stops polling your services altogether.
 
@@ -196,4 +196,4 @@ Point it at any URL that returns JSON and pick the values to show. It can send a
 
 ## Missing a service?
 
-Open a [widget request](https://github.com/pira12/HomeFrost/issues/new?template=widget_request.yml), or add it yourself: a widget type is one server-side file and one renderer. See [Adding a widget type](development.md#adding-a-widget-type).
+Open a [widget request](https://github.com/viperean/HomeFrost/issues/new?template=widget_request.yml), or add it yourself: a widget type is one server-side file and one renderer. See [Adding a widget type](development.md#adding-a-widget-type).

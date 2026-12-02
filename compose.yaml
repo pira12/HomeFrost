@@ -16,8 +16,8 @@ services:
       - no-new-privileges:true
 
   homefrost:
-    build: .
-    image: homefrost:latest
+    image: ghcr.io/viperean/homefrost:latest
+    # To run your own build of the code in this folder instead: replace the line above with `build: .`
     container_name: homefrost
     restart: unless-stopped
     depends_on:

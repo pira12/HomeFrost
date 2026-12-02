@@ -14,7 +14,7 @@ HomeFrost is deliberately simple: one Node.js server with **zero npm dependencie
 Requirements: **Node.js 22.4 or newer**. Docker is optional.
 
 ```sh
-git clone https://github.com/pira12/HomeFrost.git && cd HomeFrost
+git clone https://github.com/viperean/HomeFrost.git && cd HomeFrost
 npm run demo      # http://localhost:7575 with sample apps and widgets
 npm test          # the full test suite
 ```
@@ -60,7 +60,17 @@ lib/
     types/               one file per widget type (add a file to add a type)
 public/                  dashboard + admin page (plain HTML/CSS/JS)
   css/glass.css          the glass design system: colours, blur, wallpapers
-  js/dashboard.js        dashboard: pages, search, bookmarks, edit mode
+  js/dashboard.js        dashboard entry point: starts polling
+  js/dashboard/          the dashboard, one module per part
+    view.js              loading and drawing the dashboard; what the page and search show
+    pages.js             pages and the navbar
+    tiles.js             app tiles, bookmark cards, live status
+    layout.js            group widths and the resize handle
+    groups.js            folders; adding, renaming, removing groups
+    widgets.js           widgets and tile badges
+    search.js            the search bar and web search
+    edit.js              edit mode: drag and drop, saving the layout
+    state.js             state the modules share
   js/sortable.js         drag and drop (pointer events + keyboard)
   js/admin*.js           admin page
   icons-app/             app icons for the web app manifest
@@ -69,6 +79,7 @@ public/                  dashboard + admin page (plain HTML/CSS/JS)
     host.js, loader.js   widget cards, view switching, lazy loading
     format.js            number, size and time formatting
     <type>.js            the renderer for each type
+e2e/                     browser tests (Playwright, its own package.json)
 test/                    tests (Node's built-in runner), fixtures and fakes
   lib/                   server modules and end-to-end API tests
   types/                 one file per widget type
@@ -107,6 +118,36 @@ node --test test/types/sonarr.test.js      # one file
 ```
 
 Tests use Node's built-in `node:test` runner. Widget tests replay recorded responses from `test/fixtures/<type>/` through the fake HTTP client in `test/helpers/fake-http.js`, so they never touch the network.
+
+### Browser tests
+
+`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts HomeFrost in demo mode with a fresh data folder on port 7599, and refuses every request that leaves HomeFrost, so it needs no network either. Playwright is the only npm package in the repository, and it stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
+
+```sh
+cd e2e
+npm ci && npx playwright install chromium   # once
+npm test                                    # all browser tests
+npx playwright test --headed -g folder      # watch one test run
+```
+
+CI runs them on every pull request. Changed something in `public/js/`? Add or extend a test there.
+
+## Translations
+
+The dashboard and widgets are translated; the admin page is English only. Text goes through `t()` from `public/js/i18n.js`, with the English text itself as the key:
+
+```js
+import { t, tn } from '../i18n.js';
+empty(t('Nothing playing'));
+t('Next: {title}', { title: item.title });   // placeholders in {braces}
+tn(count, '{n} app', '{n} apps');           // singular/plural by the language's rules
+```
+
+Fixed text in HTML gets `data-i18n="…"` (or `data-i18n-placeholder`, `-title`, `-aria-label`). Each language is one file, `public/js/locales/<code>.js`, mapping English to the translation. Text without a translation shows in English.
+
+`npm test` (`test/lib/i18n.test.js`) finds every `t('…')`, `tn(…)` and `data-i18n` in `public/`, and fails if a language file misses one, still has one nobody uses, or changes a `{placeholder}`. So when you add or change text, add it to each file in `public/js/locales/`; if you can't translate it, say so in the pull request.
+
+**Adding a language:** copy `public/js/locales/nl.js` to `<code>.js` (an ISO 639-1 code), translate the values, and add the code and the language's own name to `public/js/languages.js`.
 
 ## Adding a widget type
 

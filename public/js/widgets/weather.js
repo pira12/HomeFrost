@@ -2,6 +2,7 @@
 //                  data (forecast) = { place, unit, day, days: [{ date, condition, icon, high, low }] }
 // Icons are drawn with DOM calls (8 conditions; sun or moon by day/night).
 import { el, stat, stats, empty, fmt } from './kit.js';
+import { locale, t } from '../i18n.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const node = (tag, attrs, cls) => {
@@ -45,17 +46,17 @@ function now(body, d, size) {
   const wrap = el('div', `w-weather-now size-${size}`);
   const main = el('div', 'w-weather-main');
   main.append(weatherIcon(d.icon, d.day));
-  const t = el('div', 'w-weather-temp');
-  t.append(el('span', 'w-weather-deg', d.temperature == null ? '–' : fmt.number(d.temperature)), el('span', 'w-weather-unit', d.temperature == null ? '' : d.unit || ''));
-  main.append(t);
-  wrap.append(main, el('div', 'w-weather-cond', d.condition || ''));
+  const temp = el('div', 'w-weather-temp');
+  temp.append(el('span', 'w-weather-deg', d.temperature == null ? '–' : fmt.number(d.temperature)), el('span', 'w-weather-unit', d.temperature == null ? '' : d.unit || ''));
+  main.append(temp);
+  wrap.append(main, el('div', 'w-weather-cond', d.condition ? t(d.condition) : ''));
   if (d.place) wrap.append(el('div', 'w-weather-place', d.place));
   if (size !== 'small') {
     const items = [
-      { label: 'Feels like', value: deg(d.feelsLike) },
-      { label: 'Wind', value: d.wind == null ? '–' : fmt.number(d.wind), unit: d.windUnit },
+      { label: t('Feels like'), value: deg(d.feelsLike) },
+      { label: t('Wind'), value: d.wind == null ? '–' : fmt.number(d.wind), unit: d.windUnit },
     ];
-    if (d.today) items.push({ label: 'Today', value: `${deg(d.today.high)} / ${deg(d.today.low)}` });
+    if (d.today) items.push({ label: t('Today'), value: `${deg(d.today.high)} / ${deg(d.today.low)}` });
     wrap.append(stats(size === 'large' ? items : items.slice(0, 2)));
   }
   body.append(wrap);
@@ -63,14 +64,14 @@ function now(body, d, size) {
 
 function forecast(body, d, size) {
   const days = Array.isArray(d.days) ? d.days.slice(0, size === 'small' ? 3 : 5) : [];
-  if (!days.length) { body.append(empty('Forecast unavailable')); return; }
+  if (!days.length) { body.append(empty(t('Forecast unavailable'))); return; }
   const wrap = el('div', `w-weather-days size-${size}`);
   days.forEach((day, i) => {
     const c = el('div', 'w-weather-day');
     const when = new Date(`${day.date}T12:00:00`);
-    const label = i === 0 ? 'Today' : Number.isNaN(when.getTime()) ? day.date : when.toLocaleDateString([], { weekday: 'short' });
+    const label = i === 0 ? t('Today') : Number.isNaN(when.getTime()) ? day.date : when.toLocaleDateString(locale, { weekday: 'short' });
     c.append(el('div', 'w-weather-dow', label), weatherIcon(day.icon, true), el('div', 'w-weather-hi', deg(day.high)), el('div', 'w-weather-lo', deg(day.low)));
-    c.title = day.condition || '';
+    c.title = day.condition ? t(day.condition) : '';
     wrap.append(c);
   });
   body.append(wrap);

@@ -3,19 +3,35 @@
 // Keyboard: focus an item and use the arrow keys to move it; Home/End jump to the start or end.
 //
 //   const s = sortable({ containers: () => [...], item: '.tile', onChange, onDropTarget });
+// With `handle` (a selector inside the item), only the handle starts a drag or moves the item with the keyboard;
+// items that contain other sortables (a group full of tiles) need one.
 //   s.destroy();
 // Elements with [data-drop-target] (navbar tabs) also accept items: dropping there calls
 // onDropTarget({ item, target }) and puts the item back where it came from.
 const DRAG_START_PX = 6;
 
-export function sortable({ containers, item, onChange = () => {}, onDropTarget = null }) {
+export function sortable({ containers, item, handle = null, onChange = () => {}, onDropTarget = null }) {
   let drag = null; // { el, ghost, from, dx, dy, startX, startY, started, pointerId }
   const lists = () => containers().filter(Boolean);
   const itemsOf = (c) => [...c.children].filter((n) => n.matches(item));
 
+  // A container with `display: contents` (the dashboard's groups sit on the page grid that way) has no box of its
+  // own: it covers whatever its children cover.
+  function rectOf(c) {
+    const r = c.getBoundingClientRect();
+    if (r.width || r.height || !c.children.length) return r;
+    let left = Infinity, top = Infinity, right = -Infinity, bottom = -Infinity;
+    for (const n of c.children) {
+      const b = n.getBoundingClientRect();
+      if (!b.width && !b.height) continue;
+      left = Math.min(left, b.left); top = Math.min(top, b.top); right = Math.max(right, b.right); bottom = Math.max(bottom, b.bottom);
+    }
+    return left === Infinity ? r : { left, top, right, bottom, width: right - left, height: bottom - top };
+  }
+
   function containerAt(x, y) {
     for (const c of lists()) {
-      const r = c.getBoundingClientRect();
+      const r = rectOf(c);
       if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return c;
     }
     return null;
@@ -25,7 +41,7 @@ export function sortable({ containers, item, onChange = () => {}, onDropTarget =
     const c = containerAt(x, y);
     if (!c) return;
     const others = itemsOf(c).filter((n) => n !== drag.el);
-    const rowWidth = c.getBoundingClientRect().width;
+    const rowWidth = rectOf(c).width;
     // the first item whose centre comes after the pointer, in reading order; an item as wide as its
     // container (a stacked column) counts its top half as "before" instead of its left half
     const before = others.find((n) => {
@@ -42,6 +58,7 @@ export function sortable({ containers, item, onChange = () => {}, onDropTarget =
   }
 
   function start(e) {
+    if (handle && !e.target.closest(handle)) return;
     const el = e.target.closest(item);
     if (!el || e.button > 0 || !lists().includes(el.parentElement)) return;
     if (e.target.closest('input, textarea, select, button:not(.drag-handle)')) return;
@@ -108,8 +125,8 @@ export function sortable({ containers, item, onChange = () => {}, onDropTarget =
   }
 
   function key(e) {
-    const el = e.target.closest(item);
-    if (!el || el !== e.target || !lists().includes(el.parentElement)) return;
+    const el = handle ? (e.target.matches?.(handle) ? e.target.closest(item) : null) : e.target.closest(item);
+    if (!el || (!handle && el !== e.target) || !lists().includes(el.parentElement)) return;
     const c = el.parentElement;
     const all = lists();
     let moved = true;
@@ -126,7 +143,7 @@ export function sortable({ containers, item, onChange = () => {}, onDropTarget =
     else moved = false;
     if (!moved) return;
     e.preventDefault();
-    el.focus();
+    (handle ? e.target : el).focus();
     onChange({ item: el, from: c, to: el.parentElement });
   }
 
