@@ -108,6 +108,19 @@ node --test test/types/sonarr.test.js      # one file
 
 Tests use Node's built-in `node:test` runner. Widget tests replay recorded responses from `test/fixtures/<type>/` through the fake HTTP client in `test/helpers/fake-http.js`, so they never touch the network.
 
+### Browser tests
+
+`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts HomeFrost in demo mode with a fresh data folder on port 7599, and refuses every request that leaves HomeFrost, so it needs no network either. Playwright is the only npm package in the repository, and it stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
+
+```sh
+cd e2e
+npm ci && npx playwright install chromium   # once
+npm test                                    # all browser tests
+npx playwright test --headed -g folder      # watch one test run
+```
+
+CI runs them on every pull request. Changed something in `public/js/`? Add or extend a test there.
+
 ## Adding a widget type
 
 A widget type is two files, plus a test and a fixture. As an example, here is a hypothetical service called *Example* that reports how many jobs are queued.

@@ -23,6 +23,34 @@ jobs:
         env:
           HOMEFROST_NO_ICON_FETCH: '1'
 
+  e2e:
+    # Browser tests: HomeFrost in demo mode, driven by Playwright in Chromium. Playwright lives in e2e/
+    # with its own package.json, so the app itself keeps zero npm dependencies.
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: e2e
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-node@v7
+        with:
+          node-version: '22'
+          cache: npm
+          cache-dependency-path: e2e/package-lock.json
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npx playwright test
+        env:
+          CI: '1'
+      - uses: actions/upload-artifact@v7
+        if: failure()
+        with:
+          name: playwright-report
+          path: |
+            e2e/playwright-report/
+            e2e/test-results/
+          retention-days: 7
+
   docker:
     runs-on: ubuntu-latest
     steps:
