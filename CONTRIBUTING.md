@@ -4,9 +4,9 @@ Thanks for wanting to help! HomeFrost is a small project and every contribution 
 
 ## Ways to contribute
 
-- **Report a bug**: open a [bug report](https://github.com/pira12/HomeFrost/issues/new?template=bug_report.yml). Include your HomeFrost version, how you run it, and the container log.
-- **Request a widget**: open a [widget request](https://github.com/pira12/HomeFrost/issues/new?template=widget_request.yml) with a link to the service's API docs.
-- **Suggest a feature**: open a [feature request](https://github.com/pira12/HomeFrost/issues/new?template=feature_request.yml). Explain the problem before the solution.
+- **Report a bug**: open a [bug report](https://github.com/viperean/HomeFrost/issues/new?template=bug_report.yml). Include your HomeFrost version, how you run it, and the container log.
+- **Request a widget**: open a [widget request](https://github.com/viperean/HomeFrost/issues/new?template=widget_request.yml) with a link to the service's API docs.
+- **Suggest a feature**: open a [feature request](https://github.com/viperean/HomeFrost/issues/new?template=feature_request.yml). Explain the problem before the solution.
 - **Improve the docs**: typos, unclear steps and missing screenshots are all fair game.
 - **Write code**: pick an open issue, or add a widget type (see the [development guide](docs/development.md#adding-a-widget-type)).
 
@@ -15,7 +15,7 @@ Found a security issue? Please follow [SECURITY.md](SECURITY.md) instead of open
 ## Development setup
 
 ```sh
-git clone https://github.com/pira12/HomeFrost.git && cd HomeFrost
+git clone https://github.com/viperean/HomeFrost.git && cd HomeFrost
 npm run demo     # http://localhost:7575, no Docker needed
 npm test
 ```

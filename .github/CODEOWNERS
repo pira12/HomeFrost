@@ -1,3 +1,3 @@
 # Every change needs the owner's review. With "Require review from Code Owners" in the main branch ruleset,
-# a pull request can only be merged once @pira12 has approved it.
-* @pira12
+# a pull request can only be merged once @viperean has approved it.
+* @viperean

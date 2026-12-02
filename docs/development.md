@@ -14,7 +14,7 @@ HomeFrost is deliberately simple: one Node.js server with **zero npm dependencie
 Requirements: **Node.js 22.4 or newer**. Docker is optional.
 
 ```sh
-git clone https://github.com/pira12/HomeFrost.git && cd HomeFrost
+git clone https://github.com/viperean/HomeFrost.git && cd HomeFrost
 npm run demo      # http://localhost:7575 with sample apps and widgets
 npm test          # the full test suite
 ```

@@ -196,4 +196,4 @@ Point it at any URL that returns JSON and pick the values to show. It can send a
 
 ## Missing a service?
 
-Open a [widget request](https://github.com/pira12/HomeFrost/issues/new?template=widget_request.yml), or add it yourself: a widget type is one server-side file and one renderer. See [Adding a widget type](development.md#adding-a-widget-type).
+Open a [widget request](https://github.com/viperean/HomeFrost/issues/new?template=widget_request.yml), or add it yourself: a widget type is one server-side file and one renderer. See [Adding a widget type](development.md#adding-a-widget-type).
