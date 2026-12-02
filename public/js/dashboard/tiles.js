@@ -31,7 +31,8 @@ export function renderSystem(sys) {
 function statusText(app) {
   const s = app.status;
   if (!s) return app.state === 'link' ? '' : app.state;
-  return s.up ? `Up${s.ms != null ? ` · ${s.ms} ms` : ''}` : `Down${s.error ? `: ${s.error}` : ''}`;
+  const uptime = s.uptime != null && s.uptime < 100 ? ` · ${s.uptime}% up in 24 h` : '';
+  return (s.up ? `Up${s.ms != null ? ` · ${s.ms} ms` : ''}` : `Down${s.error ? `: ${s.error}` : ''}`) + uptime;
 }
 
 // In edit mode each tile gets a hide button: for apps that are down for now, or sites a proxy still lists.

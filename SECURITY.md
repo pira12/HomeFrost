@@ -52,6 +52,7 @@ Only the latest version on the `main` branch receives security fixes.
 - **Search suggestions** are off by default. When on, HomeFrost's server sends what you type to the chosen search engine, so the engine sees HomeFrost's address, not yours, but it does see the text.
 - **Feeds and calendars** are fetched by the server with the same size limits and timeouts as every other widget, and read by parsers built to stay fast on broken or hostile input, so a bad feed can't stall HomeFrost.
 - Status checks go to any address an app tile has, including addresses from Docker labels. Only "up", the response time and a short error reach the dashboard.
+- **Alerts** are off by default. When on, the server POSTs app names, groups, addresses and the reason they're down to the one URL the admin set (ntfy, Gotify, Discord or a webhook), with certificate checks on and without following redirects to another site. The token is write-only and left out of backups unless you include secrets. While alerts are on, status checks keep running without visitors.
 
 ### Visible without signing in
 

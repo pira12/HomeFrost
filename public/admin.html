@@ -197,6 +197,43 @@
         </label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
+
+      <form class="card glass" id="alerts-form">
+        <div class="card-head">
+          <div><h2>Alerts</h2><p class="muted">A message when an app goes down and when it's back: a stopped or unhealthy container, or a link that doesn't answer its status check. While alerts are on, apps are checked even when nobody has the dashboard open.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Turn on alerts">
+        </div>
+        <div class="status hidden" id="alerts-status"></div>
+        <div class="two">
+          <label class="field"><span>Send to</span>
+            <select class="input" name="kind">
+              <option value="ntfy">ntfy</option>
+              <option value="gotify">Gotify</option>
+              <option value="discord">Discord</option>
+              <option value="webhook">Webhook (JSON)</option>
+            </select>
+          </label>
+          <label class="field"><span>Wait before alerting</span>
+            <select class="input" name="graceMinutes">
+              <option value="0">Alert at once</option>
+              <option value="1">1 minute</option>
+              <option value="3">3 minutes</option>
+              <option value="5">5 minutes</option>
+              <option value="10">10 minutes</option>
+              <option value="30">30 minutes</option>
+            </select>
+            <small>An app must be down this long, so a restart doesn't wake anyone.</small>
+          </label>
+        </div>
+        <label class="field"><span>URL</span><input class="input" name="url" spellcheck="false"><small id="alerts-url-help"></small></label>
+        <label class="field" id="alerts-token-field"><span id="alerts-token-label">Access token</span><input class="input" name="token" type="password" autocomplete="off"><small id="alerts-token-help"></small></label>
+        <label class="row-toggle"><span>Also tell me when it's back up</span><input type="checkbox" class="switch" name="recovery"></label>
+        <div class="actions">
+          <button class="btn ghost hidden" type="button" data-clear="token">Remove token</button>
+          <button class="btn ghost" type="button" id="alerts-test">Send a test</button>
+          <button class="btn" type="submit">Save</button>
+        </div>
+      </form>
     </section>
 
     <!-- APPEARANCE -->

@@ -71,3 +71,47 @@ test('search suggestions: parse, cache, cap', async () => {
   for (let i = 0; i < 20; i++) await suggest('google', `q${i}`);
   assert.ok(calls <= 10);
 });
+
+test('StatusChecker: hourly uptime history, saved and loaded again', async () => {
+  const HOUR = 3_600_000;
+  let t = 1000 * HOUR + 1;
+  let up = true;
+  const c = new StatusChecker({ getTargets: () => ['http://a'], check: async () => ({ up, ms: up ? 20 : null, error: up ? null : 'Timed out' }), now: () => t });
+  c.touch();
+  for (let i = 0; i < 3; i++) { await c.tick(); t += 61_000; }
+  up = false;
+  await c.tick();
+  assert.equal(c.uptime('http://a'), 75);
+  assert.equal(c.uptime('http://b'), null);
+  t += 2 * HOUR;
+  up = true;
+  c.touch();
+  await c.tick();
+  const h = c.history('http://a', 24);
+  assert.equal(h.length, 24);
+  assert.deepEqual(h.at(-1), { up: 100, ms: 20 });
+  assert.deepEqual(h.at(-2), { up: null, ms: null }); // an hour nobody looked
+  assert.deepEqual(h.at(-3), { up: 75, ms: 20 });
+  assert.equal(c.changed, true);
+
+  const saved = JSON.parse(JSON.stringify(c.exportHistory()));
+  assert.equal(c.changed, false);
+  const d = new StatusChecker({ getTargets: () => [], now: () => t });
+  d.importHistory(saved);
+  assert.equal(d.uptime('http://a'), 80);
+  // junk in the file is ignored; buckets older than a week are dropped
+  const e = new StatusChecker({ getTargets: () => [], now: () => t + 8 * 24 * HOUR });
+  e.importHistory(saved);
+  e.importHistory({ version: 1, urls: { 'javascript:x': [{ h: 1, n: 1, up: 1 }], 'http://z': 'nope' } });
+  assert.equal(e.uptime('http://a', 24 * 7), null);
+});
+
+test('StatusChecker: keeps checking without visitors while something needs it (alerts)', async () => {
+  let t = 1_000_000;
+  let awake = false;
+  const c = new StatusChecker({ getTargets: () => ['http://a'], check: async () => ({ up: true, ms: 1 }), now: () => t, keepAwake: () => awake });
+  assert.equal(c.tick(), null);
+  awake = true;
+  await c.tick();
+  assert.equal(c.get('http://a').up, true);
+});

@@ -118,6 +118,22 @@ for (const b of document.querySelectorAll('[role=tab]')) {
 // ---------------- apps tab ----------------
 const SOURCE = { docker: 'Docker', truenas: 'TrueNAS', manual: 'Manual', traefik: 'Traefik', npm: 'Nginx Proxy Manager', k8s: 'Kubernetes' };
 
+// The last 24 hours of status checks: one segment per hour, coloured by how many checks were answered.
+function uptimeBar(status) {
+  const wrap = el('div', 'uptime');
+  const bar = el('div', 'uptime-bar');
+  const hourNow = new Date().getHours();
+  status.history.forEach((h, i) => {
+    const seg = el('span', h.up == null ? 'none' : h.up === 100 ? 'ok' : h.up >= 95 ? 'warn' : 'bad');
+    const hour = (hourNow - status.history.length + 1 + i + 24) % 24;
+    seg.title = `${String(hour).padStart(2, '0')}:00 · ${h.up == null ? 'not checked' : `${h.up}% up${h.ms != null ? ` · ${h.ms} ms` : ''}`}`;
+    bar.append(seg);
+  });
+  wrap.append(bar, el('span', 'uptime-text', status.uptime != null ? `${status.uptime}% · 24 h` : ''));
+  wrap.setAttribute('aria-label', `Up ${status.uptime ?? '?'}% of checks in the last 24 hours`);
+  return wrap;
+}
+
 function renderApps() {
   const list = $('app-list');
   list.replaceChildren();
@@ -155,6 +171,7 @@ function renderApps() {
       title.append(chip);
     }
     info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
+    if (app.status?.history?.some((h) => h.up != null)) info.append(uptimeBar(app.status));
     row.append(info, el('span', 'group-name', app.group || ''));
 
     const actions = el('div', 'row-actions');
@@ -384,6 +401,7 @@ function fillForms() {
   const hf = $('host-form').elements;
   hf.publicHost.value = s.publicHost || '';
   hf.statusChecks.checked = !!s.statusChecks;
+  fillAlerts(s.alerts);
 
   const secretInput = (input, isSet, label) => { input.value = ''; input.placeholder = isSet ? 'Saved. Leave empty to keep it.' : label; };
   const tf = $('traefik-form').elements;
@@ -470,12 +488,54 @@ $('host-form').addEventListener('submit', (e) => {
   saveSettings({ publicHost: f.publicHost.value.trim(), statusChecks: f.statusChecks.checked });
 });
 
+// ---------- alerts ----------
+const ALERT_HELP = {
+  ntfy: { placeholder: 'https://ntfy.sh/my-homelab', url: 'Your ntfy server and topic. Pick a topic name nobody can guess on the public ntfy.sh.', token: 'Only for a protected topic: an access token (tk_…).', label: 'Access token' },
+  gotify: { placeholder: 'http://192.168.1.2:8070', url: 'Your Gotify server.', token: 'Gotify → Apps → create an application and copy its token.', label: 'App token' },
+  discord: { placeholder: 'https://discord.com/api/webhooks/…', url: 'Channel settings → Integrations → Webhooks → New webhook → Copy webhook URL.', token: '', label: '' },
+  webhook: { placeholder: 'https://example.com/hooks/homefrost', url: 'HomeFrost POSTs JSON: { event, title, text, apps, at }. Works with Home Assistant webhooks, n8n, Node-RED and others.', token: 'Optional: sent as "Authorization: Bearer …".', label: 'Bearer token' },
+};
+function alertHelp(kind) {
+  const h = ALERT_HELP[kind] || ALERT_HELP.webhook;
+  const f = $('alerts-form').elements;
+  f.url.placeholder = h.placeholder;
+  $('alerts-url-help').textContent = h.url;
+  $('alerts-token-field').classList.toggle('hidden', !h.token);
+  $('alerts-token-label').textContent = h.label;
+  $('alerts-token-help').textContent = h.token;
+}
+function fillAlerts(a) {
+  const f = $('alerts-form').elements;
+  f.enabled.checked = a.enabled; f.kind.value = a.kind; f.url.value = a.url; f.recovery.checked = a.recovery;
+  f.graceMinutes.value = [...f.graceMinutes.options].some((o) => Number(o.value) === a.graceMinutes) ? String(a.graceMinutes) : '3';
+  f.token.value = '';
+  f.token.placeholder = a.tokenSet ? 'Saved. Leave empty to keep it.' : '';
+  $('alerts-form').querySelector('[data-clear]').classList.toggle('hidden', !a.tokenSet);
+  alertHelp(a.kind);
+  const box = $('alerts-status');
+  const err = st.alertError;
+  box.classList.toggle('hidden', !err);
+  if (err) box.replaceChildren(el('span', 'dot error'), el('span', null, `Last alert not sent: ${err.message}`));
+}
+const readAlerts = (f) => ({ enabled: f.enabled.checked, kind: f.kind.value, url: f.url.value.trim(), token: f.token.value.trim(), graceMinutes: Number(f.graceMinutes.value), recovery: f.recovery.checked });
+$('alerts-form').addEventListener('change', (e) => { if (e.target.name === 'kind') alertHelp(e.target.value); });
+$('alerts-test').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  try {
+    await api('/api/admin/alerts/test', { method: 'POST', body: readAlerts($('alerts-form').elements) });
+    toast('Test alert sent. Check that it arrived.');
+  } catch (ex) { toast(ex.message, true); }
+  finally { btn.disabled = false; }
+});
+
 // Traefik, Nginx Proxy Manager, Kubernetes, single sign-on: same pattern, secrets are write-only.
 const lines = (v) => v.split('\n').map((x) => x.trim()).filter(Boolean);
 const forms = {
   traefik: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), username: f.username.value.trim(), password: f.password.value, entrypoints: f.entrypoints.value, verifyTls: f.verifyTls.checked }),
   npm: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), email: f.email.value.trim(), password: f.password.value, verifyTls: f.verifyTls.checked }),
   kubernetes: (f) => ({ enabled: f.enabled.checked, apiUrl: f.apiUrl.value.trim(), token: f.token.value.trim(), verifyTls: f.verifyTls.checked }),
+  alerts: (f) => readAlerts(f),
   oidc: (f) => ({ enabled: f.enabled.checked, issuer: f.issuer.value.trim(), clientId: f.clientId.value.trim(), clientSecret: f.clientSecret.value.trim(), label: f.label.value.trim(), allowedUsers: lines(f.allowedUsers.value), allowedGroups: lines(f.allowedGroups.value) }),
 };
 for (const [key, read] of Object.entries(forms)) {

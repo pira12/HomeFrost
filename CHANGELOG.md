@@ -8,6 +8,9 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Added
 
+- **Alerts**: a message to ntfy, Gotify, Discord or any webhook when an app goes down and when it's back (Admin → Discovery → Alerts), with a grace period, one summary when many apps go down at once, and a **Send a test** button. While alerts are on, status checks keep running without anyone looking at the dashboard.
+- **Uptime history**: a week of status checks per app, kept across restarts. Tile tooltips show the 24-hour uptime, and Admin → Apps shows a bar per app, one segment per hour.
+- **Browser tests** (Playwright, in `e2e/`) for search, folders, pages, edit mode, groups, status checks, alerts and signing in; CI runs them on every pull request.
 - **Ready-made images**: `ghcr.io/viperean/homefrost`, for amd64 and arm64. Installing is now one `compose.yaml` and `docker compose up -d`, and TrueNAS no longer needs a build step. Tags: `:latest` (newest release), `:1.1` and `:1.1.0` to stay on a version, `:edge` for the main branch.
 - **Status checks**: every tile, including your own links, is checked once a minute; down apps are marked and the tooltip shows the response time. Per-app opt-out and separate check URL.
 - **Web search** from the search bar (DuckDuckGo, Google, Bing, Brave, Startpage, Kagi or a custom URL such as SearXNG), opening typed addresses, and optional suggestions fetched by the server.
@@ -32,6 +35,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Changed
 
+- `public/js/dashboard.js` is split into modules under `public/js/dashboard/`, one per part of the dashboard.
 - **One clean grid**: the page has columns exactly one app tile wide, and app tiles, widgets, folders and bookmark groups all snap to them, so everything lines up. They fill empty space next to each other instead of each starting a new row, and cards in a row are equally tall. Folders got a heading like other groups.
 - **System widget**: real CPU use instead of the load average, memory without the ZFS cache (shown apart, like TrueNAS does), your TrueNAS pools with their usable space instead of HomeFrost's data folder, and the TrueNAS name instead of the container's ID.
 - Status checks are off until you turn them on (Admin → Discovery → Links). A down app keeps its subtitle and shows its state with a red dot and the tooltip.

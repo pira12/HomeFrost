@@ -144,6 +144,33 @@ Status checks are **off** until you turn on **Discovery → Links → Check whet
 
 Checks send no credentials and don't verify certificates: they only ask "does it answer?".
 
+### Uptime
+
+HomeFrost remembers how each address answered, per hour, for a week. A tile's tooltip shows its uptime over the last 24 hours when it was less than 100%, and **Admin → Apps** shows a bar for each checked app: one segment per hour, green when every check was answered, yellow from 95%, red below that, grey for hours nobody had the dashboard open (or alerts off). The history is kept in `status-history.json` in the data folder, so it survives updates. It isn't part of backups.
+
+## Alerts
+
+**Discovery → Alerts** sends you a message when an app goes down, and when it's back up. It works with:
+
+| Send to | URL | Token |
+|---|---|---|
+| **ntfy** | Your server and topic, e.g. `https://ntfy.sh/my-homelab`. On the public ntfy.sh, pick a topic nobody can guess. | Only for a protected topic (`tk_…`). |
+| **Gotify** | Your Gotify server, e.g. `http://192.168.1.2:8070`. | Gotify → Apps → create an application, copy its token. |
+| **Discord** | A channel webhook: channel settings → Integrations → Webhooks. | — |
+| **Webhook (JSON)** | Any URL. HomeFrost POSTs `{ event, title, text, apps, at }` where `event` is `down`, `up` or `test`. Works with Home Assistant webhooks, n8n, Node-RED and others. | Optional, sent as `Authorization: Bearer …`. |
+
+**Send a test** sends a message with what the form holds, before you save it.
+
+How it decides:
+
+- An app is **down** when its dot is red: a stopped or unhealthy container, or a link (or proxy app) whose status check fails. A running container whose check fails keeps its green dot and doesn't alert, because HomeFrost often can't reach a container's address from inside its own container. Turn on status checks for links to be alerted about them.
+- It must stay down for the **wait** you pick (3 minutes by default), so a restart or an update doesn't wake anyone.
+- Apps that are already down when alerts are turned on, or when HomeFrost starts, are where things stand rather than news: they don't alert until they have been up again.
+- When more than five apps go down at once, for example when a host reboots, you get one message listing them.
+- While alerts are on, status checks keep running even when nobody has the dashboard open.
+
+If a message can't be sent, the Alerts card shows why. The token is stored like other secrets: write-only, and left out of backups unless you include secrets.
+
 ## Pages
 
 Pages keep the dashboard tidy: a *Home* page with your everyday widgets, a *Media* page with Plex and the *arr apps, a *Network* page, and so on. With two or more pages, a navbar appears.
