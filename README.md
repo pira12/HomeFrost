@@ -9,7 +9,7 @@ It finds your apps by itself, shows live widgets for the services you run, and i
 [![Node.js 22.4+](https://img.shields.io/badge/node-%E2%89%A522.4-339933?logo=node.js&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](compose.yaml)
 [![Zero dependencies](https://img.shields.io/badge/npm%20dependencies-0-brightgreen)](package.json)
-[![Tests](https://github.com/pira12/HomeFrost/actions/workflows/ci.yml/badge.svg)](https://github.com/pira12/HomeFrost/actions/workflows/ci.yml)
+[![Tests](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml/badge.svg)](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml)
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
 
@@ -105,10 +105,13 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 You need a machine with Docker and Docker Compose.
 
 ```sh
-git clone https://github.com/pira12/HomeFrost.git homefrost && cd homefrost
-docker compose up -d --build
+mkdir homefrost && cd homefrost
+curl -fsSLO https://raw.githubusercontent.com/viperean/HomeFrost/main/compose.yaml
+docker compose up -d
 docker logs homefrost        # prints your one-time setup code
 ```
+
+The image is `ghcr.io/viperean/homefrost`, for amd64 and arm64 (Raspberry Pi included).
 
 Open `http://<server>:7575/admin`, enter the setup code from the log and choose an admin password. Your containers appear on `http://<server>:7575` straight away.
 

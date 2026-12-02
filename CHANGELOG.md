@@ -4,8 +4,11 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+## [1.1.0] - 2026-12-02
+
 ### Added
 
+- **Ready-made images**: `ghcr.io/viperean/homefrost`, for amd64 and arm64. Installing is now one `compose.yaml` and `docker compose up -d`, and TrueNAS no longer needs a build step. Tags: `:latest` (newest release), `:1.1` and `:1.1.0` to stay on a version, `:edge` for the main branch.
 - **Status checks**: every tile, including your own links, is checked once a minute; down apps are marked and the tooltip shows the response time. Per-app opt-out and separate check URL.
 - **Web search** from the search bar (DuckDuckGo, Google, Bing, Brave, Startpage, Kagi or a custom URL such as SearXNG), opening typed addresses, and optional suggestions fetched by the server.
 - **Pages with a navbar** at the bottom (a floating dock), the side (a rail) or the top. Each page has an icon. Pages can be set up in one click from the app groups, or on the dashboard in edit mode: add a page from the navbar, drop widgets and bookmark groups on a page, move app groups with a menu. Alt+1…9 and swiping switch pages.
@@ -32,6 +35,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - **One clean grid**: the page has columns exactly one app tile wide, and app tiles, widgets, folders and bookmark groups all snap to them, so everything lines up. They fill empty space next to each other instead of each starting a new row, and cards in a row are equally tall. Folders got a heading like other groups.
 - **System widget**: real CPU use instead of the load average, memory without the ZFS cache (shown apart, like TrueNAS does), your TrueNAS pools with their usable space instead of HomeFrost's data folder, and the TrueNAS name instead of the container's ID.
 - Status checks are off until you turn them on (Admin → Discovery → Links). A down app keeps its subtitle and shows its state with a red dot and the tooltip.
+- **Install from the published image**: `compose.yaml` uses `ghcr.io/viperean/homefrost:latest` instead of building. To build your own, replace `image:` with `build: .` (see the installation guide).
 - **Safer Docker access by default**: the included compose file no longer gives HomeFrost the Docker socket. A socket proxy that only allows listing containers sits in between, on a private network. HomeFrost reads its endpoint from the new `DOCKER_HOST` variable.
 - The Docker base image is pinned to an exact Node.js and Alpine version, and Dependabot proposes updates for it and for the CI actions every week.
 - `npm run check` fails if an npm dependency is added, or if code imports anything other than Node's built-ins and HomeFrost's own files.
@@ -65,3 +69,6 @@ First release.
 - Built-in icon library of ~2000 apps from dashboard-icons, cached locally.
 - Liquid-glass design with four wallpapers or a custom image, light and dark mode, and a mobile layout.
 - One-time setup code, scrypt password hashing, login rate limiting and write-only secrets.
+
+[Unreleased]: https://github.com/viperean/HomeFrost/compare/v1.1.0...HEAD
+[1.1.0]: https://github.com/viperean/HomeFrost/releases/tag/v1.1.0
