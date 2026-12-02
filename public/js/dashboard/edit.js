@@ -1,0 +1,97 @@
+// Edit mode: drag and drop widgets, tiles and bookmark groups, and save the layout on Done.
+import { api, toast } from '../common.js';
+import { sortable } from '../sortable.js';
+import { $, st } from './state.js';
+import { pageName, renderPages } from './pages.js';
+import { applySpans } from './layout.js';
+import { closeSuggest, q } from './search.js';
+import { fillGroupPickers, forgetWidgets, loadWidgets, renderWidgetsForPage, syncWidgetOrder } from './widgets.js';
+import { reload, showPage } from './view.js';
+
+// group name -> tile ids in order, to save only the groups that changed
+const gridSnapshot = () => Object.fromEntries([...document.querySelectorAll('.group .grid')].map((g) => [g.dataset.group, [...g.querySelectorAll('.tile')].map((t) => t.dataset.appid).join('\n')]));
+
+export function startEditing() {
+  if (st.editing || !st.data?.admin) return;
+  q.value = ''; closeSuggest(); showPage();
+  st.editState = { widgetOrder: st.widgetList.map((w) => w.id), widgetPages: {}, bookmarkPages: {}, groupPages: {}, groupSizes: {}, grids: gridSnapshot() };
+  document.documentElement.classList.add('is-editing');
+  $('editbar').classList.remove('hidden');
+  $('edit').setAttribute('aria-pressed', 'true');
+  for (const t of document.querySelectorAll('.tile, .w-card, .bm-group')) t.tabIndex = 0;
+  const moved = (what, id) => toast(`${what} moved to ${pageName(id)}`);
+  st.editing = [
+    sortable({
+      containers: () => [$('widgets')], item: '.w-card',
+      onDropTarget: ({ item, target }) => {
+        syncWidgetOrder();
+        st.editState.widgetPages[item.dataset.id] = target.dataset.dropTarget;
+        st.shownWidgetsKey = '';
+        renderWidgetsForPage();
+        moved(item.querySelector('.w-title')?.textContent || 'Widget', target.dataset.dropTarget);
+      },
+    }),
+    sortable({
+      containers: () => [...document.querySelectorAll('.group:not(.hidden) .grid')], item: '.tile',
+      onChange: ({ from, to }) => { for (const g of [from, to]) g.closest('.group').querySelector('.count').textContent = String(g.querySelectorAll('.tile').length); applySpans(); },
+      onDropTarget: ({ item }) => toast(`To move ${item.closest('.group').querySelector('h2').firstChild.textContent} to another page, pick the page next to the group's name.`),
+    }),
+    sortable({
+      containers: () => [$('bookmarks')], item: '.bm-group',
+      onDropTarget: ({ item, target }) => {
+        item.dataset.page = target.dataset.dropTarget;
+        st.editState.bookmarkPages[item.dataset.bmid] = target.dataset.dropTarget;
+        showPage();
+        moved(item.querySelector('.bm-title')?.textContent || 'Bookmarks', target.dataset.dropTarget);
+      },
+    }),
+  ];
+  renderPages();
+  fillGroupPickers();
+  st.shownWidgetsKey = '';
+  showPage();
+}
+
+export async function stopEditing(save) {
+  if (!st.editing) return;
+  const body = { apps: [], widgets: [], bookmarks: [] };
+  if (save) {
+    syncWidgetOrder();
+    const es = st.editState;
+    const now = gridSnapshot();
+    for (const grid of document.querySelectorAll('.group .grid')) {
+      if (now[grid.dataset.group] === es.grids[grid.dataset.group]) continue; // untouched group: leave its apps alone
+      [...grid.querySelectorAll('.tile')].forEach((t, i) => body.apps.push({ id: t.dataset.appid, group: grid.dataset.group, order: i * 10 }));
+    }
+    body.widgets = es.widgetOrder;
+    body.bookmarks = [...$('bookmarks').querySelectorAll('.bm-group')].map((c) => c.dataset.bmid);
+    body.widgetPages = es.widgetPages;
+    body.bookmarkPages = es.bookmarkPages;
+    body.groupPages = es.groupPages;
+    body.groupSizes = es.groupSizes;
+  }
+  for (const s of st.editing) s.destroy();
+  st.editing = null;
+  document.documentElement.classList.remove('is-editing');
+  $('editbar').classList.add('hidden');
+  $('edit').setAttribute('aria-pressed', 'false');
+  for (const t of document.querySelectorAll('.tile, .w-card, .bm-group')) t.removeAttribute('tabindex');
+  if (save) {
+    try { await api('/api/admin/layout', { method: 'POST', body }); toast('Layout saved'); }
+    catch (e) { toast(e.message, true); }
+  }
+  forgetWidgets();
+  await Promise.all([reload(), loadWidgets()]);
+  renderPages();
+}
+
+// In edit mode a click on a tile or link must never open it, even a press that didn't become a drag.
+document.addEventListener('click', (e) => {
+  if (!st.editing) return;
+  const link = e.target.closest('a');
+  if (link && !e.target.closest('.tile-hide')) { e.preventDefault(); e.stopPropagation(); }
+}, true);
+
+$('edit').addEventListener('click', () => (st.editing ? stopEditing(true) : startEditing()));
+$('edit-done').addEventListener('click', () => stopEditing(true));
+$('edit-cancel').addEventListener('click', () => stopEditing(false));

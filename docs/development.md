@@ -60,7 +60,17 @@ lib/
     types/               one file per widget type (add a file to add a type)
 public/                  dashboard + admin page (plain HTML/CSS/JS)
   css/glass.css          the glass design system: colours, blur, wallpapers
-  js/dashboard.js        dashboard: pages, search, bookmarks, edit mode
+  js/dashboard.js        dashboard entry point: starts polling
+  js/dashboard/          the dashboard, one module per part
+    view.js              loading and drawing the dashboard; what the page and search show
+    pages.js             pages and the navbar
+    tiles.js             app tiles, bookmark cards, live status
+    layout.js            group widths and the resize handle
+    groups.js            folders; adding, renaming, removing groups
+    widgets.js           widgets and tile badges
+    search.js            the search bar and web search
+    edit.js              edit mode: drag and drop, saving the layout
+    state.js             state the modules share
   js/sortable.js         drag and drop (pointer events + keyboard)
   js/admin*.js           admin page
   icons-app/             app icons for the web app manifest
@@ -69,6 +79,7 @@ public/                  dashboard + admin page (plain HTML/CSS/JS)
     host.js, loader.js   widget cards, view switching, lazy loading
     format.js            number, size and time formatting
     <type>.js            the renderer for each type
+e2e/                     browser tests (Playwright, its own package.json)
 test/                    tests (Node's built-in runner), fixtures and fakes
   lib/                   server modules and end-to-end API tests
   types/                 one file per widget type
