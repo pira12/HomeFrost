@@ -2,6 +2,7 @@
 // Ticks in the browser and returns a cleanup that stops its timer. Views: digital, analog (SVG built with DOM calls).
 import { el } from './kit.js';
 import { timeOptions } from '../common.js';
+import { locale, t } from '../i18n.js';
 
 const SVG = 'http://www.w3.org/2000/svg';
 const svgEl = (tag, attrs = {}, cls) => {
@@ -37,7 +38,7 @@ export function render(body, data, { size, view }) {
   const showSeconds = data?.seconds === true;
   const box = el('div', `w-clock ${view === 'analog' ? 'is-analog' : 'is-digital'}`);
   const date = el('div', 'w-clock-date');
-  const zone = el('div', 'w-clock-zone', tz ? tz.replaceAll('_', ' ') : 'Local time');
+  const zone = el('div', 'w-clock-zone', tz ? tz.replaceAll('_', ' ') : t('Local time'));
   let update;
 
   if (view === 'analog') {
@@ -51,13 +52,13 @@ export function render(body, data, { size, view }) {
       face.hour.setAttribute('transform', `rotate(${h * 30})`);
       face.minute.setAttribute('transform', `rotate(${m * 6})`);
       face.second.setAttribute('transform', `rotate(${s * 6})`);
-      face.svg.setAttribute('aria-label', now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOpts, timeZone: tz }));
+      face.svg.setAttribute('aria-label', now.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', ...hourOpts, timeZone: tz }));
     };
   } else {
     const time = el('div', 'w-clock-time');
     box.append(time);
     update = (now) => {
-      time.textContent = now.toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', second: showSeconds ? '2-digit' : undefined, ...hourOpts, timeZone: tz });
+      time.textContent = now.toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', second: showSeconds ? '2-digit' : undefined, ...hourOpts, timeZone: tz });
     };
   }
   if (size !== 'small') box.append(date);
@@ -69,11 +70,11 @@ export function render(body, data, { size, view }) {
     const now = new Date();
     update(now);
     if (size !== 'small') {
-      const d = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric', timeZone: tz });
+      const d = now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric', timeZone: tz });
       if (d !== lastDay) { lastDay = d; date.textContent = d; }
     }
   };
   tick();
-  const t = setInterval(() => { if (!body.isConnected) clearInterval(t); else tick(); }, showSeconds ? 1000 : 5000);
-  return () => clearInterval(t);
+  const timer = setInterval(() => { if (!body.isConnected) clearInterval(timer); else tick(); }, showSeconds ? 1000 : 5000);
+  return () => clearInterval(timer);
 }

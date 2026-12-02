@@ -2,6 +2,7 @@
 // (up to the whole row), or the number of columns set by hand with the resize handle in edit mode.
 import { el, toast } from '../common.js';
 import { $, st } from './state.js';
+import { t } from '../i18n.js';
 
 // The grid the groups sit in: the page's shared grid, or the apps column when widgets have a column of their own.
 function layoutGrid() {
@@ -27,7 +28,7 @@ export function applySpans() {
     const grip = node.querySelector(':scope > .group-resize');
     grip?.setAttribute('aria-valuemax', String(cols));
     grip?.setAttribute('aria-valuenow', String(span));
-    grip?.setAttribute('aria-valuetext', `${span} of ${cols} columns${size ? '' : ' (automatic)'}`);
+    grip?.setAttribute('aria-valuetext', size ? t('{span} of {cols} columns', { span, cols }) : t('{span} of {cols} columns (automatic)', { span, cols }));
   };
   for (const section of root.querySelectorAll(':scope > .group')) place(section, section.querySelectorAll('.grid .tile').length);
   for (const row of root.querySelectorAll(':scope > .folder-row')) place(row, row.querySelectorAll('.folder-tile').length);
@@ -54,10 +55,10 @@ export function resizeGrip(section) {
   const grip = el('button', 'group-resize');
   grip.type = 'button';
   grip.setAttribute('role', 'slider');
-  grip.setAttribute('aria-label', 'Group width in columns. Drag, or use the left and right arrow keys.');
+  grip.setAttribute('aria-label', t('Group width in columns. Drag, or use the left and right arrow keys.'));
   grip.setAttribute('aria-valuemin', '1');
-  grip.title = 'Drag to resize this group. Double-click for its automatic width.';
-  grip.addEventListener('dblclick', (e) => { e.preventDefault(); if (st.editing) { setSpan(section, 0); toast('Automatic width'); } });
+  grip.title = t('Drag to resize this group. Double-click for its automatic width.');
+  grip.addEventListener('dblclick', (e) => { e.preventDefault(); if (st.editing) { setSpan(section, 0); toast(t('Automatic width')); } });
   grip.addEventListener('pointerdown', (e) => {
     if (!st.editing) return;
     e.preventDefault();

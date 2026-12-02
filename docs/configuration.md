@@ -250,6 +250,10 @@ Icons are matched automatically from the container, compose-service and image na
 
 The server downloads the library index once a week and each icon the first time it is shown, and keeps them in `/data/icons`. Your browser only talks to HomeFrost, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
 
+## Language
+
+**Appearance → General → Language** shows the dashboard and its widgets in English, Dutch (Nederlands) or German (Deutsch). **Automatic** uses the first of your browser's languages that HomeFrost has, and English otherwise. Dates, times and numbers follow the chosen language. The admin page, and messages that come from the server (such as a widget's error), stay in English. Want another language? See [Translations](development.md#translations); it's one file.
+
 ## Appearance
 
 Everything about the look is under **Appearance → Theme**. Every change shows on the admin page straight away, so you can try things out; **Save theme** puts it on the dashboard, and **Reset to default** brings back the original look.

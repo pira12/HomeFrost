@@ -132,6 +132,23 @@ npx playwright test --headed -g folder      # watch one test run
 
 CI runs them on every pull request. Changed something in `public/js/`? Add or extend a test there.
 
+## Translations
+
+The dashboard and widgets are translated; the admin page is English only. Text goes through `t()` from `public/js/i18n.js`, with the English text itself as the key:
+
+```js
+import { t, tn } from '../i18n.js';
+empty(t('Nothing playing'));
+t('Next: {title}', { title: item.title });   // placeholders in {braces}
+tn(count, '{n} app', '{n} apps');           // singular/plural by the language's rules
+```
+
+Fixed text in HTML gets `data-i18n="…"` (or `data-i18n-placeholder`, `-title`, `-aria-label`). Each language is one file, `public/js/locales/<code>.js`, mapping English to the translation. Text without a translation shows in English.
+
+`npm test` (`test/lib/i18n.test.js`) finds every `t('…')`, `tn(…)` and `data-i18n` in `public/`, and fails if a language file misses one, still has one nobody uses, or changes a `{placeholder}`. So when you add or change text, add it to each file in `public/js/locales/`; if you can't translate it, say so in the pull request.
+
+**Adding a language:** copy `public/js/locales/nl.js` to `<code>.js` (an ISO 639-1 code), translate the values, and add the code and the language's own name to `public/js/languages.js`.
+
 ## Adding a widget type
 
 A widget type is two files, plus a test and a fixture. As an example, here is a hypothetical service called *Example* that reports how many jobs are queued.

@@ -8,6 +8,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Added
 
+- **Dashboard in Dutch and German**: Appearance → Language (Automatic follows the browser). The dashboard and every widget are translated; dates and numbers follow the language. The admin page stays English. Adding a language is one file; see the development guide.
 - **Alerts**: a message to ntfy, Gotify, Discord or any webhook when an app goes down and when it's back (Admin → Discovery → Alerts), with a grace period, one summary when many apps go down at once, and a **Send a test** button. While alerts are on, status checks keep running without anyone looking at the dashboard.
 - **Uptime history**: a week of status checks per app, kept across restarts. Tile tooltips show the 24-hour uptime, and Admin → Apps shows a bar per app, one segment per hour.
 - **Browser tests** (Playwright, in `e2e/`) for search, folders, pages, edit mode, groups, status checks, alerts and signing in; CI runs them on every pull request.

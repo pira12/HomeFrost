@@ -8,10 +8,12 @@
 //   widgets.js  widgets and tile badges
 //   search.js   the search bar
 //   edit.js     edit mode: drag and drop, saving the layout
+import { translatePage } from './i18n.js';
 import { load, tick } from './dashboard/view.js';
 import { loadWidgets, resetRetries } from './dashboard/widgets.js';
 import './dashboard/edit.js';
 
+translatePage();
 tick();
 setInterval(tick, 1000);
 

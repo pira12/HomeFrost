@@ -10,6 +10,7 @@
 import { el, iconEl, timeOptions } from '../common.js';
 import { empty, skeleton, fmt } from './kit.js';
 import { makeLoader } from './loader.js';
+import { t } from '../i18n.js';
 
 const loadRenderer = makeLoader((type) => import(`/js/widgets/${type}.js`));
 
@@ -38,10 +39,10 @@ function renderHead(card, widget) {
 
 function renderFoot(card, widget) {
   const foot = card._foot;
-  const when = widget.updatedAt ? `updated ${fmt.relTime(widget.updatedAt)}` : '';
+  const when = widget.updatedAt ? t('updated {time}', { time: fmt.relTime(widget.updatedAt) }) : '';
   let msg = '';
-  if (widget.error) msg = `Can't reach ${widget.title}${when ? ` · ${when}` : ''}`;
-  else if (widget.stale) msg = `Out of date${when ? ` · ${when}` : ''}`;
+  if (widget.error) msg = t('Can\'t reach {widget}', { widget: widget.title }) + (when ? ` · ${when}` : '');
+  else if (widget.stale) msg = t('Out of date') + (when ? ` · ${when}` : '');
   foot.textContent = msg;
   foot.title = widget.error || '';
   foot.classList.toggle('hidden', !msg);
@@ -76,7 +77,7 @@ export async function mountWidget(card, widget, { canEdit = false } = {}) {
   card.classList.remove('is-loading');
 
   if (widget.data == null) {
-    if (widget.error) body.append(empty('No data yet'));
+    if (widget.error) body.append(empty(t('No data yet')));
     else { card.classList.add('is-loading'); body.append(skeleton(3)); }
     return;
   }
@@ -91,7 +92,7 @@ export async function mountWidget(card, widget, { canEdit = false } = {}) {
   } catch {
     if (card._token !== token) return;
     cleanup(card);
-    body.replaceChildren(empty('This widget could not be shown'));
+    body.replaceChildren(empty(t('This widget could not be shown')));
   }
 }
 

@@ -4,17 +4,18 @@ import { $, st } from './state.js';
 import { pageOf } from './pages.js';
 import { updateFolder } from './groups.js';
 import { showPage } from './view.js';
+import { locale, t } from '../i18n.js';
 
 let lastSys = null;
 export function renderSystem(sys) {
   const box = $('sys');
-  const sig = JSON.stringify(sys && [sys.hostname, formatUptime(sys.uptime), sys.load != null ? sys.load.toFixed(2) : '', formatBytes(sys.memTotal)]);
+  const sig = JSON.stringify(sys && [sys.hostname, formatUptime(sys.uptime), sys.load != null ? sys.load.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '', formatBytes(sys.memTotal)]);
   if (sig === lastSys) return;
   lastSys = sig;
   box.replaceChildren();
   if (!sys) { box.classList.add('hidden'); return; }
   const host = el('span', 'host');
-  host.append(el('span', 'dot ok'), el('span', null, sys.hostname || 'Server'));
+  host.append(el('span', 'dot ok'), el('span', null, sys.hostname || t('Server')));
   box.append(host);
   const stat = (label, value, opt) => {
     if (!value && value !== 0) return;
@@ -22,24 +23,29 @@ export function renderSystem(sys) {
     s.append(`${label} `, el('b', null, value));
     box.append(s);
   };
-  stat('Up', formatUptime(sys.uptime));
-  stat('Load', sys.load != null ? sys.load.toFixed(2) : '', true);
+  stat(t('Up'), formatUptime(sys.uptime));
+  stat(t('Load'), sys.load != null ? sys.load.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '', true);
   stat('RAM', formatBytes(sys.memTotal), true);
   box.classList.remove('hidden');
 }
 
 function statusText(app) {
   const s = app.status;
-  if (!s) return app.state === 'link' ? '' : app.state;
-  const uptime = s.uptime != null && s.uptime < 100 ? ` · ${s.uptime}% up in 24 h` : '';
-  return (s.up ? `Up${s.ms != null ? ` · ${s.ms} ms` : ''}` : `Down${s.error ? `: ${s.error}` : ''}`) + uptime;
+  if (!s) return app.state === 'link' ? '' : stateText(app.state);
+  const uptime = s.uptime != null && s.uptime < 100 ? ` · ${t('{pct}% up in 24 h', { pct: s.uptime.toLocaleString(locale) })}` : '';
+  return (s.up ? `${t('Up')}${s.ms != null ? ` · ${s.ms} ms` : ''}` : `${t('Down')}${s.error ? `: ${s.error}` : ''}`) + uptime;
+}
+
+// A container's state, as words.
+function stateText(state) {
+  return { running: t('Running'), stopped: t('Stopped'), error: t('Needs attention'), starting: t('Starting'), stopping: t('Stopping') }[state] || state;
 }
 
 // In edit mode each tile gets a hide button: for apps that are down for now, or sites a proxy still lists.
 function hideButton(app) {
-  const b = el('button', 'tile-hide', 'Hide');
+  const b = el('button', 'tile-hide', t('Hide'));
   b.type = 'button';
-  b.setAttribute('aria-label', `Hide ${app.title}`);
+  b.setAttribute('aria-label', t('Hide {app}', { app: app.title }));
   b.addEventListener('click', async (e) => {
     e.preventDefault(); e.stopPropagation();
     b.disabled = true;
@@ -53,7 +59,7 @@ function hideButton(app) {
       // Not a layout change: keep the group counted as untouched unless something else in it moved.
       if (g in grids) grids[g] = grids[g].split('\n').filter((id) => id !== app.id).join('\n');
       showPage();
-      toast(`${app.title} hidden. Show it again under Admin → Apps → Hidden.`);
+      toast(t('{app} hidden. Show it again under Admin → Apps → Hidden.', { app: app.title }));
     } catch (err) { b.disabled = false; toast(err.message, true); }
   });
   return b;
@@ -63,11 +69,11 @@ function hideButton(app) {
 function updateTile(a, app) {
   const down = app.status && !app.status.up;
   // A failed status check shows in the dot and tooltip only; the subtitle stays. A stopped or unhealthy container says so.
-  const text = app.state === 'stopped' ? 'Stopped' : app.state === 'error' && !down ? 'Needs attention' : a.dataset.host;
+  const text = app.state === 'stopped' ? t('Stopped') : app.state === 'error' && !down ? t('Needs attention') : a.dataset.host;
   const sub = a.querySelector('.sub');
   if (sub.textContent !== text) sub.textContent = text;
   a.title = [app.description || app.title, statusText(app)].filter(Boolean).join(' — ');
-  a.querySelector('.dot').title = statusText(app) || app.state;
+  a.querySelector('.dot').title = statusText(app) || stateText(app.state);
   a.classList.toggle('is-down', !!down);
 }
 
@@ -100,7 +106,7 @@ export function tile(app, i, settings) {
   a.append(iconWrap);
   const meta = el('div', 'meta');
   const name = el('div', 'name', app.title);
-  if (app.upgrade) name.append(el('span', 'badge', 'Update'));
+  if (app.upgrade) name.append(el('span', 'badge', t('Update')));
   let sub = app.description;
   if (!sub && url) { try { sub = new URL(url).host; } catch { sub = ''; } }
   a.dataset.host = sub || '';

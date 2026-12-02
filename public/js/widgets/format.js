@@ -1,6 +1,9 @@
 // DOM-free formatters shared by every widget (re-exported by kit.js as `fmt`).
 // All of them return '–' for null / undefined / NaN so renderers never print "NaN".
+import { lang, locale, t as tr } from '../i18n.js';
 const DASH = '–';
+const numberLocale = lang === 'en' ? 'en-US' : locale || lang;
+const decimal = new Intl.NumberFormat(numberLocale, { maximumFractionDigits: 1, useGrouping: false });
 const bad = (n) => n == null || typeof n !== 'number' || !Number.isFinite(n);
 
 function scaled(n, units, base) {
@@ -8,7 +11,7 @@ function scaled(n, units, base) {
   let i = 0;
   while (v >= base && i < units.length - 1) { v /= base; i++; }
   // one decimal below 10, none above; trailing ".0" dropped
-  const s = i === 0 ? String(Math.round(v)) : (v < 10 ? v.toFixed(1).replace(/\.0$/, '') : String(Math.round(v)));
+  const s = i === 0 ? String(Math.round(v)) : decimal.format(v < 10 ? Math.round(v * 10) / 10 : Math.round(v));
   return `${n < 0 ? '-' : ''}${s} ${units[i]}`;
 }
 
@@ -32,7 +35,7 @@ export const fmt = {
   /** 1234 -> '1,234'; { compact: true } -> '1.2K' */
   number(n, { compact = false } = {}) {
     if (bad(n)) return DASH;
-    return new Intl.NumberFormat('en-US', compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 1 }).format(n);
+    return new Intl.NumberFormat(numberLocale, compact ? { notation: 'compact', maximumFractionDigits: 1 } : { maximumFractionDigits: 1 }).format(n);
   },
   /** temp('metric' | 'imperial') -> (celsius) => '22°C' / '72°F'. Input is always Celsius. */
   temp: (units) => (c) => {
@@ -48,11 +51,11 @@ export const fmt = {
     const abs = Math.abs(diff);
     const future = diff < 0;
     let text;
-    if (abs < 45) return 'just now';
+    if (abs < 45) return tr('just now');
     if (abs < 3600) text = `${Math.max(1, Math.round(abs / 60))} min`;
     else if (abs < 86400) text = `${Math.round(abs / 3600)} h`;
     else text = `${Math.round(abs / 86400)} d`;
-    return future ? `in ${text}` : `${text} ago`;
+    return future ? tr('in {time}', { time: text }) : tr('{time} ago', { time: text });
   },
 };
 

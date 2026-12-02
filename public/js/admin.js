@@ -2,6 +2,7 @@ import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { initMore, fillMore } from './admin-more.js';
 import { initTheme, fillTheme } from './admin-theme.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
+import { LANGUAGES } from './languages.js';
 
 const $ = (id) => document.getElementById(id);
 const next = new URLSearchParams(location.search).get('next');
@@ -443,6 +444,7 @@ function fillForms() {
   lk.showSystem.checked = s.showSystem;
   lk.showWidgets.checked = s.showWidgets !== false;
   lk.units.value = s.units || 'metric';
+  lk.language.value = s.language || 'auto';
   lk.pageWidth.value = s.pageWidth || 'standard';
   lk.widgetsPosition.value = s.widgetsPosition || 'top';
   lk.groupsSideBySide.checked = s.groupsSideBySide !== false;
@@ -581,6 +583,7 @@ $('look-form').addEventListener('submit', (e) => {
     showSystem: f.showSystem.checked,
     showWidgets: f.showWidgets.checked,
     units: f.units.value,
+    language: f.language.value,
     pageWidth: f.pageWidth.value,
     widgetsPosition: f.widgetsPosition.value,
     groupsSideBySide: f.groupsSideBySide.checked,
@@ -609,6 +612,12 @@ $('logout-all').addEventListener('click', async () => {
   await api('/api/admin/logout-all', { method: 'POST' });
   showAuth(false);
 });
+
+for (const [code, name] of Object.entries(LANGUAGES)) {
+  const o = el('option', null, name);
+  o.value = code;
+  $('language-select').append(o);
+}
 
 initWidgets({ getState: () => st, svgButton, ICONS });
 initMore({ getState: () => st, refresh, saveSettings, svgButton, ICONS });

@@ -4,6 +4,7 @@ import { pageIcon } from '../page-icons.js';
 import { $, st } from './state.js';
 import { showPage } from './view.js';
 import { fillGroupPickers, syncWidgetOrder } from './widgets.js';
+import { t } from '../i18n.js';
 
 export const pages = () => st.data?.settings?.pages || [];
 
@@ -24,7 +25,7 @@ export function pageOf(id) {
   return list.some((p) => p.id === id) ? id : list[0]?.id || '';
 }
 
-export const pageName = (id) => pages().find((p) => p.id === id)?.name || 'this page';
+export const pageName = (id) => pages().find((p) => p.id === id)?.name || t('this page');
 
 function go2(id) { if (id !== currentPage()) location.hash = encodeURIComponent(id); }
 
@@ -38,7 +39,7 @@ export function renderPages() {
   document.documentElement.classList.toggle('has-nav', !!show);
   if (!show) { nav.replaceChildren(); return; }
   const cur = currentPage();
-  const shown = list.length ? list : [{ id: '', name: 'Home', icon: 'home' }];
+  const shown = list.length ? list : [{ id: '', name: t('Home'), icon: 'home' }];
   const items = shown.map((p, i) => {
     const a = el('a', 'page-tab');
     a.href = `#${encodeURIComponent(p.id)}`;
@@ -51,9 +52,9 @@ export function renderPages() {
   if (st.editing) {
     const add = el('button', 'page-tab page-add');
     add.type = 'button';
-    add.title = 'Add a page';
-    add.setAttribute('aria-label', 'Add a page');
-    add.append(pageIcon('plus'), el('span', 'page-label', 'Add'));
+    add.title = t('Add a page');
+    add.setAttribute('aria-label', t('Add a page'));
+    add.append(pageIcon('plus'), el('span', 'page-label', t('Add')));
     add.addEventListener('click', () => addPageInline(add));
     items.push(add);
   }
@@ -63,9 +64,9 @@ export function renderPages() {
 // Adding a page while editing: an inline name field in the navbar, saved at once.
 function addPageInline(btn) {
   const input = el('input', 'page-new');
-  input.placeholder = 'Page name';
+  input.placeholder = t('Page name');
   input.maxLength = 40;
-  input.setAttribute('aria-label', 'New page name');
+  input.setAttribute('aria-label', t('New page name'));
   btn.replaceWith(input);
   input.focus();
   let done = false;
@@ -75,7 +76,7 @@ function addPageInline(btn) {
     const name = input.value.trim();
     if (!save || !name) { renderPages(); return; }
     const current = pages().map((p) => ({ id: p.id, name: p.name, icon: p.icon, groups: p.groups }));
-    const next = current.length ? [...current, { name }] : [{ name: 'Home', groups: [] }, { name }];
+    const next = current.length ? [...current, { name }] : [{ name: t('Home'), groups: [] }, { name }];
     try {
       const r = await api('/api/admin/settings', { method: 'PUT', body: { pages: next } });
       st.data.settings.pages = r.settings.pages;
@@ -84,7 +85,7 @@ function addPageInline(btn) {
       for (const node of document.querySelectorAll('[data-page]')) if (!node.dataset.page) node.dataset.page = r.settings.pages[0].id;
       fillGroupPickers();
       renderPages();
-      toast(`Added ${added.name}. Drop widgets and bookmarks on its tab, or pick it next to a group's name.`);
+      toast(t('Added {page}. Drop widgets and bookmarks on its tab, or pick it next to a group\'s name.', { page: added.name }));
     } catch (e) { toast(e.message, true); renderPages(); }
   };
   input.addEventListener('keydown', (e) => {

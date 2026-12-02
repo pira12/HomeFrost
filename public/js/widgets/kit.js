@@ -37,6 +37,7 @@
 //   fmt.{ bytes, speed, duration, relTime, percent, number, temp(units) }   see format.js
 import { el, iconEl } from '../common.js';
 import { fmt } from './format.js';
+import { t } from '../i18n.js';
 
 export { el, fmt };
 
@@ -124,12 +125,12 @@ export function row({ image, imageShape, icon, title, subtitle, right, progress:
   const url = href ? safeLink(href) : '';
   const r = el(url ? 'a' : 'div', 'w-row');
   if (url) { r.href = url; r.target = '_blank'; r.rel = 'noopener noreferrer'; }
-  const t = thumb({ image, imageShape, icon, title });
-  if (t) r.append(t);
+  const th = thumb({ image, imageShape, icon, title });
+  if (th) r.append(th);
   else if (state) r.append(dot(state));
   const main = el('div', 'w-row-main');
   const line = el('div', 'w-row-title', text(title));
-  if (t && state) line.prepend(dot(state));
+  if (th && state) line.prepend(dot(state));
   main.append(line);
   if (subtitle) main.append(el('div', 'w-row-sub', text(subtitle)));
   if (frac != null) main.append(progress(frac, state));
@@ -146,7 +147,7 @@ export function rows(items = [], { max = 6 } = {}) {
   const list = el('div', 'w-rows');
   const shown = items.slice(0, Math.max(0, max));
   for (const it of shown) list.append(row(it));
-  if (items.length > shown.length) list.append(el('div', 'w-more', `+${items.length - shown.length} more`));
+  if (items.length > shown.length) list.append(el('div', 'w-more', t('+{n} more', { n: items.length - shown.length })));
   return list;
 }
 

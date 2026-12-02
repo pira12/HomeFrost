@@ -8,6 +8,7 @@ import { applySpans, resizeGrip } from './layout.js';
 import { addGroupInline, folderTile, removeGroupAsk, renameGroupInline, setFoldButton, toggleFolder } from './groups.js';
 import { applyBadges, fillGroupPickers, renderWidgetsForPage } from './widgets.js';
 import { looksLikeUrl, q } from './search.js';
+import { locale, t } from '../i18n.js';
 
 let lastHours = '{}';
 let lastJson = '';
@@ -18,15 +19,15 @@ export function tick() {
   const now = new Date();
   renderClock($('clock'), now, { seconds: !!st.data?.settings?.clockSeconds });
   const h = now.getHours();
-  $('hello').textContent = h < 5 ? 'Good night' : h < 12 ? 'Good morning' : h < 18 ? 'Good afternoon' : 'Good evening';
-  const date = now.toLocaleDateString([], { weekday: 'long', month: 'long', day: 'numeric' });
+  $('hello').textContent = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  const date = now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
   $('eyebrow').textContent = st.data?.settings?.title ? `${st.data.settings.title} · ${date}` : date;
 }
 
 // ---------- render ----------
 function render() {
   const { settings, apps, system, bookmarks } = st.data;
-  document.title = settings.title || 'Home';
+  document.title = settings.title || t('Home');
   document.documentElement.dataset.width = settings.pageWidth || 'standard';
   document.documentElement.dataset.widgets = settings.widgetsPosition || 'top';
   applyWallpaper(settings);
@@ -34,7 +35,7 @@ function render() {
   if (hours !== lastHours) { lastHours = hours; setTimeFormat(hourOptions(settings)); st.shownWidgetsKey = ''; }
   renderSystem(system);
   renderPages();
-  q.placeholder = settings.search.engine === 'off' ? 'Search apps' : `Search apps or ${settings.search.name}`;
+  q.placeholder = settings.search.engine === 'off' ? t('Search apps') : t('Search apps or {engine}', { engine: settings.search.name });
   $('edit').classList.toggle('hidden', !st.data.admin);
 
   const byGroup = new Map();
@@ -61,20 +62,20 @@ function render() {
     h.append(title, el('span', 'count', String(list.length)));
     const picker = el('select', 'group-page');
     picker.dataset.group = g;
-    picker.setAttribute('aria-label', `Page for ${g}`);
+    picker.setAttribute('aria-label', t('Page for {group}', { group: g }));
     picker.addEventListener('change', () => {
       const name = picker.dataset.group;
       section.dataset.page = picker.value;
       st.editState.groupPages[name] = picker.value;
-      toast(`${name} moved to ${pageName(picker.value)}`);
+      toast(t('{name} moved to {page}', { name, page: pageName(picker.value) }));
       showPage();
     });
     const fold = el('button', 'group-fold');
     fold.type = 'button';
     fold.addEventListener('click', () => toggleFolder(section, fold));
-    const remove = el('button', 'group-remove', 'Remove');
+    const remove = el('button', 'group-remove', t('Remove'));
     remove.type = 'button';
-    remove.title = 'Remove this group';
+    remove.title = t('Remove this group');
     remove.addEventListener('click', () => removeGroupAsk(section));
     h.append(picker, fold, remove);
     const grid = el('div', 'grid');
@@ -88,7 +89,7 @@ function render() {
       if (!folderGrid) {
         const row = el('section', 'folder-row');
         const h = el('h2');
-        h.append(el('span', 'group-title', 'Folders'));
+        h.append(el('span', 'group-title', t('Folders')));
         folderGrid = el('div', 'grid');
         row.append(h, folderGrid);
         root.append(row);
@@ -102,7 +103,7 @@ function render() {
     root.append(section);
   }
   applySpans();
-  const add = el('button', 'group-add', '+ Add group');
+  const add = el('button', 'group-add', t('+ Add group'));
   add.type = 'button';
   add.addEventListener('click', () => addGroupInline(add));
   root.append(add);
@@ -111,8 +112,8 @@ function render() {
 
   $('empty').classList.toggle('hidden', apps.length > 0 || (bookmarks || []).length > 0);
   $('empty-text').textContent = st.data.needsSetup
-    ? 'Open the admin page to finish setup. You\'ll need the setup code from the container log.'
-    : 'Turn on discovery or add your first app in the admin page.';
+    ? t('Open the admin page to finish setup. You\'ll need the setup code from the container log.')
+    : t('Turn on discovery or add your first app in the admin page.');
   applyBadges();
   showPage();
   // Cards rise in on first load only; later re-renders (a new app, a renamed group) swap in quietly.
@@ -166,8 +167,8 @@ export function showPage() {
   const engine = st.data?.settings?.search;
   noRes.classList.toggle('hidden', !term || matches > 0);
   if (term && !matches) {
-    noRes.textContent = looksLikeUrl(term) ? `Press Enter to open ${term}`
-      : engine && engine.engine !== 'off' ? `No apps match. Press Enter to search ${engine.name}.` : 'No apps match.';
+    noRes.textContent = looksLikeUrl(term) ? t('Press Enter to open {address}', { address: term })
+      : engine && engine.engine !== 'off' ? t('No apps match. Press Enter to search {engine}.', { engine: engine.name }) : t('No apps match.');
   }
 }
 
@@ -187,7 +188,7 @@ export async function load() {
     tick();
   } catch (e) {
     if (e.status === 401) { location.href = '/admin?next=/'; return; }
-    $('notice').textContent = `Can't reach the server right now (${e.message}). Retrying…`;
+    $('notice').textContent = t('Can\'t reach the server right now ({error}). Retrying…', { error: e.message });
     $('notice').classList.remove('hidden');
   }
 }

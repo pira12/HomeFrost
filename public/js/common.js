@@ -1,5 +1,6 @@
 // Shared helpers for the dashboard and admin pages.
 // Icons come from HomeFrost's built-in library (dashboard-icons, cached on the server).
+import { locale } from './i18n.js';
 const ICON_LIB = '/icons/auto';
 
 export async function api(path, { method = 'GET', body } = {}) {
@@ -86,13 +87,13 @@ let hourOpts = {};
 export function setTimeFormat(opts) { hourOpts = { ...opts }; }
 /** Time of day as text, e.g. "9:41 PM" or "21:41", following the chosen 12/24-hour setting. */
 export function timeText(date, extra = {}) {
-  return new Date(date).toLocaleTimeString([], { hour: 'numeric', minute: '2-digit', ...hourOpts, ...extra });
+  return new Date(date).toLocaleTimeString(locale, { hour: 'numeric', minute: '2-digit', ...hourOpts, ...extra });
 }
 export const timeOptions = () => ({ ...hourOpts });
 
 // The big clock: the AM/PM part is drawn smaller, like on a phone's lock screen.
 export function renderClock(node, now, { seconds = false } = {}) {
-  const parts = new Intl.DateTimeFormat([], { hour: 'numeric', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}), ...timeOptions() }).formatToParts(now);
+  const parts = new Intl.DateTimeFormat(locale, { hour: 'numeric', minute: '2-digit', ...(seconds ? { second: '2-digit' } : {}), ...timeOptions() }).formatToParts(now);
   const main = parts.filter((p) => p.type !== 'dayPeriod').map((p) => p.value).join('').trim();
   const period = parts.find((p) => p.type === 'dayPeriod')?.value || '';
   const key = `${main}|${period}`;
