@@ -27,6 +27,7 @@ import { createHttp } from './lib/widgets/http.js';
 import { geocode } from './lib/widgets/geocode.js';
 import { renameGroup, groupName, addGroup, removeGroup } from './lib/groups.js';
 import { siteIcon } from './lib/siteicon.js';
+import { readDashboard } from './lib/importer.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -270,7 +271,7 @@ function oidcStartAllowed(ip) {
   return ++e.n <= 20;
 }
 const oidcReady = () => state.settings.oidc.enabled && !!state.settings.oidc.issuer && !!state.settings.oidc.clientId;
-const safeNext = (v) => (v === '/admin' ? '/admin' : '/');
+const safeNext = (v) => (v === '/admin' || v === '/wall' ? v : '/');
 
 async function api(req, res, url) {
   const p = url.pathname;
@@ -633,6 +634,36 @@ async function api(req, res, url) {
     return send(res, 200, { ok: true, warnings });
   }
 
+  // ---- import another dashboard's config (Homepage, Dashy, Heimdall, Homarr): a preview, then the real thing ----
+  if (p === '/api/admin/import' && m === 'POST') {
+    const b = await readJson(req, 4 * 1024 * 1024);
+    let r;
+    const existing = allApps({ includeHidden: true }).map((a) => a.url).filter(Boolean);
+    try { r = readDashboard(b.kind, { main: b.main, bookmarks: typeof b.bookmarks === 'string' ? b.bookmarks : '' }, { existing }); }
+    catch (e) { return fail(res, 400, e.message); }
+    if (b.apply !== true) return send(res, 200, r);
+    let apps = 0;
+    for (const g of r.groups) {
+      for (const a of g.apps) {
+        if (state.apps.length >= 500) break;
+        const { fields, errors } = appFields({ ...a, group: g.name }, { requireCore: true });
+        if (errors.length) continue;
+        state.apps.push({ id: `manual:${crypto.randomUUID()}`, group: '', icon: '', description: '', order: 100, hidden: false, ...fields });
+        apps++;
+      }
+    }
+    let groups = 0;
+    for (const bm of r.bookmarks) {
+      if (state.bookmarks.length >= MAX_BOOKMARK_GROUPS) break;
+      const { group, errors } = cleanBookmarkGroup(bm, { order: state.bookmarks.reduce((mx, x) => Math.max(mx, x.order + 1), 0) });
+      if (errors.length) continue;
+      state.bookmarks.push(group);
+      groups++;
+    }
+    persist();
+    return send(res, 200, { ...r, added: { apps, bookmarks: groups } });
+  }
+
   if (p === '/api/admin/password' && m === 'POST') {
     const ip = clientIp(req);
     const wait = auth.throttleAttempt(ip);
@@ -693,13 +724,14 @@ const TYPES = {
 };
 
 function serveStatic(req, res, url) {
-  let rel = url.pathname === '/' ? '/index.html' : url.pathname === '/admin' ? '/admin.html' : url.pathname;
+  const PAGES = { '/': '/index.html', '/admin': '/admin.html', '/wall': '/wall.html' };
+  let rel = PAGES[url.pathname] || url.pathname;
   let file;
   try { file = path.join(PUBLIC_DIR, path.normalize(decodeURIComponent(rel))); } catch { return fail(res, 400, 'Bad path'); }
   if (!file.startsWith(PUBLIC_DIR + path.sep)) return fail(res, 403, 'Forbidden');
   fs.readFile(file, (err, data) => {
     if (err) return send(res, 404, 'Not found', { 'Content-Type': 'text/plain' });
-    const page = rel === '/index.html' || rel === '/admin.html';
+    const page = Object.values(PAGES).includes(rel);
     // fonts never change under the same name: cache them for good
     const cache = path.extname(file) === '.woff2' ? 'public, max-age=31536000, immutable' : 'no-cache';
     send(res, 200, page ? themed(data) : data, { 'Content-Type': TYPES[path.extname(file)] || 'application/octet-stream', 'Cache-Control': cache });

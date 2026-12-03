@@ -4,6 +4,18 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ## [Unreleased]
 
+### Added
+
+- **Wall display** at `/wall`, for a wall tablet or a spare monitor: a big clock, whether your apps are up (and which are down), and the widgets of the pages you pick under Dashboard → Wall display, taking turns. Pages with more widgets than fit become extra screens. Links don't navigate away, the screen is kept on (over https), it dims at night, the pointer hides, and a touch holds the page. `/wall?page=<id>` keeps one page on a screen.
+- **Command palette**: `Ctrl+K` / `⌘K` on the dashboard jumps to any app, bookmark or page, or does something: edit the layout, open the wall display, add a widget, change the look, sign in or out, or search the web.
+- **How your apps are doing, at a glance**: a line under the greeting says "All 23 apps are up", or which are down.
+- **Import from another dashboard**: Security → Import reads a Homepage, Dashy, Heimdall or Homarr config and adds its links as apps in the same groups (and Homepage's bookmarks as bookmark groups), with a preview first. Keys and passwords are left behind, and the summary says which services had a widget to set up again.
+- New widgets: **Healthchecks**, **Syncthing**, **changedetection.io**, **Miniflux**, **Hacker News** and **GitHub releases**.
+
+### Changed
+
+- `Ctrl+K` / `⌘K` opens the command palette instead of focusing the search bar; `/` still focuses the search.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added

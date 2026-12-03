@@ -9,6 +9,7 @@ import { addGroupInline, folderTile, removeGroupAsk, renameGroupInline, setFoldB
 import { applyBadges, fillGroupPickers, renderWidgetsForPage } from './widgets.js';
 import { looksLikeUrl, q } from './search.js';
 import { locale, t } from '../i18n.js';
+import { statusSummary } from '../status-summary.js';
 
 let lastHours = '{}';
 let lastJson = '';
@@ -19,7 +20,19 @@ export function tick() {
   const now = new Date();
   renderClock($('clock'), now, { seconds: !!st.data?.settings?.clockSeconds });
   const h = now.getHours();
-  $('hello').textContent = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  const hello = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  const sum = statusSummary(st.data?.apps);
+  const key = `${hello}|${sum?.text}`;
+  const node = $('hello');
+  if (node.dataset.key !== key) {
+    node.dataset.key = key;
+    node.replaceChildren(hello);
+    if (sum) {
+      const s = el('span', 'hello-status', sum.text);
+      s.dataset.state = sum.state;
+      node.append(' · ', s);
+    }
+  }
   const date = now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
   $('eyebrow').textContent = st.data?.settings?.title ? `${st.data.settings.title} · ${date}` : date;
 }

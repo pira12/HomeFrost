@@ -87,14 +87,11 @@ q.addEventListener('keydown', (e) => {
   }
   if (e.key === 'Escape') { q.value = ''; closeSuggest(); showPage(); q.blur(); }
 });
-// `/` or Ctrl+K focuses the search; so does any letter typed while nothing else has focus.
+// `/` focuses the search; so does any letter typed while nothing else has focus. Ctrl+K opens the palette (palette.js).
 document.addEventListener('keydown', (e) => {
   if (st.editing) return;
   const a = document.activeElement;
-  if (a === q || e.metaKey || e.ctrlKey || e.altKey || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || a?.isContentEditable) {
-    if ((e.metaKey || e.ctrlKey) && e.key.toLowerCase() === 'k') { e.preventDefault(); q.focus(); }
-    return;
-  }
+  if (a === q || e.metaKey || e.ctrlKey || e.altKey || (a && /^(INPUT|TEXTAREA|SELECT)$/.test(a.tagName)) || a?.isContentEditable) return;
   if (e.key === '/') { e.preventDefault(); q.focus(); }
   else if (e.key.length === 1 && /\S/.test(e.key)) q.focus();
 });

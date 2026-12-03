@@ -299,6 +299,22 @@
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
 
+      <form class="card glass" id="wall-form">
+        <h2>Wall display</h2>
+        <p class="muted">A full-screen page for a wall tablet or a spare monitor: the time, how your apps are doing, and the widgets of the pages you pick, taking turns. Nothing on it navigates away, the screen stays on (over https), it dims at night and the pointer hides. Open <a href="/wall" target="_blank" rel="noopener">/wall</a> on that screen; <code>/wall?page=&lt;page&gt;</code> keeps one page on it.</p>
+        <div class="field"><span>Pages to show</span>
+          <div id="wall-pages" class="group-chips" role="group" aria-label="Pages to show on the wall"></div>
+          <small>The widgets on each ticked page show on the wall. None ticked: the first page.</small>
+        </div>
+        <label class="field narrow"><span>Each page stays (seconds)</span><input class="input" type="number" name="every" min="10" max="3600" step="5"></label>
+        <label class="row-toggle"><span>Show which apps are down<small>Needs status checks (Status &amp; alerts) or Docker discovery.</small></span><input type="checkbox" class="switch" name="status"></label>
+        <h3 class="card-sub">Night</h3>
+        <label class="field narrow"><span>Dim from</span><input class="input" type="time" name="nightFrom"></label>
+        <label class="field narrow"><span>Until</span><input class="input" type="time" name="nightTo"></label>
+        <label class="field narrow"><span>How dark at night (%)</span><input class="input" type="number" name="dim" min="0" max="95" step="5"><small>0 never dims. A touch brightens it for a minute.</small></label>
+        <div class="actions"><a class="btn ghost" href="/wall" target="_blank" rel="noopener">Open the wall display</a><span class="spacer"></span><button class="btn" type="submit">Save</button></div>
+      </form>
+
       <form class="card glass" id="search-form">
         <h2>Search</h2>
         <p class="muted">When nothing on the dashboard matches, Enter searches the web. Typing an address opens it.</p>
@@ -517,6 +533,25 @@
           <span class="spacer"></span>
           <a class="btn" id="backup-download" href="/api/admin/backup" download>Download backup</a>
         </div>
+      </div>
+
+      <div class="card glass" id="import-card">
+        <h2>Import from another dashboard</h2>
+        <p class="muted">Moving from Homepage, Dashy, Heimdall or Homarr? Its links become apps here, in the same groups, and Homepage's bookmarks become bookmark groups. Only names, addresses, icons and descriptions come across: widget keys and passwords are left behind, and a password or key inside an address is taken out. You see what will be added before anything changes.</p>
+        <label class="field narrow"><span>From</span>
+          <select class="input" id="import-kind">
+            <option value="homepage">Homepage (services.yaml)</option>
+            <option value="dashy">Dashy (conf.yml)</option>
+            <option value="heimdall">Heimdall (JSON export)</option>
+            <option value="homarr">Homarr (board JSON)</option>
+          </select>
+        </label>
+        <div class="actions">
+          <label class="btn ghost file-btn"><span id="import-main-label">Choose services.yaml…</span><input type="file" id="import-main" accept=".yaml,.yml,.json,application/json,text/yaml" class="sr-only"></label>
+          <label class="btn ghost file-btn" id="import-bm-wrap"><span id="import-bm-label">Add bookmarks.yaml (optional)…</span><input type="file" id="import-bm" accept=".yaml,.yml" class="sr-only"></label>
+        </div>
+        <div id="import-preview" class="import-preview hidden" aria-live="polite"></div>
+        <div class="actions hidden" id="import-actions"><button class="btn ghost" type="button" id="import-cancel">Cancel</button><span class="spacer"></span><button class="btn" type="button" id="import-go">Import</button></div>
       </div>
 
       <div class="card glass">

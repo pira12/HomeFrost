@@ -320,8 +320,29 @@ Under **Security → Backup**, **Download backup** saves all settings, apps, ove
 
 The file is also a convenient way to move HomeFrost to another server.
 
+## Wall display
+
+Open `/wall` on a wall tablet or a spare monitor for a page made to be read from across the room: a big clock and the date, a line saying whether all your apps are up (or a strip naming the ones that are down), and the widgets of the pages you pick, sized to fill the screen. Set it up under **Dashboard → Wall display**:
+
+- **Pages to show**: the widgets on each ticked page show on the wall, and the pages take turns. None ticked shows the first page. `/wall?page=<page id>` keeps one page on a screen, so two screens can show two different pages.
+- **Each page stays**: how long, in seconds. A page with more widgets than fit is shrunk a little, and whatever still doesn't fit becomes extra screens that take turns too.
+- **Night**: from and until when it dims, and how dark (0 never dims).
+
+On the wall nothing navigates away: links in widgets don't open. A touch holds the current page for two minutes and brightens a dimmed screen for one; swipe sideways (or use the arrow keys) to turn the page, or tap the dots at the bottom. The pointer hides after a few seconds, and the × in the corner (shown when you move the mouse, or `Esc`) goes back to the dashboard. The wall asks the browser to keep the screen on; browsers only allow that over https or on localhost, so over plain http set the tablet's own screen timeout instead.
+
+With **Require sign-in** on, sign in once on the tablet; it comes back to the wall afterwards. For a kiosk: Fully Kiosk Browser on Android, **Add to Home Screen** plus Guided Access on an iPad, or `chromium --kiosk https://homefrost.example.com/wall` on a Linux box.
+
+## Importing from another dashboard
+
+Under **Security → Import from another dashboard**, pick **Homepage**, **Dashy**, **Heimdall** or **Homarr** and choose its config file: Homepage's `services.yaml` (and optionally `bookmarks.yaml`), Dashy's `conf.yml`, Heimdall's JSON export or a Homarr board's JSON. HomeFrost shows what it found before anything changes:
+
+- Every link with an http(s) address becomes an app, in a group of the same name. Icons that name a [dashboard-icons](https://dashboardicons.com) icon (`plex.png`, `hl-plex`) or an image address come along; icon-font names don't, and those apps get their icon the usual way.
+- Homepage's bookmarks become bookmark groups.
+- Widgets don't come across, and neither do their keys: the summary lists the services that had one, so you can add the matching HomeFrost widget. A password or key inside an address is taken out of it.
+- Addresses already on your dashboard are skipped, so importing twice adds nothing twice.
+
 ## Using the dashboard
 
-- Press `/`, or just start typing, to search. `Enter` opens the first match, `Esc` clears the search. `Ctrl+K` / `⌘K` also focuses the search bar.
+- Press `/`, or just start typing, to search. `Enter` opens the first match, `Esc` clears the search. `Ctrl+K` / `⌘K` opens the command palette: jump to any app, bookmark or page, or do something (edit the layout, open the wall display, change the look, sign out) without the mouse.
 - Grey tiles are stopped, a red dot means an app needs attention or isn't responding, and an **Update** badge means TrueNAS has a newer version.
 - Widgets can show a number badge on any app tile, for example Sonarr's queue size on the Sonarr tile.

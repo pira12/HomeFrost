@@ -1,6 +1,6 @@
 # Widgets
 
-Widgets are small live panels on the dashboard: a clock, the weather, your server's CPU and disks, what Plex is streaming, your Pi-hole numbers, and so on. There are **41 types**: seven built-in (Clock, Weather, System, Calendar, RSS feeds, Notes, Custom API) and 34 for popular self-hosted services.
+Widgets are small live panels on the dashboard: a clock, the weather, your server's CPU and disks, what Plex is streaming, your Pi-hole numbers, and so on. There are **47 types**: eight built-in (Clock, Weather, System, Calendar, RSS feeds, Hacker News, Notes, Custom API) and 39 for popular self-hosted services.
 
 ![Widgets on the dashboard](images/hero.webp)
 
@@ -58,6 +58,7 @@ When widgets are hidden and none of them feeds a badge, HomeFrost stops polling 
 | System | Overview, Storage | Nothing: reads the host HomeFrost runs on |
 | Calendar | Agenda, Month | iCal (.ics) addresses, and/or Sonarr, Radarr and Lidarr URLs with their API keys, see [below](#calendar-widget) |
 | RSS feeds | Latest | Up to 10 RSS, Atom or JSON Feed URLs |
+| Hacker News | Stories | Nothing: the front page, the newest or the best stories, from the public Algolia API |
 | Notes | To-do list, Note | Nothing: you write them on the dashboard, see [below](#notes-widget) |
 | Custom API | Values, List | Any JSON URL, see [below](#custom-api-widget) |
 
@@ -110,6 +111,8 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 | Glances | Overview, Disks, Sensors | Nothing, unless Glances runs with `--password`. Pick API v4 (Glances 4) or v3 |
 | Frigate | Cameras, Latest detections | Nothing on port 5000; on the authenticated port 8971 a Frigate username and password |
 | Portainer | Overview, Environments | Access token: My account → Access tokens |
+| Healthchecks | Checks, Summary | A project's API key (the read-only one is enough): Project → Settings → API Access. URL is https://healthchecks.io or your own |
+| changedetection.io | Watches, Summary | API key: Settings → API |
 
 ### Files & Photos
 
@@ -118,6 +121,7 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 | Immich | Library | API key from an admin account with the `server.statistics` permission: Account settings → API Keys |
 | Nextcloud | Overview, System | Monitoring token: Administration settings → System → Server info → Authentication token (or an admin username plus app password) |
 | Paperless-ngx | Overview, Recent documents | API token: your profile → My Profile → API Auth Token |
+| Syncthing | Folders, Devices | API key: Actions → Settings → General → API Key |
 
 ### Other
 
@@ -126,6 +130,8 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 | Actual Budget | Accounts, This month | Actual has no HTTP API of its own: run the community [actual-http-api](https://github.com/jhonderson/actual-http-api) next to it. Its URL and API key, the budget's Sync ID (Settings → Show advanced settings), and the encryption password if the budget is encrypted |
 | Ollama | Running, Installed models | Nothing (a bearer token only if a proxy in front asks for one) |
 | Open WebUI | Models | API key: Settings → Account → API keys (enable API keys in the Admin Panel first) |
+| Miniflux | Unread articles, Summary | API key: Settings → API Keys |
+| GitHub releases | Releases | Up to 15 repositories as owner/name. A token is optional: without one GitHub allows 60 requests an hour, so it checks at most every 15 minutes |
 
 ## Calendar widget
 

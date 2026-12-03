@@ -238,3 +238,35 @@ test('site icons: only for apps on the dashboard', async () => {
   assert.equal((await call('GET', '/icons/site/manual%3Anope', { auth: false })).status, 404);
   assert.equal((await call('GET', `/icons/site/${encodeURIComponent('https://evil.example/')}`, { auth: false })).status, 404);
 });
+
+test('wall display: served themed, its settings are saved and public', async () => {
+  const page = await call('GET', '/wall', { auth: false });
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<html lang="en" data-/);
+  assert.match(page.text, /wall-display\.js/);
+  const save = await call('PUT', '/api/admin/settings', { body: { wall: { every: 30, dim: 50, nightFrom: '21:15' } } });
+  assert.equal(save.status, 200);
+  assert.equal(save.json.settings.wall.every, 30);
+  const d = await call('GET', '/api/dashboard', { auth: false });
+  assert.deepEqual(d.json.settings.wall, { pages: [], every: 30, status: true, nightFrom: '21:15', nightTo: '07:00', dim: 50 });
+});
+
+test('import: preview changes nothing, apply adds apps and bookmarks; admin only', async () => {
+  const body = { kind: 'homepage', main: '- Media:\n    - Plex:\n        href: http://plex.example:32400\n        widget:\n          type: plex\n          key: TOPSECRET\n', bookmarks: '- Dev:\n    - Docs:\n        - href: https://docs.example.com\n' };
+  assert.equal((await call('POST', '/api/admin/import', { body, auth: false })).status, 401);
+  const preview = await call('POST', '/api/admin/import', { body });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.json.count, 1);
+  assert.equal((await call('GET', '/api/admin/state')).json.apps.some((a) => a.title === 'Plex'), false);
+  const done = await call('POST', '/api/admin/import', { body: { ...body, apply: true } });
+  assert.deepEqual(done.json.added, { apps: 1, bookmarks: 1 });
+  const st = await call('GET', '/api/admin/state');
+  const plex = st.json.apps.find((a) => a.title === 'Plex');
+  assert.equal(plex.group, 'Media');
+  assert.ok(st.json.bookmarks.some((b) => b.name === 'Dev'));
+  assert.ok(!JSON.stringify(st.json).includes('TOPSECRET'));
+  // importing again skips what is already there
+  const again = await call('POST', '/api/admin/import', { body });
+  assert.equal(again.json.count, 0);
+  assert.equal((await call('POST', '/api/admin/import', { body: { kind: 'dashy', main: 'nope: 1' } })).status, 400);
+});

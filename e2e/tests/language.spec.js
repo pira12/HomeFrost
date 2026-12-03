@@ -1,10 +1,11 @@
 import { test, expect } from '@playwright/test';
 import { collectErrors, saveSettings, signIn, tile } from './helpers.js';
 
+// The greeting, then how the apps are doing (in demo mode two are down), both in the language.
 const GREETINGS = {
-  en: /^Good (morning|afternoon|evening|night)$/,
-  nl: /^Goede(morgen|middag|navond|nacht)$/,
-  de: /^Gut(en Morgen|en Tag|en Abend|e Nacht)$/,
+  en: /^Good (morning|afternoon|evening|night) · .+ are down$/,
+  nl: /^Goede(morgen|middag|navond|nacht) · .+ zijn offline$/,
+  de: /^Gut(en Morgen|en Tag|en Abend|e Nacht) · .+ sind offline$/,
 };
 
 test.describe('language', () => {

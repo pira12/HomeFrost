@@ -334,3 +334,26 @@ html[data-width="full"] { --page-width: none; }
 /* a group one column wide: "Remove" becomes a ✕ so the heading stays on one line (screen readers still hear "Remove") */
 .is-editing #groups > .group[data-span="1"] .group-remove { font-size: 0; padding: 5px 9px; line-height: 1; }
 .is-editing #groups > .group[data-span="1"] .group-remove::before { content: "✕"; font-size: 12px; font-weight: 700; }
+
+/* ---------- status line under the greeting ---------- */
+.hello-status { white-space: nowrap; }
+.hello-status[data-state="error"] { color: var(--bad); }
+
+/* ---------- command palette (Ctrl+K / ⌘K) ---------- */
+.palette { position: fixed; inset: 0; z-index: 200; display: flex; justify-content: center; align-items: flex-start; padding: min(14vh, 120px) 16px 16px; background: rgba(0, 0, 0, 0.32); }
+.palette.hidden { display: none; }
+.pal-panel { width: min(640px, 100%); max-height: min(70vh, 560px); display: flex; flex-direction: column; border-radius: var(--radius-l); overflow: hidden; background: var(--glass-strong); }
+.pal-input { all: unset; box-sizing: border-box; width: 100%; padding: 18px 20px; font: inherit; font-size: 18px; color: var(--text); border-bottom: 1px solid var(--rim-low); }
+.pal-input::placeholder { color: var(--text-3); }
+.pal-list { list-style: none; margin: 0; padding: 6px; overflow-y: auto; flex: 1; }
+.pal-item { display: flex; align-items: center; gap: 12px; padding: 9px 12px; border-radius: var(--radius-m); cursor: pointer; }
+.pal-item[aria-selected="true"] { background: var(--glass-hover); }
+.pal-icon { width: 28px; height: 28px; flex: none; border-radius: 8px; }
+.pal-glyph { display: grid; place-items: center; font-size: 16px; color: var(--text-2); background: var(--glass); }
+.pal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
+.pal-title, .pal-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-sub { font-size: 12px; color: var(--text-3); }
+.pal-kind { flex: none; font-size: 12px; color: var(--text-3); max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.pal-empty { padding: 18px; text-align: center; color: var(--text-3); }
+.pal-hint { padding: 8px 16px; font-size: 12px; color: var(--text-3); border-top: 1px solid var(--rim-low); }
+@media (max-width: 560px) { .pal-hint { display: none; } .palette { padding-top: 12px; } }

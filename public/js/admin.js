@@ -6,7 +6,9 @@ import { LANGUAGES } from './languages.js';
 import { initForms, fillable, savedForms, saveFailed, updateFolds } from './admin-forms.js';
 
 const $ = (id) => document.getElementById(id);
-const next = new URLSearchParams(location.search).get('next');
+const nextParam = new URLSearchParams(location.search).get('next');
+// Where to go after signing in: the dashboard or the wall display; anything else stays here.
+const next = nextParam === '/' || nextParam === '/wall' ? nextParam : null;
 let st = null; // { settings, apps, status }
 
 const ICONS = {
@@ -28,7 +30,7 @@ async function boot() {
   if (s.oidc) {
     $('sso-btn').classList.remove('hidden');
     $('sso-btn').textContent = `Sign in with ${s.oidc.label}`;
-    $('sso-btn').href = `/api/auth/oidc/start?next=${next === '/' ? '/' : '/admin'}`;
+    $('sso-btn').href = `/api/auth/oidc/start?next=${next || '/admin'}`;
   }
   const ssoError = new URLSearchParams(location.search).get('sso_error');
   if (ssoError) {
@@ -37,7 +39,7 @@ async function boot() {
     history.replaceState(null, '', location.pathname);
   }
   if (s.authenticated) {
-    if (next === '/') { location.href = '/'; return; }
+    if (next) { location.href = next; return; }
     return openPanel();
   }
   showAuth(s.needsSetup);
@@ -73,7 +75,7 @@ $('auth-form').addEventListener('submit', async (e) => {
       await api('/api/login', { method: 'POST', body: { password } });
     }
     $('password').value = ''; $('confirm').value = '';
-    if (next === '/') { location.href = '/'; return; }
+    if (next) { location.href = next; return; }
     openPanel();
   } catch (ex) {
     err.textContent = ex.message;
@@ -462,6 +464,23 @@ function fillForms() {
     sf.engine.value = s.search.engine; sf.customUrl.value = s.search.customUrl; sf.suggestions.checked = s.search.suggestions;
     $('search-custom').classList.toggle('hidden', s.search.engine !== 'custom');
   }
+  if (fillable('wall-form')) {
+    const wf = $('wall-form').elements;
+    const w = s.wall;
+    wf.every.value = w.every; wf.status.checked = w.status; wf.nightFrom.value = w.nightFrom; wf.nightTo.value = w.nightTo; wf.dim.value = w.dim;
+    const box = $('wall-pages');
+    const pages = s.pages.length ? s.pages : [{ id: '', name: 'Home' }];
+    box.replaceChildren(...pages.map((p) => {
+      const label = document.createElement('label');
+      const cb = document.createElement('input');
+      cb.type = 'checkbox'; cb.value = p.id; cb.checked = w.pages.includes(p.id) || (!p.id && !w.pages.length);
+      cb.disabled = !p.id;
+      const name = document.createElement('span');
+      name.textContent = p.name;
+      label.append(cb, name);
+      return label;
+    }));
+  }
   if (fillable('css-form')) $('css-form').elements.customCss.value = s.customCss || '';
 
   if (fillable('look-form')) {
@@ -597,6 +616,12 @@ $('search-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
   saveSettings({ search: { engine: f.engine.value, customUrl: f.customUrl.value.trim(), suggestions: f.suggestions.checked } });
+});
+$('wall-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const pages = [...$('wall-pages').querySelectorAll('input:checked')].map((c) => c.value).filter(Boolean);
+  saveSettings({ wall: { pages, every: Number(f.every.value), status: f.status.checked, nightFrom: f.nightFrom.value, nightTo: f.nightTo.value, dim: Number(f.dim.value) } });
 });
 $('css-form').addEventListener('submit', (e) => {
   e.preventDefault();

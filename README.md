@@ -30,11 +30,13 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 | | |
 |---|---|
 | 🔎 **Auto-discovery** | Docker (and Podman) on any host: TrueNAS, Unraid, Synology, a Raspberry Pi… Also finds sites published by **Traefik**, **Nginx Proxy Manager** and **Kubernetes** Ingresses, and gives matching containers their real `https://` address. Optional TrueNAS SCALE integration adds official names, icons, versions and **Update** badges. |
-| 🧩 **41 live widgets** | Clock, weather, system stats, calendar (iCal + Sonarr/Radarr/Lidarr), RSS feeds, notes and to-dos, a Custom API widget, and 34 services including Plex, Jellyfin, Sonarr, qBittorrent, Pi-hole, Proxmox, Home Assistant, Immich, Beszel, Frigate, Paperless-ngx, Portainer and Ollama. |
+| 🧩 **47 live widgets** | Clock, weather, system stats, calendar (iCal + Sonarr/Radarr/Lidarr), RSS feeds, Hacker News, notes and to-dos, a Custom API widget, and 39 services including Plex, Jellyfin, Sonarr, qBittorrent, Pi-hole, Proxmox, Home Assistant, Immich, Beszel, Frigate, Healthchecks, Syncthing, changedetection.io, Miniflux, GitHub releases, Paperless-ngx, Portainer and Ollama. |
 | 🟢 **Up/down checks and alerts** | Every tile, including links you add yourself, is checked once a minute and shows its response time and a week of uptime history. Containers also show running, stopped and unhealthy. Get a message on **ntfy, Gotify, Discord or any webhook** when an app goes down. Widgets can put a badge (queue size, active streams…) on any tile. |
 | 🗂️ **Pages with a navbar** | Split the dashboard into pages with icons, in a navbar at the bottom, the side or the top. Set them up in one click from your app groups, or drag widgets onto a page right on the dashboard. |
 | ✋ **Drag and drop, bookmarks** | Rearrange widgets, apps and bookmarks by dragging them on the dashboard; add compact bookmark lists for everything that isn't an app. |
-| ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). |
+| ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). `Ctrl+K` / `⌘K` opens a command palette to jump to any app, page or action. |
+| 🖥️ **Wall display** | Open `/wall` on a wall tablet or a spare monitor: a big clock, which apps are down, and the widgets of the pages you pick, taking turns. It keeps the screen on, dims at night and hides the pointer. |
+| 📥 **Bring your dashboard** | Import your links from **Homepage**, **Dashy**, **Heimdall** or **Homarr** in one go, with a preview first. Keys and passwords are left behind. |
 | 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
 | 🔐 **Sign-in your way** | Password, single sign-on with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID…), or the user name your authenticating reverse proxy sends. |
 | 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, lock-screen-style clock fonts and weights, a 12- or 24-hour clock, eight gradient wallpapers, your own colours, or an uploaded photo, animated GIF or video loop (with blur and brightness), moving effects (aurora, starfield, waves, floating lights), any accent colour, frosted or smoked (dark) glass with adjustable tint, blur and roundness, all previewed live. Custom CSS for the rest. |
@@ -125,7 +127,7 @@ See the [installation guide](docs/installation.md) for TrueNAS SCALE, reverse pr
 |---|---|
 | [Installation](docs/installation.md) | Docker, TrueNAS SCALE, running without Docker, environment variables, reverse proxies, updating |
 | [Configuration](docs/configuration.md) | The admin page, discovery, labels, pages, bookmarks, search, status checks, editing the layout, appearance, backups |
-| [Widgets](docs/widgets.md) | All 41 widget types, where to find each API key, the Custom API, calendar, RSS and notes widgets |
+| [Widgets](docs/widgets.md) | All 47 widget types, where to find each API key, the Custom API, calendar, RSS and notes widgets |
 | [Sign-in](docs/sign-in.md) | Single sign-on with OpenID Connect, and sign-in through an authenticating reverse proxy |
 | [Security](SECURITY.md) | How HomeFrost protects your dashboard and credentials, and how to report a vulnerability |
 | [Development](docs/development.md) | Project layout, running the tests, writing a new widget type |
