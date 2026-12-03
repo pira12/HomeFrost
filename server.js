@@ -28,6 +28,7 @@ import { geocode } from './lib/widgets/geocode.js';
 import { renameGroup, groupName, addGroup, removeGroup } from './lib/groups.js';
 import { siteIcon } from './lib/siteicon.js';
 import { readDashboard } from './lib/importer.js';
+import * as assistant from './lib/assistant.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -246,6 +247,77 @@ function withStatus(apps, { history = false } = {}) {
   });
 }
 
+// ---------- assistant ----------
+// Its settings: the saved ones, or in demo mode (with none saved) a scripted stand-in, so the chat can be tried.
+function assistantConfig() {
+  const a = state.settings.assistant;
+  if (a.enabled) return a;
+  return discovery.demo ? { enabled: true, provider: 'demo', access: 'everyone', notes: '' } : null;
+}
+function assistantAllowed(req) {
+  const a = assistantConfig();
+  if (!a) return false;
+  if (state.settings.requireLogin && !authed(req)) return false;
+  return a.access === 'everyone' || authed(req);
+}
+// What the assistant's tools read: the same things the dashboard shows, never a key or password.
+const assistantView = {
+  apps: () => withStatus(allApps({ includeHidden: false })),
+  statusChecks: () => !!state.settings.statusChecks,
+  widgets: () => {
+    const results = engine.results();
+    const pages = new Map(state.settings.pages.map((p) => [p.id, p.name]));
+    return engine.widgets().filter((w) => registry.getType(w.type)).map((w) => {
+      const r = results.get(w.id) || {};
+      return { id: w.id, service: registry.getType(w.type).name, title: w.title || registry.getType(w.type).name, page: pages.get(w.page) || undefined,
+        updated: r.updatedAt ? new Date(r.updatedAt).toISOString() : 'not yet', error: r.error || undefined, stale: r.stale || undefined };
+    });
+  },
+  widget: (id) => {
+    const w = engine.widgets().find((x) => x.id === id);
+    const type = w && registry.getType(w.type);
+    if (!type) return null;
+    const r = engine.results().get(id) || {};
+    return { id, service: type.name, title: w.title || type.name, view: type.views?.[w.view] || w.view, data: r.data ?? null, error: r.error || undefined,
+      updated: r.updatedAt ? new Date(r.updatedAt).toISOString() : 'not yet' };
+  },
+  system: () => ({ ...(discovery.system || {}), discovery: discovery.status }),
+  bookmarks: () => (discovery.demo && !state.bookmarks.length ? demoBookmarks() : state.bookmarks).map((g) => ({ group: g.name, links: (g.links || []).map((l) => ({ title: l.title, url: l.url })) })),
+};
+// A few questions a minute per address, more when signed in: every question costs a model call.
+const assistantUse = new Map();
+function assistantRateOk(req) {
+  const key = authed(req) ? 'admin' : clientIp(req);
+  const now = Date.now();
+  const recent = (assistantUse.get(key) || []).filter((t) => now - t < 10 * 60_000);
+  if (recent.length >= (key === 'admin' ? 120 : 20)) return false;
+  recent.push(now);
+  assistantUse.set(key, recent);
+  if (assistantUse.size > 5000) assistantUse.delete(assistantUse.keys().next().value);
+  return true;
+}
+async function assistantChat(req, res) {
+  if (!assistantAllowed(req)) return fail(res, 403, 'The assistant is not available here');
+  const body = await readJson(req, 256 * 1024);
+  const history = assistant.cleanHistory(body.messages);
+  if (!history) return fail(res, 400, 'Ask something first');
+  if (!assistantRateOk(req)) return fail(res, 429, 'Too many questions for now. Try again in a few minutes.');
+  const cfg = assistantConfig();
+  res.writeHead(200, { ...SECURITY_HEADERS, 'Cache-Control': 'no-store', 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
+  const stop = new AbortController();
+  res.on('close', () => { if (!res.writableEnded) stop.abort(); });
+  const emit = (e) => { if (!res.writableEnded) res.write(`${JSON.stringify(e)}\n`); };
+  const language = typeof body.language === 'string' && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(body.language) ? body.language : undefined;
+  try {
+    const system = assistant.systemPrompt({ title: state.settings.title, language, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined });
+    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit });
+    else await assistant.answer(cfg, { history, system, hf: assistantView, emit, signal: stop.signal });
+  } catch (e) {
+    if (!e?.stopped) emit({ t: 'error', message: e instanceof Error && e.message ? e.message.slice(0, 400) : 'The assistant could not answer' });
+  }
+  res.end();
+}
+
 // ---------- routes ----------
 const handleWidgets = widgetRoutes({
   getState: () => state, persist, engine, registry, authed, send, fail, readJson,
@@ -298,8 +370,11 @@ async function api(req, res, url) {
       system: state.settings.showSystem ? discovery.system : null,
       needsSetup: !state.admin,
       admin,
+      assistant: assistantAllowed(req),
     });
   }
+
+  if (p === '/api/assistant' && m === 'POST') return assistantChat(req, res);
 
   if (p === '/api/search/suggest' && m === 'GET') {
     if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
@@ -430,6 +505,14 @@ async function api(req, res, url) {
     try { await sendAlert(settings.alerts, testMessage()); }
     catch (e) { return fail(res, 502, `Not sent: ${e.message}`); }
     return send(res, 200, { ok: true });
+  }
+
+  if (p === '/api/admin/assistant/test' && m === 'POST') {
+    // Tries what the form holds now, saved or not; an empty key field uses the saved one (for the same server).
+    const { settings, errors } = applySettings(state.settings, { assistant: { ...(await readJson(req)), enabled: true } });
+    if (errors.length) return fail(res, 400, errors.join('. '));
+    try { return send(res, 200, { ok: true, reply: await assistant.ping(settings.assistant) }); }
+    catch (e) { return fail(res, 502, e.message || 'No answer'); }
   }
 
   if (p === '/api/admin/discover' && m === 'POST') {

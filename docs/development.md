@@ -47,6 +47,7 @@ lib/
   store.js               settings on disk (DATA_DIR)
   ws.js                  small WebSocket client (per-connection TLS settings)
   demo.js                sample apps and bookmarks for DEMO=1
+  assistant.js           the dashboard chat: OpenAI-compatible and Anthropic clients, read-only tools
   widgets/               widgets, server side
     http.js              the one HTTP client widgets use (timeouts, size caps, redirects, TLS)
     engine.js            polls widgets, caches results, keeps secrets server side
@@ -107,6 +108,7 @@ sequenceDiagram
 
 - **Discovery** (`lib/discovery.js`) asks each provider for apps every 15 seconds. Overrides from the admin page are applied on top, so a rename survives a container restart.
 - **Widgets** are split in two halves. The **server half** (`lib/widgets/types/<id>.js`) knows how to talk to a service and returns plain data. The **browser half** (`public/js/widgets/<id>.js`) turns that data into DOM. Secrets never cross from one to the other.
+- **The assistant** (`lib/assistant.js`) streams a model's answer to `POST /api/assistant` as NDJSON. Its tools only read what the server already holds (apps, widget results, system, bookmarks); a new tool is one entry in `TOOLS`. Both model APIs are spoken with plain `fetch`, and `test/lib/assistant.test.js` fakes their streams.
 - **The widget engine** (`lib/widgets/engine.js`) runs each widget on its own interval, caches the result, and stops polling when widgets are hidden and none feeds an app badge.
 - **Everything is text.** Service data passes through `sanitize.js` on the server and is rendered with `textContent` in the browser; widgets can't inject HTML.
 

@@ -9,11 +9,13 @@
 //   search.js   the search bar
 //   edit.js     edit mode: drag and drop, saving the layout
 //   palette.js  the command palette (Ctrl+K / ⌘K)
+//   assistant.js the assistant chat
 import { translatePage } from './i18n.js';
 import { load, tick } from './dashboard/view.js';
 import { loadWidgets, resetRetries } from './dashboard/widgets.js';
 import './dashboard/edit.js';
 import './dashboard/palette.js';
+import './dashboard/assistant.js';
 
 translatePage();
 tick();

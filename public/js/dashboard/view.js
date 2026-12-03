@@ -50,6 +50,7 @@ function render() {
   renderPages();
   q.placeholder = settings.search.engine === 'off' ? t('Search apps') : t('Search apps or {engine}', { engine: settings.search.name });
   $('edit').classList.toggle('hidden', !st.data.admin);
+  $('ask').classList.toggle('hidden', !st.data.assistant);
 
   const byGroup = new Map();
   for (const app of apps) {

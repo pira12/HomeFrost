@@ -16,6 +16,8 @@ const DYNAMIC = [
   'Light showers', 'Showers', 'Heavy showers', 'Snow showers', 'Heavy snow showers', 'Thunderstorm', 'Thunderstorm with hail', 'Unknown',
   // what Sonarr, Radarr and Lidarr miss (lib/widgets/types/*.js `noun`)
   'episodes', 'movies', 'albums',
+  // what the assistant looked at (lib/assistant.js TOOLS labels)
+  'Checked the apps', 'Looked at the widgets', 'Read a widget', 'Checked the server', 'Looked at the bookmarks',
 ];
 
 function walk(dir, out = []) {

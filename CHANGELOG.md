@@ -6,6 +6,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 
 ### Added
 
+- **Assistant**: a chat on the dashboard (the ✦ button, or `Ctrl+K` and a question) that answers questions about your homelab, such as "is anything down?" or "what's downloading?". It looks at your apps and their status checks, the widgets' latest data, the server and your bookmarks, and says what it looked at. It only reads and never sees keys or passwords. Set it up under Dashboard → Assistant with any OpenAI-compatible server (Ollama, LM Studio, OpenRouter, OpenAI) or Anthropic; a key is only sent to the server it was entered for. Off by default; signed-in use only unless you allow everyone, with a rate limit. Inspired by Valet's assistant.
 - **Wall display** at `/wall`, for a wall tablet or a spare monitor: a big clock, whether your apps are up (and which are down), and the widgets of the pages you pick under Dashboard → Wall display, taking turns. Pages with more widgets than fit become extra screens. Links don't navigate away, the screen is kept on (over https), it dims at night, the pointer hides, and a touch holds the page. `/wall?page=<id>` keeps one page on a screen.
 - **Command palette**: `Ctrl+K` / `⌘K` on the dashboard jumps to any app, bookmark or page, or does something: edit the layout, open the wall display, add a widget, change the look, sign in or out, or search the web.
 - **How your apps are doing, at a glance**: a line under the greeting says "All 23 apps are up", or which are down.

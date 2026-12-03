@@ -299,6 +299,36 @@
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
 
+      <form class="card glass" id="assistant-form">
+        <div class="card-head">
+          <div><h2>Assistant</h2><p class="muted">A chat on the dashboard (the ✦ button, or <kbd>Ctrl</kbd>+<kbd>K</kbd> and type a question) that answers questions like “is anything down?” or “what's downloading?”. It looks at your apps, the widgets' latest data and the server; it can't change anything, and never sees your keys or passwords. What you ask, and what it looks up, goes to the model server you pick here.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Turn on the assistant">
+        </div>
+        <div class="two">
+          <label class="field"><span>Model server</span>
+            <select class="input" name="provider">
+              <option value="openai">OpenAI-compatible (Ollama, LM Studio, OpenRouter, OpenAI, …)</option>
+              <option value="anthropic">Anthropic (Claude)</option>
+            </select>
+          </label>
+          <label class="field"><span>Model</span><input class="input" name="model" spellcheck="false" autocomplete="off"><small id="assistant-model-help"></small></label>
+        </div>
+        <label class="field"><span>Address</span><input class="input" name="baseUrl" spellcheck="false" autocomplete="off"><small id="assistant-url-help"></small></label>
+        <label class="field"><span>API key</span><input class="input" name="apiKey" type="password" autocomplete="off"><small id="assistant-key-help"></small></label>
+        <label class="field"><span>Who may use it</span>
+          <select class="input" name="access">
+            <option value="admin">Only when signed in</option>
+            <option value="everyone">Everyone who can see the dashboard</option>
+          </select>
+          <small>Every question costs a model call. Without sign-in, each address gets 20 questions per 10 minutes.</small>
+        </label>
+        <label class="field"><span>Notes for the assistant</span><textarea class="input" name="notes" rows="3" maxlength="2000" spellcheck="true"></textarea><small>Optional. Things it should know, such as where you live or what runs where (“Plex is for the family; downloads go to the NAS”).</small></label>
+        <div class="actions">
+          <button class="btn ghost hidden" type="button" data-clear="apiKey">Remove key</button>
+          <button class="btn ghost" type="button" id="assistant-test">Test</button>
+          <button class="btn" type="submit">Save</button>
+        </div>
+      </form>
       <form class="card glass" id="wall-form">
         <h2>Wall display</h2>
         <p class="muted">A full-screen page for a wall tablet or a spare monitor: the time, how your apps are doing, and the widgets of the pages you pick, taking turns. Nothing on it navigates away, the screen stays on (over https), it dims at night and the pointer hides. Open <a href="/wall" target="_blank" rel="noopener">/wall</a> on that screen; <code>/wall?page=&lt;page&gt;</code> keeps one page on it.</p>

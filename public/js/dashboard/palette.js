@@ -4,6 +4,7 @@ import { api, el, iconEl, resolveUrl } from '../common.js';
 import { $, st } from './state.js';
 import { pages } from './pages.js';
 import { t } from '../i18n.js';
+import { available as assistantOn, toggle as openAssistant } from './assistant.js';
 
 let box = null;
 let input = null;
@@ -52,6 +53,7 @@ function entries() {
   for (const g of d.bookmarks || []) {
     for (const b of g.links || []) if (b.url) out.push({ kind: g.name, title: b.title || b.url, sub: b.url, run: () => open(b.url) });
   }
+  if (assistantOn()) out.push({ kind: t('Action'), title: t('Ask the assistant'), sub: t('Questions about your apps and services'), run: () => openAssistant(true) });
   out.push({ kind: t('Action'), title: t('Wall display'), sub: t('A full-screen page for a tablet or a spare monitor'), run: () => { location.href = '/wall'; } });
   if (d.admin) {
     out.push({ kind: t('Action'), title: t('Edit layout'), run: () => $('edit').click() });
@@ -75,6 +77,9 @@ function draw() {
   const engine = st.data?.settings?.search;
   if (term.trim() && engine?.url && engine.engine !== 'off') {
     items.push({ kind: t('Web'), title: t('Search {engine} for “{term}”', { engine: engine.name, term: term.trim() }), run: () => open(engine.url.replace('%s', encodeURIComponent(term.trim()))) });
+  }
+  if (term.trim() && assistantOn()) {
+    items.push({ kind: t('Assistant'), title: t('Ask “{question}”', { question: term.trim() }), run: () => openAssistant(true, term.trim()) });
   }
   index = Math.min(index, Math.max(0, items.length - 1));
   list.replaceChildren(...items.map((it, i) => {

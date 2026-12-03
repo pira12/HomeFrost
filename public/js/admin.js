@@ -420,6 +420,15 @@ function fillForms() {
   if (fillable('host-form')) $('host-form').elements.publicHost.value = s.publicHost || '';
   if (fillable('status-form')) $('status-form').elements.statusChecks.checked = !!s.statusChecks;
   if (fillable('alerts-form')) fillAlerts(s.alerts);
+  if (fillable('assistant-form')) {
+    const af = $('assistant-form').elements;
+    const a = s.assistant;
+    af.enabled.checked = a.enabled; af.provider.value = a.provider; af.model.value = a.model; af.baseUrl.value = a.baseUrl;
+    af.access.value = a.access; af.notes.value = a.notes;
+    secretInput(af.apiKey, a.apiKeySet, '');
+    assistantHelp();
+  }
+  $('assistant-form').querySelector('[data-clear]').classList.toggle('hidden', !s.assistant.apiKeySet);
 
   if (fillable('traefik-form')) {
     const tf = $('traefik-form').elements;
@@ -582,6 +591,49 @@ $('alerts-test').addEventListener('click', async (e) => {
   finally { btn.disabled = false; }
 });
 
+// The assistant: placeholders and help follow the model server picked.
+const ASSISTANT_HELP = {
+  openai: {
+    model: 'The model to use, as the server names it: for Ollama, for example qwen3:8b or llama3.1:8b (pick one that supports tools).',
+    url: 'Where its OpenAI-compatible API is, ending in /v1: Ollama http://ollama:11434/v1, LM Studio http://host:1234/v1, OpenRouter https://openrouter.ai/api/v1, OpenAI https://api.openai.com/v1.',
+    key: 'Only if the server asks for one (OpenRouter and OpenAI do; Ollama does not).',
+  },
+  anthropic: {
+    model: 'Leave empty for Claude Opus 5.5 (claude-opus-5-5), or name another, such as claude-sonnet-5-5 or claude-haiku-5-5.',
+    url: 'Leave empty for https://api.anthropic.com.',
+    key: 'From the Claude Console: Settings → API keys.',
+  },
+};
+function assistantHelp() {
+  const f = $('assistant-form').elements;
+  const kind = f.provider.value;
+  const d = st.settings?.assistant?.defaults?.[kind] || {};
+  const h = ASSISTANT_HELP[kind] || ASSISTANT_HELP.openai;
+  f.baseUrl.placeholder = d.baseUrl || '';
+  f.model.placeholder = d.model || (kind === 'openai' ? 'qwen3:8b' : '');
+  $('assistant-model-help').textContent = h.model;
+  $('assistant-url-help').textContent = h.url;
+  $('assistant-key-help').textContent = `${h.key} A saved key is only sent to the server it was entered for: changing the model server or address removes it.`;
+}
+const readAssistant = (f) => ({ enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), baseUrl: f.baseUrl.value.trim(), apiKey: f.apiKey.value.trim(), access: f.access.value, notes: f.notes.value });
+$('assistant-form').addEventListener('change', (e) => {
+  if (e.target.name !== 'provider') return;
+  // another kind of server: its own address and model, and the key field starts empty
+  const f = e.target.form.elements;
+  f.baseUrl.value = ''; f.model.value = ''; f.apiKey.value = '';
+  assistantHelp();
+});
+$('assistant-test').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'Testing…';
+  try {
+    const r = await api('/api/admin/assistant/test', { method: 'POST', body: readAssistant($('assistant-form').elements) });
+    toast(r.reply ? `It answered: “${r.reply.slice(0, 80)}”` : 'It answered (with nothing to say).');
+  } catch (ex) { toast(ex.message, true); }
+  finally { btn.disabled = false; btn.textContent = 'Test'; }
+});
+
 // Traefik, Nginx Proxy Manager, Kubernetes, single sign-on: same pattern, secrets are write-only.
 const lines = (v) => v.split('\n').map((x) => x.trim()).filter(Boolean);
 const forms = {
@@ -589,6 +641,7 @@ const forms = {
   npm: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), email: f.email.value.trim(), password: f.password.value, verifyTls: f.verifyTls.checked }),
   kubernetes: (f) => ({ enabled: f.enabled.checked, apiUrl: f.apiUrl.value.trim(), token: f.token.value.trim(), verifyTls: f.verifyTls.checked }),
   alerts: (f) => readAlerts(f),
+  assistant: (f) => readAssistant(f),
   oidc: (f) => ({ enabled: f.enabled.checked, issuer: f.issuer.value.trim(), clientId: f.clientId.value.trim(), clientSecret: f.clientSecret.value.trim(), label: f.label.value.trim(), allowedUsers: lines(f.allowedUsers.value), allowedGroups: lines(f.allowedGroups.value) }),
 };
 for (const [key, read] of Object.entries(forms)) {

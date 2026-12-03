@@ -14,6 +14,7 @@ Everything in HomeFrost is configured from the admin page at `/admin`, or right 
 - [Appearance](#appearance)
 - [Installing as an app](#installing-as-an-app)
 - [Backup and restore](#backup-and-restore)
+- [Assistant](#assistant)
 - [Using the dashboard](#using-the-dashboard)
 
 ## The admin page
@@ -319,6 +320,29 @@ Under **Security → Backup**, **Download backup** saves all settings, apps, ove
 - An uploaded wallpaper (photo, GIF or video) is a file on the server, not part of the backup: copy `/data/wallpapers` along if you move servers, or upload it again.
 
 The file is also a convenient way to move HomeFrost to another server.
+
+## Assistant
+
+A chat on the dashboard that answers questions about your homelab: "is anything down?", "what's downloading?", "how full is the NAS?", "when is the next episode of Severance?". Open it with the ✦ button at the top right, or press `Ctrl+K` / `⌘K`, type a question and pick **Ask "…"**.
+
+It **only looks**. It reads what HomeFrost already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It can't restart, pause, add or delete anything. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget").
+
+Set it up under **Admin → Dashboard → Assistant**:
+
+| Setting | |
+|---|---|
+| Model server | **OpenAI-compatible**: Ollama, llama.cpp, LM Studio, vLLM, LocalAI, OpenRouter or OpenAI. **Anthropic**: Claude. |
+| Model | For Ollama, a model that supports tool calling, such as `qwen3:8b` or `llama3.1:8b`. For Anthropic, empty means Claude Opus 5.5 (`claude-opus-5-5`); `claude-sonnet-5-5` and `claude-haiku-5-5` are faster and cheaper. |
+| Address | The OpenAI-compatible API, ending in `/v1`: `http://ollama:11434/v1`, `http://192.168.1.5:1234/v1` (LM Studio), `https://openrouter.ai/api/v1`, `https://api.openai.com/v1`. Empty for Anthropic. |
+| API key | Only when the server asks for one. It stays on the server, and is only ever sent to the server it was entered for: changing the model server or address removes it. |
+| Who may use it | **Only when signed in** (the default), or **everyone who can see the dashboard**. Without sign-in each address gets 20 questions per 10 minutes. |
+| Notes | Things it should know about your setup, sent with every question. |
+
+**Test** sends a one-word question to the model with what the form holds, saved or not.
+
+Privacy: with a local model (Ollama, LM Studio) nothing leaves your network. With a hosted one, your question and what the assistant looks up (app names and addresses, widget data) go to that provider.
+
+The conversation is kept for the browser tab only: a reload keeps it, closing the tab forgets it, and **New chat** starts over. In demo mode (`npm run demo`) a scripted stand-in answers, so you can try the chat without a model.
 
 ## Wall display
 
