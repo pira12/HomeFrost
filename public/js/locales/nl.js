@@ -316,6 +316,7 @@ export default {
   "Web": "Web",
   "Search {engine} for “{term}”": "{engine} doorzoeken naar “{term}”",
   "Nothing matches": "Niets gevonden",
+  "Nothing to show yet": "Nog niets te zien",
   "Command palette": "Opdrachtenpalet",
   "Jump to an app, a page or an action…": "Ga naar een app, een pagina of een actie…",
   "↑↓ to move · Enter to open · Esc to close": "↑↓ om te bewegen · Enter om te openen · Esc om te sluiten",

@@ -64,7 +64,7 @@ test.describe('wall display', () => {
     await signIn(page);
     const s = await saveSettings(page, { pages: [{ name: 'Home', groups: [] }, { name: 'Media', groups: ['Media'] }] });
     const ids = s.settings.pages.map((p) => p.id);
-    await saveSettings(page, { wall: { pages: ids, every: 10 } });
+    await saveSettings(page, { wall: { pages: ids, every: 600 } }); // slow enough not to turn by itself mid-test
     await page.goto('/wall');
     await expect(page.locator('#dots button')).toHaveCount(2);
     await page.keyboard.press('ArrowRight');

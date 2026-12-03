@@ -1,12 +1,13 @@
 # Widgets
 
-Widgets are small live panels on the dashboard: a clock, the weather, your server's CPU and disks, what Plex is streaming, your Pi-hole numbers, and so on. There are **47 types**: eight built-in (Clock, Weather, System, Calendar, RSS feeds, Hacker News, Notes, Custom API) and 39 for popular self-hosted services.
+Widgets are small live panels on the dashboard: a clock, the weather, your server's CPU and disks, what Plex is streaming, your Pi-hole numbers, and so on. There are **163 types**: eight built-in (Clock, Weather, System, Calendar, RSS feeds, Hacker News, Notes, Custom API), 39 hand-made ones for popular self-hosted services, and 116 more from the [service catalog](#service-catalog).
 
 ![Widgets on the dashboard](images/hero.webp)
 
 - [Adding a widget](#adding-a-widget)
 - [Widget options](#widget-options)
 - [Widget types](#widget-types)
+- [Service catalog](#service-catalog)
 - [Calendar widget](#calendar-widget)
 - [Notes widget](#notes-widget)
 - [Custom API widget](#custom-api-widget)
@@ -133,6 +134,24 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 | Miniflux | Unread articles, Summary | API key: Settings → API Keys |
 | GitHub releases | Releases | Up to 15 repositories as owner/name. A token is optional: without one GitHub allows 60 requests an hour, so it checks at most every 15 minutes |
 
+## Service catalog
+
+Next to the hand-made widgets, HomeFrost has a catalog of **116 more services**, adapted from [Valet](https://github.com/askvalet/valet) (MIT licensed). Each one shows the handful of numbers that matter for that service (queue sizes, transfer rates, devices online, disk use, …) in one card: up to two numbers at the small size, four at medium and eight at large. They are in the same picker as the other widgets, under their category.
+
+**Media** (25): Atsumeru, Bazarr, BookLore, BookOrbit, Calibre-Web, Channels DVR, Dispatcharr, FileFlows, HDHomeRun, Jellystat, Maintainerr, Medusa, Mylar3, Ombi, PhotoPrism, Readarr, Sportarr, Stash, Suwayomi, Tdarr, Tracearr, Tube Archivist, Unmanic, xTeVe, Your Spotify
+
+**Downloads** (10): autobrr, Download Station, Flood, Jackett, pyLoad, qui, ruTorrent, slskd, Watchtower, What's Up Docker
+
+**Network** (23): Authelia, authentik, Caddy, Cloudflare Tunnel, CrowdSec, Gatus, Headscale, MikroTik, MySpeed, NetAlertX, NetBird, NextDNS, Nginx Proxy Manager, OpenWrt, OPNsense, Pangolin, pfSense, SWAG, Tailscale, Technitium DNS, UniFi, UniFi Drive, wg-easy
+
+**Home & Monitoring** (34): Arcane, Argo CD, Azure DevOps, Checkmk, DiskStation, Dockhand, Duplicati, ESPHome, evcc, File Browser, Gotify, Grafana, Homebridge, Komodo, Kopia, Kubernetes, Mailcow, Moonraker, Netdata, ntfy, OctoPrint, OpenDTU, OpenMediaVault, PeaNUT, Portainer (Kubernetes), Prometheus, Prometheus (Metric), Proxmox Backup Server, Pterodactyl, Pulse, Spoolman, Unraid, UptimeRobot, Zabbix
+
+**Other** (24): BookStack, CoinMarketCap, DeveLanCacheUI, Firefly III, Forgejo, FreshRSS, Ghostfolio, Gitea, GitLab, Homebox, Linkwarden, LubeLogger, Mastodon, MinIO, n8n, Outline, Plant-it, SparkyFitness, Stirling-PDF, Syncthing Relay, Trilium, Vaultwarden, Vikunja, Wallos
+
+What each one asks for follows from how the service signs in: an **API key** (sent the way that service expects it: a bearer token, a header or a URL parameter), a **username and password** (HomeFrost signs in once and keeps the session, signing in again when it runs out), or nothing. Where a service only sometimes has a login, the fields say *Only if sign-in is turned on*. Some have an extra setting or two, such as the UPS name for PeaNUT or the profile for NextDNS.
+
+The labels on these cards are the service's own terms and stay in English when the dashboard is in Dutch or German. Where HomeFrost has a hand-made widget for a service (Plex, SABnzbd, Transmission, AdGuard Home, Portainer, Frigate, …), that one is used instead of the catalog's.
+
 ## Calendar widget
 
 One widget shows several calendars on an **agenda** (the next days, grouped by day) or a **month** grid. Add up to 10 sources:
@@ -202,4 +221,4 @@ Point it at any URL that returns JSON and pick the values to show. It can send a
 
 ## Missing a service?
 
-Open a [widget request](https://github.com/viperean/HomeFrost/issues/new?template=widget_request.yml), or add it yourself: a widget type is one server-side file and one renderer. See [Adding a widget type](development.md#adding-a-widget-type).
+Check the [service catalog](#service-catalog) first. Otherwise open a [widget request](https://github.com/viperean/HomeFrost/issues/new?template=widget_request.yml), or add it yourself: a widget type is one server-side file and one renderer. See [Adding a widget type](development.md#adding-a-widget-type).

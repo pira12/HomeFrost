@@ -3,7 +3,7 @@ FROM node:22.23.5-alpine3.24
 
 RUN apk add --no-cache su-exec tini
 WORKDIR /app
-COPY package.json server.js ./
+COPY package.json server.js LICENSE NOTICE ./
 COPY lib ./lib
 COPY public ./public
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

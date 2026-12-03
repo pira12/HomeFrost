@@ -11,6 +11,7 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - **How your apps are doing, at a glance**: a line under the greeting says "All 23 apps are up", or which are down.
 - **Import from another dashboard**: Security → Import reads a Homepage, Dashy, Heimdall or Homarr config and adds its links as apps in the same groups (and Homepage's bookmarks as bookmark groups), with a preview first. Keys and passwords are left behind, and the summary says which services had a widget to set up again.
 - New widgets: **Healthchecks**, **Syncthing**, **changedetection.io**, **Miniflux**, **Hacker News** and **GitHub releases**.
+- **116 more services** from a widget catalog adapted from [Valet](https://github.com/askvalet/valet) (MIT; see NOTICE): Grafana, Prometheus, Netdata, Zabbix, Tailscale, Headscale, OPNsense, pfSense, UniFi, MikroTik, Authentik, CrowdSec, Gitea, GitLab, Vaultwarden, Bazarr, Tdarr, Ombi, Kopia, Duplicati, Unraid, Synology DiskStation and many more. Each card shows that service's key numbers; sign-in by API key, username and password (the session is kept), or none. `scripts/import-valet-catalog.js` regenerates the catalog from a Valet checkout.
 
 ### Changed
 

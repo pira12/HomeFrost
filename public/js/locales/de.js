@@ -316,6 +316,7 @@ export default {
   "Web": "Web",
   "Search {engine} for “{term}”": "Mit {engine} nach „{term}“ suchen",
   "Nothing matches": "Keine Treffer",
+  "Nothing to show yet": "Noch nichts anzuzeigen",
   "Command palette": "Befehlspalette",
   "Jump to an app, a page or an action…": "Zu einer App, Seite oder Aktion springen…",
   "↑↓ to move · Enter to open · Esc to close": "↑↓ zum Bewegen · Enter zum Öffnen · Esc zum Schließen",

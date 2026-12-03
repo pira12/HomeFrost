@@ -58,6 +58,7 @@ lib/
     jsonpath.js          the small path reader for Custom API
     feed.js, ical.js     RSS/Atom/JSON Feed and iCalendar readers
     types/               one file per widget type (add a file to add a type)
+    catalog/             the service catalog from Valet: many small declarative types per file
 public/                  dashboard + admin page (plain HTML/CSS/JS)
   css/glass.css          the glass design system: colours, blur, wallpapers
   js/dashboard.js        dashboard entry point: starts polling
@@ -234,6 +235,32 @@ Add a row to the table in [widgets.md](widgets.md#widget-types) with the views a
 - [ ] Unexpected responses throw a `WidgetError` with a message a user can act on.
 - [ ] A `demo()` function, so the type shows up in `npm run demo`.
 - [ ] Tests pass: `npm test`.
+
+### The service catalog
+
+`lib/widgets/catalog/` holds 116 more types, adapted from [Valet](https://github.com/askvalet/valet) (MIT, see `NOTICE`). Each is a short declarative entry: the endpoints to call, how the service signs in, and which numbers to show, plus a sample response and what that sample must show:
+
+```js
+service({
+  type: 'adguard', name: 'AdGuard Home', icon: 'shield', auth: 'basic',
+  get: { stats: '/control/stats' },
+  stats: d => [{ label: 'Queries', value: d.stats.num_dns_queries }, { label: 'Blocked', value: d.stats.num_blocked_filtering }],
+  sample: { stats: { num_dns_queries: 1200, num_blocked_filtering: 300 } },
+  expect: { Queries: '1,200', Blocked: '300' },
+})
+```
+
+`_service.js` turns each entry into an ordinary widget type: the form fields come from `auth` and `options`, `fetch()` makes the calls (signing in and keeping the session where needed), the sample doubles as demo data, and one renderer, `public/js/widgets/catalog.js`, draws them all (types say so with `renderer: 'catalog'`). `test/types/catalog.test.js` runs every entry against its own sample and checks `expect`. A hand-made type with the same id always wins.
+
+The entry files are generated; don't edit them by hand. To pull in a newer Valet:
+
+```bash
+git clone --depth 1 https://github.com/askvalet/valet /tmp/valet
+node scripts/import-valet-catalog.js /tmp/valet
+npm test
+```
+
+When a catalog service deserves more (several views, posters, actions), write a hand-made type with the same id: it replaces the catalog entry.
 
 ## Code style
 
