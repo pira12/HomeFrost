@@ -139,6 +139,25 @@ test.describe('wall display', () => {
     await saveSettings(page, { pages: [], wall: { pages: [], every: 60 } });
   });
 
+  test('controls: a tap asks for how long, on the wall, then says what happened', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/wall');   // demo mode lets anyone try them
+    const pause = page.locator('.wd-control', { hasText: 'Pause ad blocking' }).first();
+    await expect(pause).toHaveCount(1);
+    await pause.dispatchEvent('click');   // it may be on a later screen of the page
+    const sheet = page.getByRole('dialog', { name: 'Pause ad blocking' });
+    await expect(sheet).toBeVisible();
+    await expect(sheet.getByRole('button')).toHaveText(['5 minutes', '30 minutes', '1 hour', 'Until resumed', 'Cancel']);
+    const sent = page.waitForRequest((r) => r.url().endsWith('/api/wall/action'));
+    await sheet.getByRole('button', { name: '30 minutes' }).click();
+    expect((await sent).postDataJSON()).toMatchObject({ action: 'pause', minutes: 30 });
+    await expect(sheet.getByRole('status')).toHaveText(/Demo mode/);
+    await page.keyboard.press('Escape');
+    await expect(sheet).toHaveCount(0);
+    await expect(page).toHaveURL(/\/wall$/);   // Escape closed the sheet, and stayed on the wall
+    expect(errors).toEqual([]);
+  });
+
   test('pages that show only while something holds, and one that jumps in', async ({ page }) => {
     await signIn(page);
     const s = await saveSettings(page, { pages: [{ name: 'Home', groups: [] }, { name: 'Media', groups: ['Media'] }, { name: 'Quiet', groups: [] }] });

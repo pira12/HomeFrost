@@ -430,4 +430,8 @@ export default {
   "Tell me when {what}": "Sag mir Bescheid, wenn {what}",
   "The rules you have set up": "Die Regeln, die du eingerichtet hast",
   "What rules do I have?": "Welche Regeln habe ich?",
+  "{n} minutes": "{n} Minuten",
+  "1 hour": "1 Stunde",
+  "Until resumed": "Bis zum Fortsetzen",
+  "That did not work: {error}": "Das hat nicht geklappt: {error}",
 };

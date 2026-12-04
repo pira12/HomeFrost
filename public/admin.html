@@ -339,6 +339,14 @@
         </div>
         <label class="field narrow"><span>Each page stays (seconds)</span><input class="input" type="number" name="every" min="10" max="3600" step="5"></label>
         <label class="row-toggle"><span>Show which apps are down<small>Needs status checks (Status &amp; alerts) or Docker discovery.</small></span><input type="checkbox" class="switch" name="status"></label>
+        <label class="field narrow"><span>Controls</span>
+          <select class="input" name="controls">
+            <option value="off">Off</option>
+            <option value="signed-in">When signed in</option>
+            <option value="everyone">For everyone who sees the wall</option>
+          </select>
+          <small>Buttons on the cards of services that can be paused: Pi-hole and AdGuard Home blocking, qBittorrent, Transmission, Deluge, SABnzbd and NZBGet downloads. A tap asks first (for how long), on the wall itself. “For everyone” suits a tablet only people you trust can reach.</small>
+        </label>
         <h3 class="card-sub">Night</h3>
         <label class="field narrow"><span>Dim from</span><input class="input" type="time" name="nightFrom"></label>
         <label class="field narrow"><span>Until</span><input class="input" type="time" name="nightTo"></label>

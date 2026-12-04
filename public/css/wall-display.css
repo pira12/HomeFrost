@@ -49,3 +49,21 @@ html, body.wd-body { height: 100%; overflow: hidden; }
 .wd-sys.hidden { display: none; }
 .wd-sys .live-item { cursor: default; }
 .wd-status:empty { display: none; }
+
+/* controls on cards (pause ad blocking, pause downloads), and the sheet that asks first */
+.wd-controls { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 10px; }
+.wd-control { appearance: none; border: 0; font: inherit; font-size: 13px; font-weight: 600; padding: 8px 14px; border-radius: 999px; color: var(--text); background: color-mix(in srgb, currentColor 10%, transparent); cursor: pointer; min-height: 36px; }
+.wd-control:active { transform: scale(.97); }
+.wd-control:focus-visible, .wd-choice:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.wd-sheet-veil { position: fixed; inset: 0; z-index: 70; display: grid; place-items: center; padding: 16px; background: rgba(0, 0, 0, .35); }
+.wd-sheet { width: min(460px, 100%); padding: 24px; border-radius: var(--radius-l); text-align: center; }
+.wd-sheet h2 { margin: 0; font-size: clamp(20px, 3vh, 28px); }
+.wd-sheet-sub { margin: 4px 0 18px; color: var(--text-2); }
+.wd-sheet-choices { display: grid; gap: 10px; }
+.wd-choice { appearance: none; border: 0; font: inherit; font-size: clamp(16px, 2.2vh, 20px); font-weight: 600; padding: 14px; border-radius: 16px; color: var(--text); background: color-mix(in srgb, currentColor 10%, transparent); cursor: pointer; }
+.wd-choice.is-main { background: var(--accent); color: #fff; }
+.wd-choice.is-cancel { background: none; color: var(--text-2); }
+.wd-choice:disabled { opacity: .5; }
+.wd-sheet-result { margin: 8px 0 0; font-size: clamp(16px, 2.2vh, 20px); font-weight: 600; }
+.wd-sheet-result.is-ok { color: var(--ok); }
+.wd-sheet-result.is-error { color: var(--bad); }

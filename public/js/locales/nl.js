@@ -430,4 +430,8 @@ export default {
   "Tell me when {what}": "Laat me weten wanneer {what}",
   "The rules you have set up": "De regels die je hebt ingesteld",
   "What rules do I have?": "Welke regels heb ik?",
+  "{n} minutes": "{n} minuten",
+  "1 hour": "1 uur",
+  "Until resumed": "Tot ik hervat",
+  "That did not work: {error}": "Dat lukte niet: {error}",
 };

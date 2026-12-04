@@ -122,6 +122,7 @@ function drawWidgets() {
   shownKey = key;
   const section = $('widgets');
   renderWidgets(section, mine, { canEdit: false });
+  drawControls(section, mine);
   section.classList.remove('hidden');
   $('empty').classList.toggle('hidden', mine.length > 0);
   // again once the widgets have drawn themselves, which can change their height
@@ -144,6 +145,78 @@ function show(i) {
   if (reduce) { drawWidgets(); return; }
   section.classList.add('is-turning');
   setTimeout(() => { drawWidgets(); section.classList.remove('is-turning'); }, 600);
+}
+
+// ---------- controls: buttons on cards whose service can be paused (Pi-hole, AdGuard Home, the download clients) ----------
+// Shown when the owner turned them on for whoever is looking (Admin → Wall display → Controls). A tap asks first, on
+// the wall itself: for how long, or "are you sure".
+function drawControls(section, list) {
+  const on = !!data?.wallControls;
+  for (const card of section.children) {
+    const w = list.find((x) => x.id === card.dataset.id);
+    const actions = on && w?.actions?.length ? w.actions : [];
+    const sig = JSON.stringify(actions);
+    if (card._controlsSig === sig) continue;
+    card._controlsSig = sig;
+    card.querySelector('.wd-controls')?.remove();
+    if (!actions.length) continue;
+    const bar = el('div', 'wd-controls');
+    for (const a of actions) {
+      const b = el('button', 'wd-control', a.label);
+      b.type = 'button';
+      b.addEventListener('click', () => { hold(); ask(w, a); });
+      bar.append(b);
+    }
+    card.append(bar);
+  }
+}
+
+let sheet = null;
+function closeSheet() { sheet?.remove(); sheet = null; }
+function ask(widget, action) {
+  closeSheet();
+  sheet = el('div', 'wd-sheet-veil');
+  const box = el('div', 'wd-sheet glass');
+  box.setAttribute('role', 'dialog');
+  box.setAttribute('aria-modal', 'true');
+  box.setAttribute('aria-label', action.label);
+  const choices = el('div', 'wd-sheet-choices');
+  const pick = (label, minutes, main = false) => {
+    const b = el('button', `wd-choice${main ? ' is-main' : ''}`, label);
+    b.type = 'button';
+    b.addEventListener('click', () => run(widget, action, minutes, box));
+    choices.append(b);
+  };
+  if (action.minutes) {
+    pick(t('{n} minutes', { n: 5 }), 5, true);
+    pick(t('{n} minutes', { n: 30 }), 30);
+    pick(t('1 hour'), 60);
+    pick(t('Until resumed'), null);
+  } else pick(action.label, null, true);
+  const cancel = el('button', 'wd-choice is-cancel', t('Cancel'));
+  cancel.type = 'button';
+  cancel.addEventListener('click', closeSheet);
+  choices.append(cancel);
+  box.append(el('h2', null, action.label), el('p', 'wd-sheet-sub', widget.title), choices);
+  sheet.append(box);
+  sheet.addEventListener('click', (e) => { if (e.target === sheet) closeSheet(); });
+  document.body.append(sheet);
+  box.querySelector('.is-main')?.focus();
+}
+
+async function run(widget, action, minutes, box) {
+  for (const b of box.querySelectorAll('button')) b.disabled = true;
+  const say = (text, state) => {
+    const p = el('p', `wd-sheet-result${state ? ` is-${state}` : ''}`, text);
+    p.setAttribute('role', 'status');
+    box.querySelector('.wd-sheet-choices').replaceWith(p);
+  };
+  try {
+    const r = await api('/api/wall/action', { method: 'POST', body: { widgetId: widget.id, action: action.id, ...(minutes ? { minutes } : {}) } });
+    say(r.message || t('Done'), 'ok');
+  } catch (e) { say(t('That did not work: {error}', { error: e.message }), 'error'); }
+  setTimeout(() => { if (sheet?.contains(box)) closeSheet(); }, 3500);
+  setTimeout(loadWidgets, 1500);   // the card shows the new state
 }
 
 // Grows the widgets to use a big screen, and shrinks a page that holds more than fits, down to a size that can
@@ -249,7 +322,7 @@ addEventListener('pointerup', (e) => {
   if (Math.abs(dx) > 80) advance(dx < 0 ? 1 : -1);
 });
 addEventListener('keydown', (e) => {
-  if (e.key === 'ArrowRight') { hold(); advance(1); } else if (e.key === 'ArrowLeft') { hold(); advance(-1); } else if (e.key === 'Escape') location.href = '/';
+  if (e.key === 'ArrowRight') { hold(); advance(1); } else if (e.key === 'ArrowLeft') { hold(); advance(-1); } else if (e.key === 'Escape') { if (sheet) closeSheet(); else location.href = '/'; }
 });
 
 // Widget links would take the screen away from the wall; nothing on it navigates, except the way back.

@@ -248,7 +248,22 @@ test('wall display: served themed, its settings are saved and public', async () 
   assert.equal(save.status, 200);
   assert.equal(save.json.settings.wall.every, 30);
   const d = await call('GET', '/api/dashboard', { auth: false });
-  assert.deepEqual(d.json.settings.wall, { pages: [], every: 30, status: true, nightFrom: '21:15', nightTo: '07:00', dim: 50, when: {} });
+  assert.deepEqual(d.json.settings.wall, { pages: [], every: 30, status: true, nightFrom: '21:15', nightTo: '07:00', dim: 50, when: {}, controls: 'off' });
+});
+
+test('wall controls: off unless the owner turns them on; signed-in or everyone', async () => {
+  const tap = (auth) => call('POST', '/api/wall/action', { auth, body: { widgetId: 'n1', action: 'pause' } });
+  assert.equal((await tap(true)).status, 403, 'off by default, even signed in');
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.wallControls, false);
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'signed-in' } } });
+  assert.equal((await tap(false)).status, 403);
+  assert.equal((await tap(true)).status, 404, 'notes has nothing to pause');
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'everyone' } } });
+  assert.equal((await tap(false)).status, 404);
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.wallControls, true);
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'nonsense' } } });
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.settings.wall.controls, 'everyone', 'an unknown choice changes nothing');
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'off' } } });
 });
 
 test('import: preview changes nothing, apply adds apps and bookmarks; admin only', async () => {

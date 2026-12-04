@@ -513,7 +513,7 @@ function fillForms() {
   if (fillable('wall-form')) {
     const wf = $('wall-form').elements;
     const w = s.wall;
-    wf.every.value = w.every; wf.status.checked = w.status; wf.nightFrom.value = w.nightFrom; wf.nightTo.value = w.nightTo; wf.dim.value = w.dim;
+    wf.every.value = w.every; wf.status.checked = w.status; wf.nightFrom.value = w.nightFrom; wf.nightTo.value = w.nightTo; wf.dim.value = w.dim; wf.controls.value = w.controls || 'off';
     fillWallPages(s);
   }
   if (fillable('css-form')) $('css-form').elements.customCss.value = s.customCss || '';
@@ -710,7 +710,7 @@ $('wall-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
   const { pages, when } = readWallPages();
-  saveSettings({ wall: { pages, when, every: Number(f.every.value), status: f.status.checked, nightFrom: f.nightFrom.value, nightTo: f.nightTo.value, dim: Number(f.dim.value) } });
+  saveSettings({ wall: { pages, when, every: Number(f.every.value), status: f.status.checked, controls: f.controls.value, nightFrom: f.nightFrom.value, nightTo: f.nightTo.value, dim: Number(f.dim.value) } });
 });
 $('css-form').addEventListener('submit', (e) => {
   e.preventDefault();

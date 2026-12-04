@@ -29,7 +29,7 @@ test('wall: settings are checked and given to the dashboard', () => {
   const s = defaults().settings;
   const { settings, errors } = applySettings(s, { wall: { pages: ['media', 'Bad Id!'], every: 5, dim: 200, status: false, nightFrom: '23:30' } });
   assert.deepEqual(errors, []);
-  assert.deepEqual(settings.wall, { pages: ['media'], every: 10, status: false, nightFrom: '23:30', nightTo: '07:00', dim: 95, when: {} });
+  assert.deepEqual(settings.wall, { pages: ['media'], every: 10, status: false, nightFrom: '23:30', nightTo: '07:00', dim: 95, when: {}, controls: 'off' });
   assert.deepEqual(applySettings(s, { wall: { nightTo: '25:00' } }).errors, ['Night times must look like 22:00']);
   assert.deepEqual(publicView(settings).wall, settings.wall);
   // older settings without a wall get the defaults

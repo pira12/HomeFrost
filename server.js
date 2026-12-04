@@ -293,6 +293,23 @@ function assistantAllowed(req) {
 // Searching inside services (⌘K) can show more than the widgets do (document titles, the whole library), so it's
 // for the signed-in admin only; demo mode answers with made-up results, so anyone can try it there.
 const serviceSearchAllowed = (req) => authed(req) || discovery.demo;
+// The buttons on wall cards: as the owner set them (off, signed in, everyone); demo mode lets anyone try them.
+function wallControlsAllowed(req) {
+  if (state.settings.requireLogin && !authed(req)) return false;
+  if (discovery.demo) return true;
+  const c = state.settings.wall?.controls;
+  return c === 'everyone' || (c === 'signed-in' && authed(req));
+}
+const wallActionUse = new Map();   // address -> recent taps
+function wallActionRateOk(ip) {
+  const now = Date.now();
+  const recent = (wallActionUse.get(ip) || []).filter((t) => now - t < 60_000);
+  if (recent.length >= 10) return false;
+  recent.push(now);
+  wallActionUse.set(ip, recent);
+  if (wallActionUse.size > 2000) wallActionUse.delete(wallActionUse.keys().next().value);
+  return true;
+}
 // What the assistant's tools read: the same things the dashboard shows, never a key or password.
 const assistantView = {
   apps: () => withStatus(allApps({ includeHidden: false })),
@@ -549,7 +566,27 @@ async function api(req, res, url) {
       assistant: assistantAllowed(req),
       assistantModels: assistantAllowed(req) ? assistantModels() : [],
       serviceSearch: serviceSearchAllowed(req),
+      wallControls: wallControlsAllowed(req),
     });
+  }
+
+  // The buttons on wall cards. Tapping one on the wall, and confirming there, is the approval: the wall is a screen
+  // in your home, and the owner chose who may use them (Dashboard → Wall display → Controls).
+  if (p === '/api/wall/action' && m === 'POST') {
+    if (!wallControlsAllowed(req)) return fail(res, 403, 'Controls are off on the wall display');
+    if (!wallActionRateOk(clientIp(req))) return fail(res, 429, 'Too many at once. Try again in a minute.');
+    const body = await readJson(req);
+    const w = engine.widgets().find((x) => x.id === body.widgetId);
+    const type = w && registry.getType(w.type);
+    const action = type?.actions?.[body.action];
+    if (!action) return fail(res, 404, 'That widget has no such control');
+    const args = cleanArgs(action, body.minutes != null ? { minutes: body.minutes } : {});
+    if (args instanceof Error) return fail(res, 400, args.message);
+    try {
+      const message = await engine.act(w.id, body.action, args);
+      console.log(`[homefrost] wall: ${action.describe(args)} (${w.title || type.name})`);
+      return send(res, 200, { ok: true, message });
+    } catch (e) { return fail(res, 502, e.message || 'It did not work'); }
   }
 
   if (p === '/api/live' && m === 'GET') {
