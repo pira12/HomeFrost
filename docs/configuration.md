@@ -301,7 +301,7 @@ Everything about the look is under **Look → Theme**. Every change shows on the
 | **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
 | **Glass** | **Style**: *Frosted* (light tint, the default) or *Smoked* (dark tinted panels with more contrast, used while the page is dark; in light mode the glass stays light). **Tint** makes cards clearer or more opaque, **Blur** sets how much the background blurs behind them, **Corner roundness** goes from crisp to pill-shaped. |
 
-For example, an uploaded night-sky photo in dark mode, with smoked glass, a blue accent, the background at 90% brightness and the glass tint at 90%:
+For example, an uploaded photo of a mountain meadow in dark mode, with smoked glass, a blue accent, the background at 90% brightness and the glass tint at 90%:
 
 ![An uploaded photo as the wallpaper](images/wallpaper-photo.webp)
 
@@ -353,8 +353,8 @@ Butler is also your assistant: a chat on the dashboard that answers questions ab
 It mostly **looks**. It reads what Butler already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget"). When it reads a widget or checks the apps, the answer also shows that **widget's live card** or the apps that are down, and they keep updating while the chat is open. Under each answer: copy, ask again (for the last one) and how long it took, and a few questions to ask next. On a wide screen the chat opens as a large panel in the middle of the dashboard; on a phone it takes the whole screen.
 
 <p align="center">
-  <img src="images/assistant-chat.webp" alt="The assistant answering what is playing, with Emby's live card and follow-up questions" width="68%">
-  <img src="images/assistant-mobile.webp" alt="The assistant on a phone, with a card of the apps that are down" width="24%">
+  <img src="images/assistant-chat.webp" alt="Butler answering what is playing, with Emby's live card and follow-up questions" width="68%">
+  <img src="images/assistant-mobile.webp" alt="Butler on a phone, with a card of the apps that are down" width="24%">
 </p>
 
 **Changes need your approval.** When you're signed in as the admin, it can also do a few things for you:
@@ -397,7 +397,11 @@ The conversation is kept for the browser tab only: a reload keeps it, closing th
 
 ## Wall display
 
-Open `/wall` on a wall tablet or a spare monitor for a page made to be read from across the room: a big clock and the date, the dashboard's ring gauges (apps that are down first, in red, then what's playing and downloading, apps up, CPU, memory, storage, the weather and what's next on the calendar), and the widgets of the pages you pick, sized to fill the screen. Set it up under **Dashboard → Wall display**:
+Open `/wall` on a wall tablet or a spare monitor for a page made to be read from across the room: a big clock and the date, the dashboard's ring gauges (apps that are down first, in red, then what's playing and downloading, apps up, CPU, memory, storage, the weather and what's next on the calendar), and the widgets of the pages you pick, sized to fill the screen.
+
+![The wall display: a big clock, the ring gauges and the Home page's widgets on a photo wallpaper](images/wall.webp)
+
+Set it up under **Dashboard → Wall display**:
 
 - **Pages to show**: the widgets on each ticked page show on the wall, and the pages take turns. None ticked shows the first page. `/wall?page=<page id>` keeps one page on a screen, so two screens can show two different pages.
 - **Show**: when each page is on the wall. **Always**, or only **at certain hours** (a morning page with the weather and the calendar), **while something plays** (Plex, Jellyfin, Emby or Tautulli; paused doesn't count), **while something downloads**, **while an app is down**, or **while a widget value…** crosses a line: pick the widget, the value (`badge`, or a path in its data such as `data.queued`, the same paths [rules](#rules) use), a comparison and what to compare with. A page that doesn't hold drops out of the turns until it does. **Jump to it** turns to the page as soon as it starts to hold (a Now Playing page when a film starts), unless someone is touching the screen. When none of the ticked pages hold, the wall shows the first one that always shows, or else the first page.
