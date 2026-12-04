@@ -154,7 +154,8 @@ export function applyTheme(settings, root = document.documentElement) {
   for (const k of ['--accent', '--font', '--c0', '--c1', '--c2', '--c3', '--c4']) root.style.removeProperty(k);
   for (const [k, v] of Object.entries(vars)) root.style.setProperty(k, v);
   const wall = document.querySelector('.wall');
-  if (wall) wall.style.backgroundImage = image ? `url(${JSON.stringify(image)})` : '';
+  // var(--w-base) rather than '': a /custom.css loaded earlier can still name the old picture
+  if (wall) wall.style.backgroundImage = image ? `url(${JSON.stringify(image)})` : 'var(--w-base)';
   if (wall) setWallVideo(wall, wallpaperVideo(themeOf(settings)));
   // Imported only when a page applies a theme: the server imports this file too.
   import('./wall-effects.js').then((m) => m.setEffect(themeOf(settings).wallEffect)).catch(() => {});

@@ -21,6 +21,10 @@ All notable changes to HomeFrost are documented here. The format follows [Keep a
 - **One npm dependency**: the assistant talks to Claude through the official Anthropic SDK (`@anthropic-ai/sdk`, pinned), which retries busy or briefly unavailable servers by itself. It is the only package Butler uses, is loaded only when the assistant is set to Anthropic, and `npm run check` still fails on any other. Running from a checkout, run `npm ci` once to use Claude; the Docker image includes it. Everything else, demo mode included, works without installing anything.
 - `Ctrl+K` / `⌘K` opens the command palette instead of focusing the search bar; `/` still focuses the search.
 
+### Fixed
+
+- Switching from a photo wallpaper to a gradient theme no longer leaves the photo behind on dashboards that are already open; it showed until the page was reloaded.
+
 ## [1.1.0] - 2026-12-02
 
 ### Added

@@ -1,9 +1,11 @@
 <div align="center">
 
-# 🎩 Butler
+<img src="public/favicon.svg" alt="Butler logo: a white bow tie on a black tile" width="96">
 
-**Your homelab's butler: a self-hosted start page with a liquid-glass look.**
-It finds your apps by itself, shows live widgets for the services you run, and is managed entirely from a password-protected admin page: no YAML.
+# Butler
+
+**A butler for your homelab: a self-hosted start page with a liquid-glass look.**
+Butler finds your apps on his own, keeps an eye on the services you run, answers when you ask, and is managed entirely from a password-protected admin page. No YAML.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 22.4+](https://img.shields.io/badge/node-%E2%89%A522.4-339933?logo=node.js&logoColor=white)](package.json)
@@ -13,31 +15,38 @@ It finds your apps by itself, shows live widgets for the services you run, and i
 
 <sub><i>Formerly HomeFrost: existing installs keep their settings (see <a href="docs/installation.md#coming-from-homefrost">Coming from HomeFrost</a>).</i></sub>
 
-[Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
+[Features](#what-butler-does) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
 
-<img src="docs/images/hero.webp" alt="The Butler dashboard with page tabs, and weather, system, calendar, to-do and speed test widgets on the aurora wallpaper" width="100%">
+<img src="docs/images/hero.webp" alt="The Butler dashboard on a photo of a mountain meadow: a bold white clock with &quot;Good afternoon, sir&quot;, status rings at the top right, and weather, system, calendar, to-do and speed test widgets" width="100%">
 
 </div>
 
-## Why Butler?
+## Good evening. How may I help?
 
-Most homelab dashboards ask you to write and maintain a YAML file listing every app. Butler takes the opposite approach:
+Most homelab dashboards hand you a YAML file and wish you luck. Butler does the work himself:
 
-- **It discovers your apps.** Point it at Docker and every container with a published port becomes a tile, with the right name and icon. Compose stacks are merged into one tile; databases and other port-less containers are skipped.
-- **Everything else is a click away.** Rename, regroup or hide apps, add your own links, set up widgets and pick a wallpaper from the admin page.
-- **It stays small and private.** One Node.js process with a single npm dependency (the official Anthropic SDK, for the assistant). Your browser only ever talks to Butler; service credentials and icon lookups never leave the server.
+- **He knows the house.** Point him at Docker and every container with a published port becomes a tile, with the right name and icon. Compose stacks become one tile; databases and other port-less containers stay out of the way.
+- **He keeps watch.** Every app is checked once a minute. The rings at the top right tell you at a glance what is down, what is playing and how busy the server is, and he can send word to your phone when something breaks.
+- **He answers, and asks first.** Ask "is anything down?" or "what's downloading?" and Butler answers from your apps and widgets. He can pause the ad blocker or your downloads too, but only after you say so.
+- **He is discreet.** One Node.js process with a single npm dependency (the official Anthropic SDK, for the assistant). Your browser only ever talks to Butler; service credentials and icon lookups never leave the server.
 
-## Features
+During setup you tell Butler how to address you: *sir*, *madam*, *my lord*, *my lady*, *master*, a name of your own, or nothing at all. He greets you with it under the clock and uses it now and then in his answers.
+
+<p align="center">
+  <img src="docs/images/setup.webp" alt="The setup screen: a setup code, a new admin password, and a choice of how Butler should address you, with Sir selected" width="720">
+</p>
+
+## What Butler does
 
 | | |
 |---|---|
+| 🎩 **At your service** | Ask Butler about your homelab in plain words and get an answer with the live cards he looked at. Works with a local model (Ollama, LM Studio) or OpenRouter, OpenAI or Claude, and in demo mode without any model at all. Signed in, he can also pause the ad blocker or your downloads and add cards, each only after you approve it. He never sees your keys. |
 | 🔎 **Auto-discovery** | Docker (and Podman) on any host: TrueNAS, Unraid, Synology, a Raspberry Pi… Also finds sites published by **Traefik**, **Nginx Proxy Manager** and **Kubernetes** Ingresses, and gives matching containers their real `https://` address. Optional TrueNAS SCALE integration adds official names, icons, versions and **Update** badges. |
 | 🧩 **163 live widgets** | Clock, weather, system stats, calendar (iCal + Sonarr/Radarr/Lidarr), RSS feeds, Hacker News, notes and to-dos, a Custom API widget, 39 hand-made service widgets including Plex, Jellyfin, Sonarr, qBittorrent, Pi-hole, Proxmox, Home Assistant, Immich, Beszel, Frigate, Healthchecks and Syncthing, and a catalog of 116 more, from Grafana, Tailscale, OPNsense and UniFi to Gitea, Vaultwarden, Tdarr and Bazarr. |
 | 🟢 **Up/down checks and alerts** | Every tile, including links you add yourself, is checked once a minute and shows its response time and a week of uptime history. Containers also show running, stopped and unhealthy. Get a message on **ntfy, Gotify, Discord, Telegram or any webhook** when an app goes down, or when a widget value crosses a line you set. Widgets can put a badge (queue size, active streams…) on any tile. |
 | 🗂️ **Pages with a navbar** | Split the dashboard into pages with icons, in a navbar at the bottom, the side or the top. Set them up in one click from your app groups, or drag widgets onto a page right on the dashboard. |
 | ✋ **Drag and drop, bookmarks** | Rearrange widgets, apps and bookmarks by dragging them on the dashboard; add compact bookmark lists for everything that isn't an app. |
 | ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). `Ctrl+K` / `⌘K` opens a command palette to jump to any app, page or action, and searches inside your services (Jellyfin, Plex, Sonarr, Radarr, Paperless…). |
-| 🎩 **Your butler** | Ask Butler "is anything down?" or "what's downloading?" and get an answer from your apps and widgets. Works with a local model (Ollama, LM Studio) or OpenRouter, OpenAI or Claude. Signed in, it can also pause the ad blocker or your downloads and add cards, each only after you approve it. It never sees your keys. |
 | 🖥️ **Wall display** | Open `/wall` on a wall tablet or a spare monitor: a big clock, which apps are down, and the widgets of the pages you pick, taking turns. It keeps the screen on, dims at night and hides the pointer. |
 | 📥 **Bring your dashboard** | Import your links from **Homepage**, **Dashy**, **Heimdall** or **Homarr** in one go, with a preview first. Keys and passwords are left behind. |
 | 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
@@ -51,16 +60,16 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/dashboard-dark.webp" alt="The Home page in dark mode: weather, system, calendar, to-do list and speed test widgets above app groups and bookmarks"></td>
-    <td width="50%"><img src="docs/images/dashboard-light.webp" alt="The Media page in light mode: Plex, Sonarr and qBittorrent widgets above the media apps"></td>
+    <td width="50%"><img src="docs/images/dashboard-dark.webp" alt="The Home page in dark mode on the Aurora theme: weather, system, calendar, to-do list and speed test widgets above app groups and bookmarks"></td>
+    <td width="50%"><img src="docs/images/dashboard-light.webp" alt="The Media page in light mode: Plex, Sonarr, qBittorrent and Radarr widgets above the media apps"></td>
   </tr>
   <tr>
     <td align="center"><b>Home page</b>: widgets, apps grouped by category, bookmarks</td>
     <td align="center"><b>Media page</b> in light mode, which follows your system setting</td>
   </tr>
   <tr>
-    <td width="50%"><img src="docs/images/page-network.webp" alt="The Network page with Pi-hole, Beszel, Proxmox and RSS widgets, and the navbar on the side"></td>
-    <td width="50%"><img src="docs/images/edit-mode.webp" alt="Edit mode: a widget being dragged to a new position"></td>
+    <td width="50%"><img src="docs/images/page-network.webp" alt="The Network page on the Ocean theme with Pi-hole, Beszel, Proxmox and RSS widgets, and the navbar on the side"></td>
+    <td width="50%"><img src="docs/images/edit-mode.webp" alt="Edit mode: widgets and groups with drag handles, a page picker per group, and Cancel and Done buttons"></td>
   </tr>
   <tr>
     <td align="center"><b>Side navbar</b>: each page has its own widgets and groups</td>
@@ -70,9 +79,20 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 
 <table>
   <tr>
+    <td width="50%"><img src="docs/images/assistant-chat.webp" alt="Butler answering what is playing, with Emby's live card showing three streams and their progress, and follow-up questions below"></td>
+    <td width="50%"><img src="docs/images/assistant-approval.webp" alt="Butler showing which apps are down, then asking whether to pause ad blocking for 10 minutes, with Not now and Pause buttons"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Ask Butler</b>: answers with the live cards he looked at</td>
+    <td align="center">Changes wait for your approval</td>
+  </tr>
+</table>
+
+<table>
+  <tr>
     <td width="33%"><img src="docs/images/theme-forest.webp" alt="The Forest theme"></td>
     <td width="33%"><img src="docs/images/theme-paper.webp" alt="The Paper theme in light mode"></td>
-    <td width="33%"><img src="docs/images/theme-photo.webp" alt="An uploaded photo of a night sky with comets as the wallpaper, in dark mode with smoked glass and a blue accent"></td>
+    <td width="33%"><img src="docs/images/theme-photo.webp" alt="An uploaded photo of a mountain meadow as the wallpaper, in dark mode with smoked glass and a blue accent"></td>
   </tr>
   <tr>
     <td align="center">Forest</td>
@@ -80,6 +100,11 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
     <td align="center">Your own photo, smoked glass</td>
   </tr>
 </table>
+
+<p align="center">
+  <img src="docs/images/wall.webp" alt="The wall display at /wall: a big white clock, the status rings, and the Home page's widgets on the meadow photo" width="100%">
+  <br><i><b>Wall display</b>: <code>/wall</code> on a tablet or spare monitor</i>
+</p>
 
 <table>
   <tr>
@@ -102,19 +127,14 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 
 <table>
   <tr>
-    <td width="50%"><img src="docs/images/assistant-chat.webp" alt="The assistant answering what is playing, with Emby's live card showing three streams and their progress, and follow-up questions below"></td>
-    <td width="50%"><img src="docs/images/assistant-approval.webp" alt="The assistant showing which apps are down, then asking whether to pause ad blocking for 10 minutes, with Not now and Pause buttons"></td>
+    <td width="50%" align="center"><img src="docs/images/mobile.webp" alt="Butler on a phone in dark mode" width="300"></td>
+    <td width="50%" align="center"><img src="docs/images/assistant-mobile.webp" alt="Butler's chat on a phone, showing which apps are up" width="300"></td>
   </tr>
   <tr>
-    <td align="center"><b>Assistant</b>: answers with the live cards it looked at</td>
-    <td align="center">Changes wait for your approval</td>
+    <td align="center"><i>On a phone, or installed as an app</i></td>
+    <td align="center"><i>Ask Butler on the go</i></td>
   </tr>
 </table>
-
-<p align="center">
-  <img src="docs/images/mobile.webp" alt="Butler on a phone" width="300">
-  <br><i>On a phone, or installed as an app</i>
-</p>
 
 ## Quick start
 
