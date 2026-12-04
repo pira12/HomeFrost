@@ -12,6 +12,10 @@ let list = null;
 let items = [];
 let index = 0;
 let opener = null;
+let found = { term: '', services: [] };   // what the services said for the last term asked
+let asked = '';
+let timer = 0;
+let seq = 0;
 
 // Ranks how well `term` matches `text`: whole-word starts beat substrings, which beat letters in order.
 export function score(text, term) {
@@ -68,12 +72,42 @@ function entries() {
   return out;
 }
 
+// Asks the services (Jellyfin, Sonarr, Paperless, …) a moment after typing stops; older answers are dropped.
+function searchServices(term) {
+  clearTimeout(timer);
+  const q = term.trim();
+  if (!st.data?.serviceSearch || q.length < 2) { asked = ''; return; }
+  if (q === asked) return;
+  timer = setTimeout(async () => {
+    const mine = ++seq;
+    asked = q;
+    try {
+      const r = await api(`/api/search/services?q=${encodeURIComponent(q)}`);
+      if (mine !== seq || !box || box.classList.contains('hidden')) return;
+      found = { term: q, services: Array.isArray(r?.services) ? r.services : [] };
+      draw();
+    } catch { if (mine === seq) asked = ''; }
+  }, 250);
+}
+
+function serviceItems(term) {
+  if (!term || found.term !== term) return [];
+  const out = [];
+  for (const svc of found.services) {
+    const icon = { title: svc.title, icon: svc.icon };
+    if (svc.error) { out.push({ kind: svc.title, title: t('Couldn’t search {service}', { service: svc.title }), sub: svc.error, app: icon, muted: true, run: () => {} }); continue; }
+    for (const r of svc.results || []) out.push({ kind: svc.title, title: r.title, sub: r.subtitle, app: icon, run: () => open(r.url) });
+  }
+  return out;
+}
+
 function draw() {
   const term = input.value;
+  const keep = items[index] && `${items[index].kind}\n${items[index].title}`;
   const ranked = entries().map((e) => ({ e, s: Math.max(score(e.title, term), score(e.kind, term) * 0.5, score(e.sub || '', term) * 0.4) }))
     .filter((x) => x.s > 0);
   if (term.trim()) ranked.sort((a, b) => b.s - a.s);
-  items = ranked.slice(0, 50).map((x) => x.e);
+  items = [...ranked.slice(0, 50).map((x) => x.e), ...serviceItems(term.trim())];
   const engine = st.data?.settings?.search;
   if (term.trim() && engine?.url && engine.engine !== 'off') {
     items.push({ kind: t('Web'), title: t('Search {engine} for “{term}”', { engine: engine.name, term: term.trim() }), run: () => open(engine.url.replace('%s', encodeURIComponent(term.trim()))) });
@@ -81,9 +115,10 @@ function draw() {
   if (term.trim() && assistantOn()) {
     items.push({ kind: t('Assistant'), title: t('Ask “{question}”', { question: term.trim() }), run: () => openAssistant(true, term.trim()) });
   }
-  index = Math.min(index, Math.max(0, items.length - 1));
+  const again = keep ? items.findIndex((it) => `${it.kind}\n${it.title}` === keep) : -1;
+  index = again >= 0 ? again : Math.min(index, Math.max(0, items.length - 1));
   list.replaceChildren(...items.map((it, i) => {
-    const li = el('li', 'pal-item');
+    const li = el('li', `pal-item${it.muted ? ' pal-muted' : ''}`);
     li.id = `pal-${i}`;
     li.setAttribute('role', 'option');
     li.setAttribute('aria-selected', String(i === index));
@@ -123,7 +158,7 @@ function build() {
   input.type = 'text';
   input.autocomplete = 'off';
   input.spellcheck = false;
-  input.placeholder = t('Jump to an app, a page or an action…');
+  input.placeholder = st.data?.serviceSearch ? t('Jump to an app, or search your services…') : t('Jump to an app, a page or an action…');
   input.setAttribute('role', 'combobox');
   input.setAttribute('aria-expanded', 'true');
   input.setAttribute('aria-controls', 'pal-list');
@@ -134,7 +169,7 @@ function build() {
   panel.append(input, list, hint);
   box.append(panel);
   box.addEventListener('pointerdown', (e) => { if (e.target === box) close(); });
-  input.addEventListener('input', () => { index = 0; draw(); });
+  input.addEventListener('input', () => { index = 0; items = []; draw(); searchServices(input.value); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (items.length) select((index + 1) % items.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (items.length) select((index - 1 + items.length) % items.length); }

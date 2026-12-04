@@ -236,6 +236,25 @@ export default {
 
 Each action is `{ label, params?, describe(args), run(ctx, args) }`. `ctx` is the same as in `fetch()` (with the widget's `http` client, `config` and `secrets`), so an action signs in the same way. `describe` turns the checked args into the sentence on the approval card, and `run` returns a short line saying what happened. Params are whole numbers with a `min` and `max`; HomeFrost checks them before anything is shown, and drops anything else the model sends. After an action the widget refreshes, so the card shows the new state. Test what each action sends (see `test/types/actions.test.js`).
 
+### Search (optional)
+
+A type whose service can search its own content (a media library, documents, books) can take part in the command palette's search. `lib/widgets/search.js` has the details:
+
+```js
+export default {
+  // …
+  search: {
+    async run(ctx, term) {                      // the same ctx as fetch(); term is 2–100 characters
+      const { data } = await ctx.http.get(joinUrl(ctx.config.url, '/api/search', { q: term }), { auth });
+      return data.items.map((i) => ({ title: i.name, subtitle: i.year, url: joinUrl(ctx.config.url, `item/${i.id}`) }));
+    },
+    demo: [{ title: 'Dune', subtitle: 'Movie · 2021' }],   // shown in demo mode when they match
+  },
+};
+```
+
+HomeFrost asks every searchable service at once (once per server, even with several widgets on it), gives each five seconds, keeps the first six results and cleans them: plain text only, and `url` must be http or https. A service that only lists everything (like the *arr apps) can use `libraryCache` and `filterLibrary` from the same file to keep the list for a few minutes and match it locally. Test what is asked and what comes back (see `test/types/search.test.js`).
+
 ### Local widget types
 
 A type that shows HomeFrost's own data, like the notes widget, defines `local({ widgetId, view, config, services })` instead of `fetch()`. It runs on every read instead of on a timer and must be fast. Its renderer receives `{ id, canEdit }` in the third argument, so it can offer editing to a signed-in admin.

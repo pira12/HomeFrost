@@ -332,6 +332,8 @@ export default {
   "Nothing to show yet": "Nog niets te zien",
   "Command palette": "Opdrachtenpalet",
   "Jump to an app, a page or an action…": "Ga naar een app, een pagina of een actie…",
+  "Jump to an app, or search your services…": "Ga naar een app, of zoek in je diensten…",
+  "Couldn’t search {service}": "Zoeken in {service} lukte niet",
   "↑↓ to move · Enter to open · Esc to close": "↑↓ om te bewegen · Enter om te openen · Esc om te sluiten",
   "Your app is up": "Je app is online",
   "All {n} apps are up": "Alle {n} apps zijn online",

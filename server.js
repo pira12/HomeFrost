@@ -25,6 +25,7 @@ import { WidgetEngine } from './lib/widgets/engine.js';
 import { widgetRoutes } from './lib/widgets/routes.js';
 import { validateWidget } from './lib/widgets/validate.js';
 import { actionList, cleanArgs } from './lib/widgets/actions.js';
+import { cleanTerm } from './lib/widgets/search.js';
 import { randomUUID } from 'node:crypto';
 import { createHttp } from './lib/widgets/http.js';
 import { geocode } from './lib/widgets/geocode.js';
@@ -265,6 +266,9 @@ function assistantAllowed(req) {
   if (state.settings.requireLogin && !authed(req)) return false;
   return a.access === 'everyone' || authed(req);
 }
+// Searching inside services (⌘K) can show more than the widgets do (document titles, the whole library), so it's
+// for the signed-in admin only; demo mode answers with made-up results, so anyone can try it there.
+const serviceSearchAllowed = (req) => authed(req) || discovery.demo;
 // What the assistant's tools read: the same things the dashboard shows, never a key or password.
 const assistantView = {
   apps: () => withStatus(allApps({ includeHidden: false })),
@@ -467,6 +471,7 @@ async function api(req, res, url) {
       needsSetup: !state.admin,
       admin,
       assistant: assistantAllowed(req),
+      serviceSearch: serviceSearchAllowed(req),
     });
   }
 
@@ -484,6 +489,14 @@ async function api(req, res, url) {
     if (!done) return fail(res, 404, 'That request is no longer waiting');
     done(approve === true, approve === true ? '' : 'declined');
     return send(res, 200, { ok: true });
+  }
+
+  if (p === '/api/search/services' && m === 'GET') {
+    if (!serviceSearchAllowed(req)) return fail(res, 401, 'Sign in to search inside your services');
+    const term = cleanTerm(url.searchParams.get('q'));
+    if (!term) return send(res, 200, { services: [] });
+    const found = await engine.search(term);
+    return send(res, 200, { services: found.map((r) => ({ ...r, icon: registry.getType(r.type)?.icon || '' })) }, { 'Cache-Control': 'no-store' });
   }
 
   if (p === '/api/search/suggest' && m === 'GET') {

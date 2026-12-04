@@ -270,3 +270,14 @@ test('import: preview changes nothing, apply adds apps and bookmarks; admin only
   assert.equal(again.json.count, 0);
   assert.equal((await call('POST', '/api/admin/import', { body: { kind: 'dashy', main: 'nope: 1' } })).status, 400);
 });
+
+test('searching inside services: signed-in only; short terms ask nobody', async () => {
+  assert.equal((await call('GET', '/api/search/services?q=dune', { auth: false })).status, 401);
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.serviceSearch, false);
+  assert.equal((await call('GET', '/api/dashboard')).json.serviceSearch, true);
+  assert.deepEqual((await call('GET', '/api/search/services?q=d')).json, { services: [] });
+  const r = await call('GET', '/api/search/services?q=dune');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { services: [] }, 'the notes widget can\'t be searched');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+});

@@ -332,6 +332,8 @@ export default {
   "Nothing to show yet": "Noch nichts anzuzeigen",
   "Command palette": "Befehlspalette",
   "Jump to an app, a page or an action…": "Zu einer App, Seite oder Aktion springen…",
+  "Jump to an app, or search your services…": "Zu einer App springen oder in deinen Diensten suchen…",
+  "Couldn’t search {service}": "{service} konnte nicht durchsucht werden",
   "↑↓ to move · Enter to open · Esc to close": "↑↓ zum Bewegen · Enter zum Öffnen · Esc zum Schließen",
   "Your app is up": "Deine App ist online",
   "All {n} apps are up": "Alle {n} Apps sind online",

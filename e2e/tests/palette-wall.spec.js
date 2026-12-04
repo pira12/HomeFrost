@@ -21,6 +21,21 @@ test.describe('command palette', () => {
     expect(errors).toEqual([]);
   });
 
+  test('searches inside services: library, series and documents, after the apps', async ({ page }) => {
+    await page.goto('/');
+    await expect(page.locator('.tile').first()).toBeVisible();
+    await page.keyboard.press('Control+k');
+    await expect(page.locator('.pal-input')).toHaveAttribute('placeholder', /search your services/);
+    await page.keyboard.type('dune');
+    const hit = (kind) => page.locator('.pal-item').filter({ has: page.locator('.pal-kind', { hasText: kind }) });
+    await expect(hit('Jellyfin').filter({ hasText: 'Dune: Part Two' })).toBeVisible();
+    await expect(hit('Radarr').first()).toContainText('Downloaded');
+    await page.keyboard.press('Control+a');
+    await page.keyboard.type('energy');
+    await expect(hit('Paperless-ngx')).toContainText('Energy bill November');
+    await expect(hit('Jellyfin')).toHaveCount(0);
+  });
+
   test('actions: the wall display, and admin actions once signed in', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.tile').first()).toBeVisible();
