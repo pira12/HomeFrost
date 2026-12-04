@@ -425,4 +425,9 @@ export default {
   "What you can type here": "Wat je hier kunt typen",
   "service [minutes]": "dienst [minuten]",
   "service": "dienst",
+  "when…": "wanneer…",
+  "Get a message when something happens; you approve it first": "Krijg een bericht als er iets gebeurt; jij keurt het eerst goed",
+  "Tell me when {what}": "Laat me weten wanneer {what}",
+  "The rules you have set up": "De regels die je hebt ingesteld",
+  "What rules do I have?": "Welke regels heb ik?",
 };

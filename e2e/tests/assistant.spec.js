@@ -131,6 +131,29 @@ test.describe('assistant', () => {
     await expect(page.locator('#chat .chat-action')).toBeVisible(); // the demo assistant asks for approval
   });
 
+  test('rules: "tell me when" asks for approval with the exact rule; /rules lists them; the admin page has the list', async ({ page }) => {
+    const errors = collectErrors(page);
+    await signIn(page);
+    await page.goto('/');
+    await page.locator('#ask').click();
+    const input = page.locator('#chat .chat-input');
+    await input.fill('/rule the queue is long');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#chat .chat-msg.me').last()).toHaveText('Tell me when the queue is long');
+    const card = page.locator('#chat .chat-action').last();
+    await expect(card.locator('.chat-action-title')).toContainText('Add a rule:');
+    await expect(card.locator('.chat-action-detail')).toContainText('badge above');
+    await card.getByRole('button', { name: 'Approve' }).click();
+    await expect(card).toContainText('demo mode');
+    await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('you\'d get a message'); // finished writing
+    await input.fill('/rules');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('no rules yet'); // demo mode saved nothing
+    await page.goto('/admin#status');
+    await expect(page.locator('#rules-list')).toContainText('No rules yet.');
+    expect(errors).toEqual([]);
+  });
+
   test('admin: the settings card saves, and keeps the key out of the page', async ({ page }) => {
     await signIn(page);
     await page.goto('/admin#dashboard');

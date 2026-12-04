@@ -18,6 +18,8 @@ export function commands() {
     ...(admin ? [
       { name: 'pause', args: t('service [minutes]'), about: t('Pause a service; you approve it first'), prompt: pauseLike(true) },
       { name: 'resume', args: t('service'), about: t('Resume a paused service; you approve it first'), prompt: pauseLike(false) },
+      { name: 'rule', args: t('when…'), about: t('Get a message when something happens; you approve it first'), prompt: (args) => (args ? t('Tell me when {what}', { what: args.replace(/^when\s+/i, '') }) : null) },
+      { name: 'rules', about: t('The rules you have set up'), prompt: () => t('What rules do I have?') },
     ] : []),
     { name: 'new', about: t('Start a new chat'), local: 'new' },
     { name: 'help', about: t('What you can type here'), local: 'help' },

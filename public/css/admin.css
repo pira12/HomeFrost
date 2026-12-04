@@ -125,6 +125,10 @@ dialog.sheet.wide { width: min(640px, calc(100vw - 32px)); }
 .list-row .list-rm { width: 32px; height: 32px; flex: none; border-radius: 50%; border: 0; background: none; color: var(--text-2); cursor: pointer; display: grid; place-items: center; }
 .list-row .list-rm:hover { background: rgba(255,255,255,.1); color: var(--text); }
 .list-rm svg { width: 16px; height: 16px; }
+.rule-row { align-items: center; }
+.rule-main { flex: 1; min-width: 0; display: grid; gap: 2px; }
+.rule-main .small { font-size: 12.5px; overflow-wrap: anywhere; }
+.badge-firing { margin-left: 8px; padding: 1px 8px; border-radius: 999px; font-size: 11px; font-weight: 700; color: #fff; background: var(--bad, #e5484d); vertical-align: 1px; }
 .seg { display: inline-flex; padding: 3px; gap: 2px; border-radius: 999px; background: rgba(0,0,0,.18); width: fit-content; }
 .seg label { position: relative; cursor: pointer; }
 .seg input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }

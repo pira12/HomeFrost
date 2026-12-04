@@ -14,7 +14,8 @@ import { applySettings, adminView, publicView, PAGE_WIDTHS, WIDGET_POSITIONS, cl
 import { appFields, cleanBookmarkGroup, MAX_BOOKMARK_GROUPS } from './lib/apps.js';
 import { createBackup, restoreBackup, cleanNotes } from './lib/backup.js';
 import { StatusChecker, checkTarget } from './lib/status.js';
-import { AlertMonitor, sendAlert, testMessage } from './lib/alerts.js';
+import { AlertMonitor, sendAlert, testMessage, ALERT_KINDS as ALERT_KIND_NAMES } from './lib/alerts.js';
+import { RuleMonitor, cleanRule, describeRule, MAX_RULES } from './lib/rules.js';
 import { createSuggester } from './lib/search.js';
 import * as oidc from './lib/oidc.js';
 import { startIconLibrary, handleIconRequest } from './lib/icons.js';
@@ -79,6 +80,8 @@ const engine = new WidgetEngine({
   registry: widgetTypes,
   getWidgets: () => state.widgets,
   getSettings: () => state.settings,
+  // a widget a rule watches keeps refreshing with nobody looking, so the rule sees fresh numbers
+  watched: () => new Set(alertsOn() ? activeRules().map((x) => x.widgetId) : []),
   services: {
     truenas: () => discovery.client,
     system: () => discovery.system,
@@ -240,6 +243,19 @@ function alertApps() {
 }
 setInterval(() => { alertMonitor.observe(alertsOn() ? alertApps() : []).catch((e) => console.warn(`[homefrost] alerts: ${e.message}`)); }, 30 * 1000).unref();
 
+// Rules ("tell me when the Sonarr queue is over 10"): checked twice a minute, sent through the alert channel.
+const widgetName = (id) => { const w = engine.widgets().find((x) => x.id === id); const type = w && registry.getType(w.type); return w ? w.title || type?.name || w.type : 'A removed widget'; };
+// rules of widgets that still exist (a removed widget's rules go with it)
+function activeRules() {
+  const ids = new Set(engine.widgets().map((w) => w.id));
+  return state.rules.filter((x) => ids.has(x.widgetId));
+}
+const ruleMonitor = new RuleMonitor({
+  getRules: () => activeRules(), getResult: (id) => engine.results().get(id), getConfig: () => state.settings.alerts, widgetName, send: sendAlert,
+});
+setInterval(() => { ruleMonitor.check().catch((e) => console.warn(`[homefrost] rules: ${e.message}`)); }, 30 * 1000).unref();
+const ruleView = (x) => ({ id: x.id, name: x.name, widget: widgetName(x.widgetId), widgetId: x.widgetId, rule: describeRule(x, widgetName(x.widgetId)), enabled: x.enabled !== false, ...ruleMonitor.status(x) });
+
 function withStatus(apps, { history = false } = {}) {
   if (!state.settings.statusChecks) return apps;
   return apps.map((a) => {
@@ -296,7 +312,7 @@ const assistantView = {
     const type = w && registry.getType(w.type);
     if (!type) return null;
     const r = engine.results().get(id) || {};
-    return { id, service: type.name, title: w.title || type.name, view: type.views?.[w.view] || w.view, data: r.data ?? null, error: r.error || undefined,
+    return { id, service: type.name, title: w.title || type.name, view: type.views?.[w.view] || w.view, data: r.data ?? null, badge: r.badge ?? undefined, error: r.error || undefined,
       updated: r.updatedAt ? new Date(r.updatedAt).toISOString() : 'not yet' };
   },
   system: () => ({ ...(discovery.system || {}), discovery: discovery.status }),
@@ -309,7 +325,35 @@ const assistantView = {
       settings: t.fields.map((f) => ({ key: f.key, label: f.label, required: !!f.required, ...(f.type === 'secret' ? { secret: true } : {}), ...(f.options ? { choices: f.options.map((o) => o.value ?? o) } : {}) })),
     })).concat(all.length > 15 ? [{ note: `${all.length - 15} more; search for something narrower.` }] : []);
   },
+  rules: () => ({ alerts: alertsOn() ? state.settings.alerts.kind : 'not set up', rules: activeRules().map(ruleView) }),
   // Changes: each returns a plan { title, detail, run } for the admin to approve. Nothing happens until run().
+  planAddRule: (a) => {
+    if (!alertsOn() && !discovery.demo) throw new Error('Rules send their message through Alerts, which are not set up yet. The owner can set them up under Admin → Status & alerts (ntfy, Gotify, Discord or a webhook); then ask again.');
+    if (activeRules().length >= MAX_RULES) throw new Error(`There are already ${MAX_RULES} rules, the most HomeFrost keeps. Remove one first.`);
+    const rule = cleanRule({ widgetId: a.widget_id, path: a.path, op: a.op, value: a.value, forMinutes: a.for_minutes, name: a.name },
+      { widgets: engine.widgets(), current: (id) => engine.results().get(id) });
+    const now = ruleMonitor.status(rule).value;
+    const where = alertsOn() ? (ALERT_KIND_NAMES[state.settings.alerts.kind] || state.settings.alerts.kind) : 'your alert channel';
+    return {
+      title: `Add a rule: ${rule.name}`,
+      detail: [describeRule(rule, widgetName(rule.widgetId)), now != null ? `now ${typeof now === 'string' ? `"${now}"` : now}` : '', `message via ${where}`].filter(Boolean).join(' · '),
+      run: () => {
+        if (discovery.demo) return 'Added (demo mode, so it isn\'t saved and sends nothing).';
+        state.rules.push(rule);
+        persist();
+        return `Added. You'll get a message through ${where} when it happens.`;
+      },
+    };
+  },
+  planRemoveRule: (id) => {
+    const rule = state.rules.find((x) => x.id === id);
+    if (!rule) throw new Error(`No rule with id "${id}". Use list_rules for the ids.`);
+    return {
+      title: `Remove the rule “${rule.name}”`,
+      detail: describeRule(rule, widgetName(rule.widgetId)),
+      run: () => { state.rules = state.rules.filter((x) => x.id !== id); persist(); return 'Removed.'; },
+    };
+  },
   planAction: (widgetId, actionId, raw) => {
     const w = engine.widgets().find((x) => x.id === widgetId);
     const type = w && registry.getType(w.type);
@@ -628,6 +672,17 @@ async function api(req, res, url) {
     persist();
     await discovery.refresh({ force: true });
     return send(res, 200, { settings: adminView(state.settings), status: discovery.status });
+  }
+
+  if (p === '/api/admin/rules' && m === 'GET') return send(res, 200, { rules: activeRules().map(ruleView) });
+  if (p.startsWith('/api/admin/rules/') && (m === 'DELETE' || m === 'PATCH')) {
+    const id = decodeURIComponent(p.slice('/api/admin/rules/'.length));
+    const rule = state.rules.find((x) => x.id === id);
+    if (!rule) return fail(res, 404, 'No such rule');
+    if (m === 'DELETE') state.rules = state.rules.filter((x) => x.id !== id);
+    else { const b = await readJson(req); if (typeof b.enabled === 'boolean') rule.enabled = b.enabled; }
+    persist();
+    return send(res, 200, { rules: activeRules().map(ruleView) });
   }
 
   if (p === '/api/admin/alerts/test' && m === 'POST') {

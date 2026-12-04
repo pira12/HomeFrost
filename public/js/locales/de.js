@@ -425,4 +425,9 @@ export default {
   "What you can type here": "Was du hier tippen kannst",
   "service [minutes]": "Dienst [Minuten]",
   "service": "Dienst",
+  "when…": "wenn…",
+  "Get a message when something happens; you approve it first": "Eine Nachricht bekommen, wenn etwas passiert; du stimmst vorher zu",
+  "Tell me when {what}": "Sag mir Bescheid, wenn {what}",
+  "The rules you have set up": "Die Regeln, die du eingerichtet hast",
+  "What rules do I have?": "Welche Regeln habe ich?",
 };

@@ -103,6 +103,42 @@ async function refresh() {
   renderGroups();
   fillForms();
   if (!$('panel').classList.contains('hidden')) refreshWidgets();
+  loadRules();
+}
+
+// ---- rules: listed here, set up through the assistant ----
+async function loadRules() {
+  try { drawRules((await api('/api/admin/rules')).rules); } catch { /* the list just stays as it was */ }
+}
+function drawRules(rules) {
+  const box = $('rules-list');
+  if (!rules.length) { box.replaceChildren(el('p', 'muted', 'No rules yet.')); return; }
+  box.replaceChildren(...rules.map((r) => {
+    const row = el('div', 'list-row rule-row');
+    const main = el('div', 'rule-main');
+    const name = el('strong', null, r.name);
+    if (r.firing) name.append(el('span', 'badge-firing', 'Firing'));
+    const now = r.value == null ? 'no value yet' : `now ${typeof r.value === 'string' ? `“${r.value}”` : r.value}`;
+    main.append(name, el('div', 'muted small', `${r.rule} · ${now}`));
+    const on = el('input', 'switch');
+    on.type = 'checkbox';
+    on.checked = r.enabled;
+    on.setAttribute('aria-label', `Rule “${r.name}” on`);
+    on.addEventListener('change', async () => {
+      try { drawRules((await api(`/api/admin/rules/${encodeURIComponent(r.id)}`, { method: 'PATCH', body: { enabled: on.checked } })).rules); }
+      catch (e) { on.checked = !on.checked; toast(e.message, true); }
+    });
+    const rm = el('button', 'btn ghost small', 'Remove');
+    rm.type = 'button';
+    rm.setAttribute('aria-label', `Remove the rule “${r.name}”`);
+    rm.addEventListener('click', async () => {
+      if (!confirm(`Remove the rule “${r.name}”?`)) return;
+      try { drawRules((await api(`/api/admin/rules/${encodeURIComponent(r.id)}`, { method: 'DELETE' })).rules); toast('Rule removed'); }
+      catch (e) { toast(e.message, true); }
+    });
+    row.append(main, on, rm);
+    return row;
+  }));
 }
 
 async function openPanel() {

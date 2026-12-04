@@ -176,6 +176,15 @@ How it decides:
 
 If a message can't be sent, the Alerts card shows why. The token is stored like other secrets: write-only, and left out of backups unless you include secrets.
 
+### Rules
+
+Rules send a message through the same channel when something *in a widget* crosses a line: "tell me when the Sonarr queue is over 10 for 15 minutes", "when Pi-hole stops blocking", "when the NAS is more than 90 % full". Ask the [assistant](#assistant) for one, or type `/rule` and what to watch in the chat. It finds the value in the widget's data and shows you the exact rule (which widget, which value, the line, for how long, and the value now) to approve. Nothing is saved until you do.
+
+- A rule fires once when it has held for its time, and once more when it is back to normal (if **Also tell me when it's back up** is on).
+- A widget that a rule watches keeps refreshing even when nobody has the dashboard open.
+- A rule that already holds when HomeFrost starts is where things stand, not news: it fires only after it has been back to normal once.
+- **Status & alerts → Rules** lists every rule with its value now, and whether it is firing. Turn one off or remove it there, or ask the assistant to remove it. Rules are in backups, and go when their widget goes.
+
 ## Pages
 
 Pages keep the dashboard tidy: a *Home* page with your everyday widgets, a *Media* page with Plex and the *arr apps, a *Network* page, and so on. With two or more pages, a navbar appears.
@@ -336,6 +345,7 @@ It mostly **looks**. It reads what HomeFrost already knows: your apps and whethe
 | "Pause the ad blocker for 10 minutes" | Pauses **Pi-hole** or **AdGuard Home**, for that long or until you say "resume". |
 | "Pause my downloads" / "Resume the torrents" | Pauses or resumes everything in **qBittorrent**, **Transmission**, **Deluge**, **SABnzbd** or **NZBGet** (the Usenet ones can also pause for a set time). |
 | "Add a weather card for Amsterdam" | Adds a widget card, with its settings, to the page you name. |
+| "Tell me when the Sonarr queue is over 10" | Sets up a [rule](#rules): a message through your alert channel when it happens. |
 
 Nothing changes until you approve it. The chat shows a card with exactly what will happen, written by HomeFrost (not by the model), with **Approve** and **Decline** buttons; the change runs only after you press Approve, and the card then says whether it worked. Declining, pressing Stop, closing the chat or not answering within three minutes leaves everything as it was. Visitors who aren't signed in never get these tools, so the assistant can only look for them.
 
@@ -343,7 +353,7 @@ It can't restart or delete anything, and it never enters keys or passwords: for 
 
 **In the chat:**
 
-- Type **`/`** for commands: `/status`, `/downloads`, `/playing`, `/new` (a new chat) and `/help`. Signed in, `/pause pi-hole 10` and `/resume downloads` ask for those changes (you still approve them).
+- Type **`/`** for commands: `/status`, `/downloads`, `/playing`, `/new` (a new chat) and `/help`. Signed in, `/pause pi-hole 10`, `/resume downloads` and `/rule the queue is over 10` ask for those changes (you still approve them), and `/rules` lists your rules.
 - Type **`@`** and a few letters to name an app or a widget exactly, as the dashboard calls it: "is @Sonarr stuck?".
 - With **other models** set (below), a menu at the top switches between them; each device remembers its choice.
 - The **microphone** button dictates a question, and it is asked when you stop talking. It uses the browser's speech recognition, which works over https (or on `localhost`); note that Chrome and Edge send the audio to their maker's servers to turn it into text, while Safari can do it on the device. The **speaker** button reads answers aloud with the device's own voices.

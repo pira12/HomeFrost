@@ -281,3 +281,10 @@ test('searching inside services: signed-in only; short terms ask nobody', async 
   assert.deepEqual(r.json, { services: [] }, 'the notes widget can\'t be searched');
   assert.equal(r.headers.get('cache-control'), 'no-store');
 });
+
+test('rules: admin only; an unknown one is a 404; the list starts empty', async () => {
+  assert.equal((await call('GET', '/api/admin/rules', { auth: false })).status, 401);
+  assert.deepEqual((await call('GET', '/api/admin/rules')).json, { rules: [] });
+  assert.equal((await call('DELETE', '/api/admin/rules/nope')).status, 404);
+  assert.equal((await call('PATCH', '/api/admin/rules/nope', { body: { enabled: false } })).status, 404);
+});
