@@ -215,6 +215,7 @@ export async function load() {
     if (shape === lastShape) updateLive();
     else { lastShape = shape; render(); }
     tick();
+    document.dispatchEvent(new Event('hf:data'));
   } catch (e) {
     if (e.status === 401) { location.href = '/admin?next=/'; return; }
     $('notice').textContent = t('Can\'t reach the server right now ({error}). Retrying…', { error: e.message });

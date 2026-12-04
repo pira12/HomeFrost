@@ -70,7 +70,7 @@ export async function loadWidgets() {
     badges = next.badges || {};
     applyBadges();
     const json = JSON.stringify(next.widgets);
-    if (json !== widgetsJson) { widgetsJson = json; st.widgetList = next.widgets; renderWidgetsForPage(); renderLive(); }
+    if (json !== widgetsJson) { widgetsJson = json; st.widgetList = next.widgets; renderWidgetsForPage(); renderLive(); document.dispatchEvent(new Event('hf:data')); }
     // First read after idle returns data: null while the server fetches. Look again soon instead of waiting 15 s.
     const pending = next.widgets.some((w) => w.data == null && !w.error);
     clearTimeout(widgetsPoll);

@@ -354,6 +354,7 @@ const assistantView = {
     const where = alertsOn() ? (ALERT_KIND_NAMES[state.settings.alerts.kind] || state.settings.alerts.kind) : 'your alert channel';
     return {
       title: `Add a rule: ${rule.name}`,
+      widget: rule.widgetId,
       detail: [describeRule(rule, widgetName(rule.widgetId)), now != null ? `now ${typeof now === 'string' ? `"${now}"` : now}` : '', `message via ${where}`].filter(Boolean).join(' · '),
       run: () => {
         if (discovery.demo) return 'Added (demo mode, so it isn\'t saved and sends nothing).';
@@ -368,6 +369,7 @@ const assistantView = {
     if (!rule) throw new Error(`No rule with id "${id}". Use list_rules for the ids.`);
     return {
       title: `Remove the rule “${rule.name}”`,
+      widget: rule.widgetId,
       detail: describeRule(rule, widgetName(rule.widgetId)),
       run: () => { state.rules = state.rules.filter((x) => x.id !== id); persist(); return 'Removed.'; },
     };
@@ -380,7 +382,7 @@ const assistantView = {
     if (!action) throw new Error(`${type.name} has no action "${actionId}". Its actions: ${actionList(type).map((a) => a.id).join(', ') || 'none'}.`);
     const args = cleanArgs(action, raw);
     if (args instanceof Error) throw args;
-    return { title: action.describe(args), detail: w.title && w.title !== type.name ? `${w.title} (${type.name})` : type.name, run: () => engine.act(w.id, actionId, args) };
+    return { title: action.describe(args), detail: w.title && w.title !== type.name ? `${w.title} (${type.name})` : type.name, widget: w.id, run: () => engine.act(w.id, actionId, args) };
   },
   planAddWidget: (a) => {
     const type = registry.getType(String(a.type || ''));
@@ -447,7 +449,7 @@ function confirmer(emit, signal) {
     const onAbort = () => done(false, 'stopped');
     signal.addEventListener('abort', onAbort);
     approvals.set(id, done);
-    emit({ t: 'confirm', id, title: String(plan.title).slice(0, 200), detail: String(plan.detail || '').slice(0, 400) });
+    emit({ t: 'confirm', id, title: String(plan.title).slice(0, 200), detail: String(plan.detail || '').slice(0, 400), kind: String(plan.kind || ''), widget: String(plan.widget || '') });
   });
 }
 // A few questions a minute per address, more when signed in: every question costs a model call.

@@ -1,7 +1,7 @@
 // The assistant: both model servers are faked with a fetch that streams what each API sends, so these run offline.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { answer, cleanHistory, runTool, systemPrompt, demoAnswer, ping, TOOLS } from '../../lib/assistant.js';
+import { answer, cleanHistory, runTool, systemPrompt, demoAnswer, ping, TOOLS, cardsFor } from '../../lib/assistant.js';
 import { applySettings } from '../../lib/settings.js';
 import { defaults } from '../../lib/store.js';
 
@@ -269,4 +269,12 @@ test('demo mode walks through an approval with the real plan', async () => {
   await demoAnswer({ history: [{ role: 'user', content: 'Pause ads for 5 min' }], hf: demoHf, emit, confirm: async () => ({ ok: true, id: 'd1' }) });
   assert.deepEqual(log, [['run', 'w1', 'pause', { minutes: 5 }]]);
   assert.equal(emit.text(), 'Done.');
+});
+
+test('cardsFor: a widget it read shows live, so does the list of apps; errors and searches show nothing', () => {
+  assert.deepEqual(cardsFor('read_widget', { id: 'w1' }, { label: 'x', result: '{"title":"Plex"}' }), [{ kind: 'widget', id: 'w1' }]);
+  assert.deepEqual(cardsFor('read_widget', { id: 'w1' }, { result: '{"error":"No such widget"}' }), []);
+  assert.deepEqual(cardsFor('list_apps', {}, {}), [{ kind: 'apps' }]);
+  assert.deepEqual(cardsFor('list_apps', { search: 'son' }, {}), []);
+  assert.deepEqual(cardsFor('system_stats', {}, {}), []);
 });

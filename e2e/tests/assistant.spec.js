@@ -14,7 +14,12 @@ test.describe('assistant', () => {
     await chat.getByRole('button', { name: 'Is anything down?' }).click();
     await expect(chat.locator('.chat-msg.me')).toHaveText('Is anything down?');
     const reply = chat.locator('.chat-msg.bot').last();
-    await expect(reply.locator('.chat-tool')).toHaveText('Checked the apps');
+    await expect(reply.locator('.chat-step')).toHaveText(/Checked the apps/);
+    // a live card of the apps, the time it took, and what to ask next
+    await expect(reply.locator('.chat-apps')).toContainText(/of \d+ apps are up/);
+    await expect(reply.locator('.chat-apps-row', { hasText: 'Zigbee2MQTT' })).toBeVisible();
+    await expect(reply.locator('.chat-worked')).toHaveText(/^Worked for [\d.,]+ s$/);
+    await expect(chat.locator('.chat-follow .chat-chip').first()).toBeVisible();
     await expect(reply).toContainText('apps need a look');
     await expect(reply).toContainText('Zigbee2MQTT');
     await expect(reply.locator('strong').first()).toBeVisible(); // Markdown is drawn, not shown as asterisks
@@ -29,7 +34,7 @@ test.describe('assistant', () => {
     expect(errors).toEqual([]);
   });
 
-  test('a change waits for approval: Approve runs it, Decline leaves it; only admins can ask', async ({ page }) => {
+  test('a change waits for approval: the button runs it, Not now leaves it; only admins can ask', async ({ page }) => {
     const errors = collectErrors(page);
     await page.goto('/');
     await page.locator('#ask').click();
@@ -48,19 +53,40 @@ test.describe('assistant', () => {
     await page.keyboard.press('Enter');
     const card = chat.locator('.chat-action').last();
     await expect(card).toHaveClass(/is-pending/);
-    await expect(card.locator('.chat-action-title')).toHaveText(/^Pause .* for 5 minutes$/);
-    await card.getByRole('button', { name: 'Approve' }).click();
+    await expect(card.locator('.chat-action-title')).toHaveText(/^Pause .* for 5 minutes\?$/);
+    await card.getByRole('button', { name: 'Pause', exact: true }).click();
     await expect(card).toHaveClass(/is-done/);
+    await expect(card.locator('.chat-action-title')).toHaveText(/^Pause .* for 5 minutes$/);
     await expect(card).toContainText('Demo mode');
     await expect(chat.locator('.chat-msg.bot').last().locator('.chat-text')).toHaveText('Done.');
+    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-wcard')).toBeVisible(); // the widget it paused, live
 
     await chat.locator('.chat-input').fill('resume it');
     await page.keyboard.press('Enter');
     const second = chat.locator('.chat-action').last();
     await expect(second).toHaveClass(/is-pending/);
-    await second.getByRole('button', { name: 'Decline' }).click();
+    await second.getByRole('button', { name: 'Not now' }).click();
     await expect(second).toHaveClass(/is-declined/);
     await expect(chat.locator('.chat-msg.bot').last()).toContainText('left it as it is');
+    expect(errors).toEqual([]);
+  });
+
+  test('what is playing: the live widget card shows in the answer; copy and ask again', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/');
+    await expect(page.locator('.tile').first()).toBeVisible();
+    await page.locator('#ask').click();
+    const chat = page.locator('#chat');
+    await chat.locator('.chat-input').fill('what is playing right now?');
+    await page.keyboard.press('Enter');
+    const reply = chat.locator('.chat-msg.bot').last();
+    await expect(reply.locator('.chat-wcard')).toBeVisible();
+    await expect(reply.locator('.chat-wcard .w-body')).not.toBeEmpty();
+    await expect(reply.locator('.chat-thinking')).toHaveCount(0);
+    await expect(reply.getByRole('button', { name: 'Ask again' })).toBeVisible();
+    await reply.getByRole('button', { name: 'Ask again' }).click();
+    await expect(chat.locator('.chat-msg.me')).toHaveCount(1);
+    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-wcard')).toBeVisible();
     expect(errors).toEqual([]);
   });
 
@@ -101,7 +127,7 @@ test.describe('assistant', () => {
     await page.keyboard.press('Enter');
     expect((await sent).postDataJSON()).toMatchObject({ model: 'demo-small' });
     await expect(chat.locator('.chat-msg.me').last()).toHaveText('What is downloading right now?');
-    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-tool').first()).toBeVisible();
+    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-step').first()).toBeVisible();
     // the help answer stays on screen but is not sent to the model
     expect((await sent).postDataJSON().messages.some((m) => m.content.includes('Commands:'))).toBe(false);
 
@@ -143,10 +169,10 @@ test.describe('assistant', () => {
     const card = page.locator('#chat .chat-action').last();
     await expect(card.locator('.chat-action-title')).toContainText('Add a rule:');
     await expect(card.locator('.chat-action-detail')).toContainText('badge above');
-    await card.getByRole('button', { name: 'Approve' }).click();
+    await card.getByRole('button', { name: 'Set up' }).click();
     await expect(card).toContainText('demo mode');
     await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('you\'d get a message');
-    await expect(page.locator('#chat .chat-dots')).toHaveCount(0); // finished writing: a new question is taken
+    await expect(page.locator('#chat .chat-thinking')).toHaveCount(0); // finished writing: a new question is taken
     await input.fill('/rules');
     await page.keyboard.press('Enter');
     await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('no rules yet'); // demo mode saved nothing

@@ -346,7 +346,7 @@ The file is also a convenient way to move HomeFrost to another server.
 
 A chat on the dashboard that answers questions about your homelab: "is anything down?", "what's downloading?", "how full is the NAS?", "when is the next episode of Severance?". Open it with the ✦ button at the top right, or press `Ctrl+K` / `⌘K`, type a question and pick **Ask "…"**.
 
-It mostly **looks**. It reads what HomeFrost already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget").
+It mostly **looks**. It reads what HomeFrost already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget"). When it reads a widget or checks the apps, the answer also shows that **widget's live card** or the apps that are down, and they keep updating while the chat is open. Under each answer: copy, ask again (for the last one) and how long it took, and a few questions to ask next. On a wide screen the chat opens as a large panel in the middle of the dashboard; on a phone it takes the whole screen.
 
 **Changes need your approval.** When you're signed in as the admin, it can also do a few things for you:
 
@@ -357,7 +357,7 @@ It mostly **looks**. It reads what HomeFrost already knows: your apps and whethe
 | "Add a weather card for Amsterdam" | Adds a widget card, with its settings, to the page you name. |
 | "Tell me when the Sonarr queue is over 10" | Sets up a [rule](#rules): a message through your alert channel when it happens. |
 
-Nothing changes until you approve it. The chat shows a card with exactly what will happen, written by HomeFrost (not by the model), with **Approve** and **Decline** buttons; the change runs only after you press Approve, and the card then says whether it worked. Declining, pressing Stop, closing the chat or not answering within three minutes leaves everything as it was. Visitors who aren't signed in never get these tools, so the assistant can only look for them.
+Nothing changes until you approve it. The chat shows a card with exactly what will happen, written by HomeFrost (not by the model), with a button that says what it does (**Pause**, **Resume**, **Add**, **Set up**, **Remove**) and **Not now**; the change runs only after you press it, and the card then says whether it worked. Not now, pressing Stop, closing the chat or not answering within three minutes leaves everything as it was. Visitors who aren't signed in never get these tools, so the assistant can only look for them.
 
 It can't restart or delete anything, and it never enters keys or passwords: for a widget that needs an API key it tells you to add it under **Admin → Widgets**. Actions use the widget's own address and login, so a service needs a widget on the dashboard before the assistant can pause it.
 
