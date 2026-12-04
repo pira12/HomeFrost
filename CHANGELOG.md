@@ -4,6 +4,10 @@ All notable changes to Butler (formerly HomeFrost) are documented here. The form
 
 ## [Unreleased]
 
+### Added
+
+- **Eye button on password fields** in the admin page: shows what is in a widget's password or API key field (what you typed, or what the browser filled in), and hides it again. Saved passwords and keys are never sent to the browser, so for a saved one the field stays empty.
+
 ### Fixed
 
 - **Widgets saying "Access denied" after you edit them**: the browser or a password manager could fill your saved Butler password into a widget's password or API key field (they ignore `autocomplete="off"` there), and that was then saved as the service's secret. Those fields, and the ones for Traefik, Nginx Proxy Manager, alerts, the assistant and single sign-on, now tell browsers and password managers (1Password, LastPass, Bitwarden, Dashlane) to leave them alone. Widgets already saved with the wrong password need it typed in again.
