@@ -327,7 +327,7 @@ A chat on the dashboard that answers questions about your homelab: "is anything 
 
 It **only looks**. It reads what HomeFrost already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It can't restart, pause, add or delete anything. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget").
 
-Set it up under **Admin → Dashboard → Assistant**:
+Set it up under **Admin → Dashboard → Assistant**. (Running from a checkout rather than Docker? Run `npm ci` once to install the Anthropic SDK that the Claude connection uses.)
 
 | Setting | |
 |---|---|

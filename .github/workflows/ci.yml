@@ -19,13 +19,14 @@ jobs:
       - uses: actions/setup-node@v7
         with:
           node-version: ${{ matrix.node }}
+      - run: npm ci --ignore-scripts
       - run: npm run check
         env:
           HOMEFROST_NO_ICON_FETCH: '1'
 
   e2e:
     # Browser tests: HomeFrost in demo mode, driven by Playwright in Chromium. Playwright lives in e2e/
-    # with its own package.json, so the app itself keeps zero npm dependencies.
+    # with its own package.json; demo mode doesn't need the app's one package (the Anthropic SDK), so it isn't installed.
     runs-on: ubuntu-latest
     defaults:
       run:

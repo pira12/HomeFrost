@@ -3,7 +3,12 @@ FROM node:22.23.5-alpine3.24
 
 RUN apk add --no-cache su-exec tini
 WORKDIR /app
-COPY package.json server.js LICENSE NOTICE ./
+# The one npm package, the Anthropic SDK for the assistant, at exactly the version in package-lock.json.
+COPY package.json package-lock.json ./
+# Source maps and TypeScript type files are only for editors, so they are dropped to keep the image small.
+RUN npm ci --omit=dev --ignore-scripts --no-audit --no-fund && npm cache clean --force \
+ && find node_modules -type f \( -name '*.map' -o -name '*.d.ts' -o -name '*.d.mts' -o -name '*.d.cts' -o -name '*.ts' -o -name '*.mts' -o -name '*.cts' \) -delete
+COPY server.js LICENSE NOTICE ./
 COPY lib ./lib
 COPY public ./public
 COPY docker-entrypoint.sh /usr/local/bin/docker-entrypoint.sh

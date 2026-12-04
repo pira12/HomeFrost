@@ -8,7 +8,7 @@ It finds your apps by itself, shows live widgets for the services you run, and i
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![Node.js 22.4+](https://img.shields.io/badge/node-%E2%89%A522.4-339933?logo=node.js&logoColor=white)](package.json)
 [![Docker](https://img.shields.io/badge/docker-ready-2496ED?logo=docker&logoColor=white)](compose.yaml)
-[![Zero dependencies](https://img.shields.io/badge/npm%20dependencies-0-brightgreen)](package.json)
+[![One dependency](https://img.shields.io/badge/npm%20dependencies-1-brightgreen)](package.json)
 [![Tests](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml/badge.svg)](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml)
 
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
@@ -23,7 +23,7 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 
 - **It discovers your apps.** Point it at Docker and every container with a published port becomes a tile, with the right name and icon. Compose stacks are merged into one tile; databases and other port-less containers are skipped.
 - **Everything else is a click away.** Rename, regroup or hide apps, add your own links, set up widgets and pick a wallpaper from the admin page.
-- **It stays small and private.** One Node.js process with zero npm dependencies. Your browser only ever talks to HomeFrost; service credentials and icon lookups never leave the server.
+- **It stays small and private.** One Node.js process with a single npm dependency (the official Anthropic SDK, for the assistant). Your browser only ever talks to HomeFrost; service credentials and icon lookups never leave the server.
 
 ## Features
 
@@ -43,7 +43,7 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 | 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, lock-screen-style clock fonts and weights, a 12- or 24-hour clock, eight gradient wallpapers, your own colours, or an uploaded photo, animated GIF or video loop (with blur and brightness), moving effects (aurora, starfield, waves, floating lights), any accent colour, frosted or smoked (dark) glass with adjustable tint, blur and roundness, all previewed live. Custom CSS for the rest. |
 | 📱 **Everywhere** | A phone layout, installable as an app (PWA), and a dashboard in English, Dutch or German. |
 | 🖼️ **~2000 app icons** | Matched automatically from [dashboard-icons](https://dashboardicons.com), cached locally and served by HomeFrost itself. |
-| 🔒 **Private by design** | One Node.js process, zero npm dependencies. Your browser only talks to HomeFrost: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
+| 🔒 **Private by design** | One Node.js process and one npm package (the official Anthropic SDK, used only by the assistant). Your browser only talks to HomeFrost: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
 
 ## Screenshots
 

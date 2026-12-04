@@ -112,9 +112,10 @@ Then **Apps → homefrost → Restart**. Your settings stay in `data`.
 
 ## Without Docker
 
-HomeFrost is a single Node.js process with no npm dependencies. You need Node.js **22.4 or newer**.
+HomeFrost is a single Node.js process with one npm dependency (the Anthropic SDK, which only the assistant's Claude connection uses). You need Node.js **22.4 or newer**.
 
 ```sh
+npm ci           # once, and after each update; only needed for the assistant with Anthropic
 npm run demo     # http://localhost:7575 with sample apps and widgets
 npm start        # the real thing; set DATA_DIR to somewhere writable
 ```

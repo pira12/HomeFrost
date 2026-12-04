@@ -22,9 +22,17 @@ function stream(frames, status = 200) {
   const body = frames.map((f) => (typeof f === 'string' ? f : `data: ${JSON.stringify(f)}\n\n`)).join('');
   return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(body)); c.close(); } }), { status, headers: { 'content-type': 'text/event-stream' } });
 }
+// The same for Claude: the Messages API names each event, and starts with message_start.
+function claudeStream(events) {
+  const start = { type: 'message_start', message: { id: 'msg_1', type: 'message', role: 'assistant', model: 'claude-opus-5-5', content: [], stop_reason: null, stop_sequence: null, usage: { input_tokens: 1, output_tokens: 0 } } };
+  const all = [start, ...events.map((e) => (e.type === 'message_delta' && !e.usage ? { ...e, usage: { output_tokens: 1 } } : e))];
+  if (all.at(-1).type !== 'message_stop') all.push({ type: 'message_stop' });
+  const body = all.map((e) => `event: ${e.type}\ndata: ${JSON.stringify(e)}\n\n`).join('');
+  return new Response(new ReadableStream({ start(c) { c.enqueue(new TextEncoder().encode(body)); c.close(); } }), { status: 200, headers: { 'content-type': 'text/event-stream' } });
+}
 function fakeFetch(replies) {
   const calls = [];
-  const fn = async (url, init) => { calls.push({ url, headers: init.headers, body: JSON.parse(init.body) }); const r = replies[calls.length - 1]; return typeof r === 'function' ? r() : r; };
+  const fn = async (url, init) => { calls.push({ url: String(url), headers: Object.fromEntries(new Headers(init.headers)), body: JSON.parse(init.body) }); const r = replies[calls.length - 1]; return typeof r === 'function' ? r() : r; };
   fn.calls = calls;
   return fn;
 }
@@ -89,9 +97,8 @@ test('openai-compatible: streams text, runs the tool it asks for, sends the resu
 
 test('anthropic: headers, thinking passed back unchanged, tool_result in one user message', async () => {
   const f = fakeFetch([
-    stream([
-      { type: 'message_start', message: { id: 'm1' } },
-      { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } },
+    claudeStream([
+            { type: 'content_block_start', index: 0, content_block: { type: 'thinking', thinking: '', signature: '' } },
       { type: 'content_block_delta', index: 0, delta: { type: 'signature_delta', signature: 'sig' } },
       { type: 'content_block_stop', index: 0 },
       { type: 'content_block_start', index: 1, content_block: { type: 'text', text: '' } },
@@ -102,7 +109,7 @@ test('anthropic: headers, thinking passed back unchanged, tool_result in one use
       { type: 'message_delta', delta: { stop_reason: 'tool_use' } },
       { type: 'message_stop' },
     ]),
-    stream([
+    claudeStream([
       { type: 'content_block_start', index: 0, content_block: { type: 'text', text: '' } },
       { type: 'content_block_delta', index: 0, delta: { type: 'text_delta', text: 'Two torrents are downloading.' } },
       { type: 'message_delta', delta: { stop_reason: 'end_turn' } },
@@ -112,10 +119,12 @@ test('anthropic: headers, thinking passed back unchanged, tool_result in one use
   await answer({ provider: 'anthropic', baseUrl: '', model: '', apiKey: 'sk-ant-secret' }, { history: ask, system: 'sys', hf, emit, fetchImpl: f });
   const [first, second] = f.calls;
   assert.equal(first.url, 'https://api.anthropic.com/v1/messages');
-  assert.equal(first.headers['x-api-key'], 'sk-ant-secret');
+  assert.equal(first.headers.authorization, 'Bearer sk-ant-secret');
   assert.equal(first.headers['anthropic-version'], '2026-10-21');
   assert.equal(first.body.model, 'claude-opus-5-5');
   assert.equal(first.body.stream, true);
+  assert.equal(first.body.fallbacks, 'default');
+  assert.match(first.headers['anthropic-beta'], /server-side-fallback-2026-07-01/);
   assert.equal(first.body.system, 'sys');
   assert.equal(first.body.temperature, undefined);
   assert.ok(first.body.tools.every((t) => t.input_schema && t.eager_input_streaming === true));
@@ -131,7 +140,7 @@ test('anthropic: headers, thinking passed back unchanged, tool_result in one use
 });
 
 test('anthropic: tools are not run from a cut-off answer, and a refusal is said plainly', async () => {
-  const cut = fakeFetch([stream([
+  const cut = fakeFetch([claudeStream([
     { type: 'content_block_start', index: 0, content_block: { type: 'tool_use', id: 't', name: 'list_apps', input: {} } },
     { type: 'content_block_delta', index: 0, delta: { type: 'input_json_delta', partial_json: '{"sea' } },
     { type: 'message_delta', delta: { stop_reason: 'max_tokens' } },
@@ -142,7 +151,7 @@ test('anthropic: tools are not run from a cut-off answer, and a refusal is said 
   assert.equal(e1.events.some((e) => e.t === 'tool'), false);
   assert.match(e1.text(), /cut short/);
 
-  const no = fakeFetch([stream([{ type: 'message_delta', delta: { stop_reason: 'refusal' } }])]);
+  const no = fakeFetch([claudeStream([{ type: 'message_delta', delta: { stop_reason: 'refusal' } }])]);
   const e2 = collect();
   await answer({ provider: 'anthropic', apiKey: 'k' }, { history: ask, system: 's', hf, emit: e2, fetchImpl: no });
   assert.match(e2.text(), /declined/);

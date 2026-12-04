@@ -68,8 +68,9 @@ With **Require sign-in** on, everything is locked except what the sign-in page i
 
 ## Keeping up to date
 
-HomeFrost has **no npm dependencies**, so there are no third-party packages to patch or to be hijacked. `npm run check` (also run by CI) fails if one is ever added. What remains is kept current by Dependabot:
+HomeFrost has **one npm dependency**: the official Anthropic SDK (`@anthropic-ai/sdk`), which the assistant uses to talk to Claude. It is pinned to an exact version in `package-lock.json`, installed with `npm ci --ignore-scripts` (no install scripts run), loaded only when the assistant is set to Anthropic, and never sees anything but the assistant's own requests. `npm run check` (also run by CI) fails if any other package is added, or if any other file imports it. It and everything else is kept current by Dependabot:
 
+- **The Anthropic SDK**: Dependabot opens a pull request for each new release, and CI runs the tests on it before it is merged.
 - **The Docker base image** (Node.js on Alpine Linux) is pinned to an exact version. Dependabot opens a pull request every week a newer patch or minor release is out, and CI tests and builds it before it is merged. Major Node.js versions are upgraded deliberately, to an LTS release.
 - **The socket proxy image** in `compose.yaml` is pinned to a version and updated the same way.
 - **The GitHub Actions** used by CI are updated the same way.

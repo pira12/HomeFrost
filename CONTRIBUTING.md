@@ -20,14 +20,14 @@ npm run demo     # http://localhost:7575, no Docker needed
 npm test
 ```
 
-You need Node.js 22.4 or newer. There are no dependencies to install and no build step. The [development guide](docs/development.md) explains the project layout and architecture.
+You need Node.js 22.4 or newer. There is no build step. `npm run demo` and the tests work straight from a checkout; run `npm ci` once to install HomeFrost's one package (the Anthropic SDK), which only the assistant's Claude connection uses. The [development guide](docs/development.md) explains the project layout and architecture.
 
 ## Pull requests
 
 1. Fork the repository and create a branch from `main`.
 2. Keep the change focused: one fix or feature per pull request.
 3. Add or update tests. Widget types need a test with a recorded fixture.
-4. Run `npm run check` and make sure it passes: it confirms there are no npm dependencies, checks every JavaScript file for syntax errors and runs the tests. GitHub Actions runs the same check, plus a Docker build, on every push and pull request.
+4. Run `npm run check` and make sure it passes: it confirms the Anthropic SDK is still the only npm dependency, checks every JavaScript file for syntax errors and runs the tests. GitHub Actions runs the same check, plus a Docker build, on every push and pull request.
 5. Update the docs if behaviour or settings change.
 6. Use a [Conventional Commits](https://www.conventionalcommits.org) title, e.g. `feat(widgets): add Example widget` or `fix(admin): keep group order after rename`.
 
@@ -35,7 +35,7 @@ For larger changes, open an issue first so we can agree on the approach before y
 
 ## Guidelines
 
-- **No npm dependencies.** Zero dependencies is a feature: it keeps the image small and the supply chain short. `npm run check` enforces it: `package.json` may not list any packages, and code may only import Node's built-in modules (always with the `node:` prefix) and HomeFrost's own files.
+- **One npm dependency, and no more.** A short dependency list is a feature: it keeps the image small and the supply chain short. The only package is the official Anthropic SDK (`@anthropic-ai/sdk`, pinned to an exact version), and only `lib/assistant.js` may import it. `npm run check` enforces this: `package.json` may list nothing else, and all other code may only import Node's built-in modules (always with the `node:` prefix) and HomeFrost's own files. Please don't add packages; if you think something needs one, ask in an issue first.
 - **Secrets stay on the server.** Anything that is a key, token or password must be a `secret` field and must never reach the browser.
 - **Plain language.** Help text and error messages should tell the user what to do next.
 - **Accessible UI.** Use real buttons and labels, keep focus visible, and check both light and dark mode.

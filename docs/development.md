@@ -1,6 +1,6 @@
 # Development
 
-HomeFrost is deliberately simple: one Node.js server with **zero npm dependencies**, and a frontend of plain HTML, CSS and ES modules with no build step. If you can read JavaScript, you can work on it.
+HomeFrost is deliberately simple: one Node.js server with **a single npm dependency** (the official Anthropic SDK, used only by the assistant and loaded only when it talks to Claude), and a frontend of plain HTML, CSS and ES modules with no build step. If you can read JavaScript, you can work on it.
 
 - [Getting started](#getting-started)
 - [Project layout](#project-layout)
@@ -47,7 +47,7 @@ lib/
   store.js               settings on disk (DATA_DIR)
   ws.js                  small WebSocket client (per-connection TLS settings)
   demo.js                sample apps and bookmarks for DEMO=1
-  assistant.js           the dashboard chat: OpenAI-compatible and Anthropic clients, read-only tools
+  assistant.js           the dashboard chat: OpenAI-compatible (fetch) and Anthropic (official SDK) clients, read-only tools
   widgets/               widgets, server side
     http.js              the one HTTP client widgets use (timeouts, size caps, redirects, TLS)
     engine.js            polls widgets, caches results, keeps secrets server side
@@ -115,7 +115,7 @@ sequenceDiagram
 ## Running the tests
 
 ```sh
-npm run check                              # no npm dependencies, syntax of every file, then all tests: run this before pushing
+npm run check                              # the Anthropic SDK is the only npm dependency, syntax of every file, then all tests: run this before pushing
 npm test                                   # just the tests
 node --test test/types/sonarr.test.js      # one file
 ```
@@ -124,7 +124,7 @@ Tests use Node's built-in `node:test` runner. Widget tests replay recorded respo
 
 ### Browser tests
 
-`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts HomeFrost in demo mode with a fresh data folder on port 7599, and refuses every request that leaves HomeFrost, so it needs no network either. Playwright is the only npm package in the repository, and it stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
+`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts HomeFrost in demo mode with a fresh data folder on port 7599, and refuses every request that leaves HomeFrost, so it needs no network either. Playwright stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
 
 ```sh
 cd e2e
@@ -266,7 +266,7 @@ When a catalog service deserves more (several views, posters, actions), write a 
 
 ## Code style
 
-- No dependencies (enforced by `npm run check`). If you need something, write the small version yourself or ask in an issue first. Import Node's built-ins with the `node:` prefix.
+- No new dependencies: the Anthropic SDK is the only one, and only `lib/assistant.js` imports it (enforced by `npm run check`). If you need something, write the small version yourself or ask in an issue first. Import Node's built-ins with the `node:` prefix.
 - The Docker base image is pinned to an exact Node.js version; Dependabot proposes updates as pull requests (`.github/dependabot.yml`).
 - ES modules, modern Node.js APIs (`fetch`, `node:test`, `AbortSignal.timeout`…).
 - Keep user-facing text short and plain. Error messages should say what to do next.
