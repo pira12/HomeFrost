@@ -506,7 +506,7 @@ async function runTest() {
     box.replaceChildren(card);
     box.dataset.size = body.size || ed.type.sizes[0];
     await mountWidget(card, {
-      id: 'preview', type: ed.type.id, view: body.view || Object.keys(ed.type.views || {})[0],
+      id: 'preview', type: ed.type.id, renderer: ed.type.renderer || undefined, view: body.view || Object.keys(ed.type.views || {})[0],
       title: body.title, size: body.size || ed.type.sizes[0], icon: ed.type.icon, data: r.data ?? null, error: null,
     });
     if (r.badge != null) box.append(el('p', 'hint', `Badge: ${r.badge}`));

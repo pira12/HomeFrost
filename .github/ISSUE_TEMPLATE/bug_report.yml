@@ -26,12 +26,12 @@ body:
   - type: input
     id: version
     attributes:
-      label: HomeFrost version or commit
+      label: Butler version or commit
       placeholder: 1.0.0 or a commit hash
   - type: dropdown
     id: install
     attributes:
-      label: How do you run HomeFrost?
+      label: How do you run Butler?
       options:
         - Docker Compose
         - TrueNAS SCALE app
@@ -48,5 +48,5 @@ body:
     id: logs
     attributes:
       label: Container log
-      description: Output of `docker logs homefrost`. Remove anything private (IP addresses, host names) first.
+      description: Output of `docker logs butler`. Remove anything private (IP addresses, host names) first.
       render: text

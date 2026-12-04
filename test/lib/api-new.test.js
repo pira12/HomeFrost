@@ -30,6 +30,7 @@ async function call(method, p, { body, auth = true, headers = {}, raw = false } 
 
 before(async () => {
   dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'hf-api-new-'));
+  // written under the name from before the rename: the server moves it to butler.json (checked below)
   fs.writeFileSync(path.join(dataDir, 'homefrost.json'), JSON.stringify({
     settings: { docker: { enabled: false }, headerAuth: { enabled: true, header: 'Remote-User', allowedUsers: ['alice'] }, statusChecks: false },
     widgets: [{ id: 'n1', type: 'notes', view: 'todo', title: 'Todo', size: 'small', order: 0, interval: 30, verifyTls: true, config: {}, secrets: {} }],
@@ -38,7 +39,7 @@ before(async () => {
   base = `http://127.0.0.1:${port}`;
   child = spawn(process.execPath, ['server.js'], {
     cwd: ROOT,
-    env: { ...process.env, DATA_DIR: dataDir, PORT: String(port), ADMIN_PASSWORD: PASSWORD, DEMO: '', TRUST_PROXY: '1', HOMEFROST_NO_ICON_FETCH: '1' },
+    env: { ...process.env, DATA_DIR: dataDir, PORT: String(port), ADMIN_PASSWORD: PASSWORD, DEMO: '', TRUST_PROXY: '1', BUTLER_NO_ICON_FETCH: '1' },
     stdio: ['ignore', 'pipe', 'pipe'],
   });
   child.stdout.on('data', (d) => { output += d; });
@@ -124,7 +125,7 @@ test('backup and restore round-trip; secrets only on request; admin-only', async
   await call('PUT', '/api/admin/settings', { body: { truenas: { apiKey: 'TN-SECRET' }, title: 'Before' } });
   assert.equal((await call('GET', '/api/admin/backup', { auth: false })).status, 401);
   const plain = await call('GET', '/api/admin/backup');
-  assert.match(plain.headers.get('content-disposition'), /attachment; filename="homefrost-backup-/);
+  assert.match(plain.headers.get('content-disposition'), /attachment; filename="butler-backup-/);
   assert.ok(!plain.text.includes('TN-SECRET'));
   assert.ok((await call('GET', '/api/admin/backup?secrets=1')).text.includes('TN-SECRET'));
   const backup = plain.json;
@@ -137,7 +138,7 @@ test('backup and restore round-trip; secrets only on request; admin-only', async
   // still signed in with the same password
   const login = await call('POST', '/api/login', { auth: false, body: { password: PASSWORD } });
   assert.equal(login.status, 200);
-  const stored = JSON.parse(fs.readFileSync(path.join(dataDir, 'homefrost.json'), 'utf8'));
+  const stored = JSON.parse(fs.readFileSync(path.join(dataDir, 'butler.json'), 'utf8'));
   assert.ok(stored.admin && stored.admin.hash);
 });
 
@@ -162,9 +163,9 @@ test('theme: pages are pre-rendered with the theme; wallpaper upload, serving an
   assert.match(html.text, /<html lang="en" data-wall="rose" data-motion="off" data-effect="none" data-glass="frosted" data-theme="light" data-nav="side" data-width="standard" data-widgets="top" data-lang="auto">/);
   assert.match((await call('GET', '/admin', { auth: false })).text, /data-theme="light"/);
   const png = Buffer.from('89504e470d0a1a0a0000000d49484452000000010000000108060000001f15c4890000000d4944415478da63f8ffff3f0005fe02fea7d6a4d40000000049454e44ae426082', 'hex');
-  const file = { 'content-type': 'application/octet-stream', 'x-homefrost-upload': '1' };
+  const file = { 'content-type': 'application/octet-stream', 'x-butler-upload': '1' };
   assert.equal((await call('POST', '/api/admin/wallpaper', { auth: false, raw: true, body: png, headers: file })).status, 401);
-  // the file itself, but without HomeFrost's own header (as a page on another site could send it): refused
+  // the file itself, but without Butler's own header (as a page on another site could send it): refused
   assert.equal((await call('POST', '/api/admin/wallpaper', { raw: true, body: png, headers: { 'content-type': 'application/octet-stream' } })).status, 403);
   assert.equal((await call('POST', '/api/admin/settings', { raw: true, body: png, headers: file })).status, 403); // only for uploads
   assert.equal((await call('POST', '/api/admin/wallpaper', { raw: true, body: Buffer.from('not an image at all'), headers: file })).status, 400);
@@ -179,7 +180,7 @@ test('theme: pages are pre-rendered with the theme; wallpaper upload, serving an
   const part = await call('GET', `/wallpaper/${up.json.settings.wallImage}`, { auth: false, headers: { range: 'bytes=0-3' } });
   assert.equal(part.status, 206);
   assert.match((await call('GET', '/custom.css', { auth: false })).text, new RegExp(`/wallpaper/${up.json.settings.wallImage}`));
-  assert.equal((await call('GET', '/wallpaper/..%2Fhomefrost.json', { auth: false })).status, 404);
+  assert.equal((await call('GET', '/wallpaper/..%2Fbutler.json', { auth: false })).status, 404);
   const webm = Buffer.concat([Buffer.from([0x1a, 0x45, 0xdf, 0xa3]), Buffer.alloc(200)]);
   const vid = await call('POST', '/api/admin/wallpaper', { raw: true, body: webm, headers: file });
   assert.equal(vid.status, 200, vid.text);
@@ -237,4 +238,69 @@ test('groups: add an empty one, then remove it with its apps going elsewhere', a
 test('site icons: only for apps on the dashboard', async () => {
   assert.equal((await call('GET', '/icons/site/manual%3Anope', { auth: false })).status, 404);
   assert.equal((await call('GET', `/icons/site/${encodeURIComponent('https://evil.example/')}`, { auth: false })).status, 404);
+});
+
+test('wall display: served themed, its settings are saved and public', async () => {
+  const page = await call('GET', '/wall', { auth: false });
+  assert.equal(page.status, 200);
+  assert.match(page.text, /<html lang="en" data-/);
+  assert.match(page.text, /wall-display\.js/);
+  const save = await call('PUT', '/api/admin/settings', { body: { wall: { every: 30, dim: 50, nightFrom: '21:15' } } });
+  assert.equal(save.status, 200);
+  assert.equal(save.json.settings.wall.every, 30);
+  const d = await call('GET', '/api/dashboard', { auth: false });
+  assert.deepEqual(d.json.settings.wall, { pages: [], every: 30, status: true, nightFrom: '21:15', nightTo: '07:00', dim: 50, when: {}, controls: 'off' });
+});
+
+test('wall controls: off unless the owner turns them on; signed-in or everyone', async () => {
+  const tap = (auth) => call('POST', '/api/wall/action', { auth, body: { widgetId: 'n1', action: 'pause' } });
+  assert.equal((await tap(true)).status, 403, 'off by default, even signed in');
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.wallControls, false);
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'signed-in' } } });
+  assert.equal((await tap(false)).status, 403);
+  assert.equal((await tap(true)).status, 404, 'notes has nothing to pause');
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'everyone' } } });
+  assert.equal((await tap(false)).status, 404);
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.wallControls, true);
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'nonsense' } } });
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.settings.wall.controls, 'everyone', 'an unknown choice changes nothing');
+  await call('PUT', '/api/admin/settings', { body: { wall: { controls: 'off' } } });
+});
+
+test('import: preview changes nothing, apply adds apps and bookmarks; admin only', async () => {
+  const body = { kind: 'homepage', main: '- Media:\n    - Plex:\n        href: http://plex.example:32400\n        widget:\n          type: plex\n          key: TOPSECRET\n', bookmarks: '- Dev:\n    - Docs:\n        - href: https://docs.example.com\n' };
+  assert.equal((await call('POST', '/api/admin/import', { body, auth: false })).status, 401);
+  const preview = await call('POST', '/api/admin/import', { body });
+  assert.equal(preview.status, 200);
+  assert.equal(preview.json.count, 1);
+  assert.equal((await call('GET', '/api/admin/state')).json.apps.some((a) => a.title === 'Plex'), false);
+  const done = await call('POST', '/api/admin/import', { body: { ...body, apply: true } });
+  assert.deepEqual(done.json.added, { apps: 1, bookmarks: 1 });
+  const st = await call('GET', '/api/admin/state');
+  const plex = st.json.apps.find((a) => a.title === 'Plex');
+  assert.equal(plex.group, 'Media');
+  assert.ok(st.json.bookmarks.some((b) => b.name === 'Dev'));
+  assert.ok(!JSON.stringify(st.json).includes('TOPSECRET'));
+  // importing again skips what is already there
+  const again = await call('POST', '/api/admin/import', { body });
+  assert.equal(again.json.count, 0);
+  assert.equal((await call('POST', '/api/admin/import', { body: { kind: 'dashy', main: 'nope: 1' } })).status, 400);
+});
+
+test('searching inside services: signed-in only; short terms ask nobody', async () => {
+  assert.equal((await call('GET', '/api/search/services?q=dune', { auth: false })).status, 401);
+  assert.equal((await call('GET', '/api/dashboard', { auth: false })).json.serviceSearch, false);
+  assert.equal((await call('GET', '/api/dashboard')).json.serviceSearch, true);
+  assert.deepEqual((await call('GET', '/api/search/services?q=d')).json, { services: [] });
+  const r = await call('GET', '/api/search/services?q=dune');
+  assert.equal(r.status, 200);
+  assert.deepEqual(r.json, { services: [] }, 'the notes widget can\'t be searched');
+  assert.equal(r.headers.get('cache-control'), 'no-store');
+});
+
+test('rules: admin only; an unknown one is a 404; the list starts empty', async () => {
+  assert.equal((await call('GET', '/api/admin/rules', { auth: false })).status, 401);
+  assert.deepEqual((await call('GET', '/api/admin/rules')).json, { rules: [] });
+  assert.equal((await call('DELETE', '/api/admin/rules/nope')).status, 404);
+  assert.equal((await call('PATCH', '/api/admin/rules/nope', { body: { enabled: false } })).status, 404);
 });

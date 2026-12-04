@@ -10,7 +10,7 @@ async function save(id, patch) {
 }
 
 export function render(body, data, { id, canEdit, size }) {
-  const changed = () => window.dispatchEvent(new Event('homefrost:widgets-changed'));
+  const changed = () => window.dispatchEvent(new Event('butler:widgets-changed'));
   if (data.view === 'note') {
     const text = String(data.text || '');
     if (!canEdit) {

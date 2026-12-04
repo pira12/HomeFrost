@@ -4,7 +4,7 @@ import crypto from 'node:crypto';
 import * as oidc from '../../lib/oidc.js';
 
 const ISSUER = 'https://id.test/app';
-const CLIENT = 'homefrost';
+const CLIENT = 'butler';
 const b64 = (o) => Buffer.from(JSON.stringify(o)).toString('base64url');
 
 function keypair(type = 'rsa') {

@@ -1,9 +1,11 @@
 // Loading the dashboard and drawing it: the clock, the groups, bookmarks, and what the current page and search show.
+import { spoken } from '../address.js';
 import { api, el, applyWallpaper, sortGroups, setTimeFormat, renderClock, toast } from '../common.js';
 import { hourOptions } from '../theme.js';
 import { $, st } from './state.js';
 import { currentPage, pageName, pageOfGroup, renderPages } from './pages.js';
-import { bookmarkCard, byOrder, renderSystem, shapeOf, tile, updateLive } from './tiles.js';
+import { bookmarkCard, byOrder, shapeOf, tile, updateLive } from './tiles.js';
+import { renderLive } from './live.js';
 import { applySpans, resizeGrip } from './layout.js';
 import { addGroupInline, folderTile, removeGroupAsk, renameGroupInline, setFoldButton, toggleFolder } from './groups.js';
 import { applyBadges, fillGroupPickers, renderWidgetsForPage } from './widgets.js';
@@ -19,24 +21,30 @@ export function tick() {
   const now = new Date();
   renderClock($('clock'), now, { seconds: !!st.data?.settings?.clockSeconds });
   const h = now.getHours();
-  $('hello').textContent = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  const greeting = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  const you = spoken(st.data?.settings?.address, t);
+  const hello = you ? `${greeting}, ${you}` : greeting;
+  // how the apps are doing is in the status pill (live.js), not in words here
+  const node = $('hello');
+  if (node.textContent !== hello) node.textContent = hello;
   const date = now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
   $('eyebrow').textContent = st.data?.settings?.title ? `${st.data.settings.title} · ${date}` : date;
 }
 
 // ---------- render ----------
 function render() {
-  const { settings, apps, system, bookmarks } = st.data;
+  const { settings, apps, bookmarks } = st.data;
   document.title = settings.title || t('Home');
   document.documentElement.dataset.width = settings.pageWidth || 'standard';
   document.documentElement.dataset.widgets = settings.widgetsPosition || 'top';
   applyWallpaper(settings);
   const hours = JSON.stringify(hourOptions(settings));
   if (hours !== lastHours) { lastHours = hours; setTimeFormat(hourOptions(settings)); st.shownWidgetsKey = ''; }
-  renderSystem(system);
+  renderLive();
   renderPages();
   q.placeholder = settings.search.engine === 'off' ? t('Search apps') : t('Search apps or {engine}', { engine: settings.search.name });
   $('edit').classList.toggle('hidden', !st.data.admin);
+  $('ask').classList.toggle('hidden', !st.data.assistant);
 
   const byGroup = new Map();
   for (const app of apps) {
@@ -210,6 +218,7 @@ export async function load() {
     if (shape === lastShape) updateLive();
     else { lastShape = shape; render(); }
     tick();
+    document.dispatchEvent(new Event('hf:data'));
   } catch (e) {
     if (e.status === 401) { location.href = '/admin?next=/'; return; }
     $('notice').textContent = t('Can\'t reach the server right now ({error}). Retrying…', { error: e.message });

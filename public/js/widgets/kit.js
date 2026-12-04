@@ -27,6 +27,9 @@
 //   stats(items[])                                      responsive row of stat()s (wraps; 1-4 items look best)
 //   meter({ label, value, max = 100, unit?, state? })   label + "value unit" on one line, bar below
 //   progress(fraction 0..1, state?)                     thin bar
+//   ring({ fraction 0..1, state?, inner?, size? })      ring gauge with a value (or a Node) in the middle
+//   sparkline(values[], { state?, label? })             small line chart of recent values, oldest first
+//   chip(text, state?)                                  a status word with its dot: "● Up"
 //   row({ image?, imageShape?: 'square'|'poster'|'wide', icon?, title, subtitle?, right?, progress?, state?, href? })
 //        `right` may be a string or a Node; `progress` is a fraction; `state` shows a status dot
 //   rows(items[], { max = 6 })                          list of row()s, "+N more" when truncated
@@ -72,6 +75,52 @@ export function progress(fraction, state) {
   fill.style.setProperty('--p', String(f));
   bar.append(fill);
   return withState(bar, state);
+}
+
+const SVG = 'http://www.w3.org/2000/svg';
+const svgEl = (tag, attrs) => { const n = document.createElementNS(SVG, tag); for (const [k, v] of Object.entries(attrs)) n.setAttribute(k, String(v)); return n; };
+
+export function ring({ fraction, state, inner, size = 56 } = {}) {
+  const f = clamp01(fraction);
+  const box = el('span', 'w-ring');
+  box.style.setProperty('--size', `${size}px`);
+  box.setAttribute('role', 'img');
+  box.setAttribute('aria-label', `${Math.round(f * 100)}%`);
+  const r = 15.5;
+  const c = 2 * Math.PI * r;
+  const s = svgEl('svg', { viewBox: '0 0 36 36', 'aria-hidden': 'true' });
+  s.append(svgEl('circle', { class: 'w-ring-track', cx: 18, cy: 18, r }));
+  if (f > 0) s.append(svgEl('circle', { class: 'w-ring-fill', cx: 18, cy: 18, r, 'stroke-dasharray': `${(f * c).toFixed(2)} ${c.toFixed(2)}` }));
+  const mid = el('span', 'w-ring-mid');
+  if (inner instanceof Node) mid.append(inner); else mid.textContent = text(inner);
+  box.append(s, mid);
+  return withState(box, state);
+}
+
+export function sparkline(values = [], { state, label } = {}) {
+  const v = values.filter(Number.isFinite);
+  const w = 100;
+  const h = 28;
+  const box = el('span', 'w-spark');
+  if (v.length < 2) return box;
+  const lo = Math.min(...v);
+  const hi = Math.max(...v);
+  const span = hi - lo || 1;
+  const pts = v.map((n, i) => [(i / (v.length - 1)) * w, hi === lo ? h / 2 : h - 2 - ((n - lo) / span) * (h - 4)]);
+  const line = pts.map(([x, y], i) => `${i ? 'L' : 'M'}${x.toFixed(1)},${y.toFixed(1)}`).join('');
+  const s = svgEl('svg', { viewBox: `0 0 ${w} ${h}`, preserveAspectRatio: 'none', 'aria-hidden': 'true' });
+  s.append(svgEl('path', { class: 'w-spark-area', d: `${line}L${w},${h}L0,${h}Z` }), svgEl('path', { class: 'w-spark-line', d: line }));
+  const [x, y] = pts.at(-1);
+  s.append(svgEl('circle', { class: 'w-spark-dot', cx: x, cy: y, r: 2.2 }));
+  box.append(s);
+  if (label) { box.setAttribute('role', 'img'); box.setAttribute('aria-label', label); }
+  return withState(box, state);
+}
+
+export function chip(value, state) {
+  const c = el('span', 'w-chip');
+  c.append(dot(state), el('span', '', text(value)));
+  return withState(c, state);
 }
 
 export function stat({ label, value, unit, sub, state } = {}) {

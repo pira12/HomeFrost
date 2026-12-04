@@ -6,7 +6,7 @@ export const LANGUAGES = {
   de: 'Deutsch',
 };
 
-/** The language to use: the chosen one, or with "auto" the first of the browser's languages HomeFrost has. */
+/** The language to use: the chosen one, or with "auto" the first of the browser's languages Butler has. */
 export function pickLanguage(setting, browser = []) {
   if (Object.hasOwn(LANGUAGES, setting)) return setting;
   for (const tag of browser) {

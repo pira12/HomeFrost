@@ -193,7 +193,7 @@ function fillStartPage() {
 // ---------------- backup ----------------
 async function restore(file) {
   let backup;
-  try { backup = JSON.parse(await file.text()); } catch { toast('That file is not a HomeFrost backup', true); return; }
+  try { backup = JSON.parse(await file.text()); } catch { toast('That file is not a Butler backup', true); return; }
   if (!confirm('Restore this backup? It replaces all settings, apps, widgets, bookmarks and notes. The admin password stays the same.')) return;
   try {
     const r = await api('/api/admin/restore', { method: 'POST', body: backup });
@@ -201,6 +201,63 @@ async function restore(file) {
     toast(r.warnings?.length ? `Restored, with ${r.warnings.length} note${r.warnings.length === 1 ? '' : 's'}: ${r.warnings[0]}` : 'Backup restored');
     if (r.warnings?.length) console.warn('Restore notes:\n' + r.warnings.join('\n'));
   } catch (e) { toast(e.message, true); }
+}
+
+// ---------------- import from another dashboard ----------------
+const IMPORT_FILES = { homepage: 'services.yaml', dashy: 'conf.yml', heimdall: 'the JSON export', homarr: 'the board JSON' };
+const importDraft = { main: '', bookmarks: '', mainName: '', bmName: '' };
+
+function resetImport() {
+  Object.assign(importDraft, { main: '', bookmarks: '', mainName: '', bmName: '' });
+  const kind = $('import-kind').value;
+  $('import-main-label').textContent = `Choose ${IMPORT_FILES[kind]}…`;
+  $('import-bm-label').textContent = 'Add bookmarks.yaml (optional)…';
+  $('import-bm-wrap').classList.toggle('hidden', kind !== 'homepage');
+  $('import-preview').classList.add('hidden');
+  $('import-preview').replaceChildren();
+  $('import-actions').classList.add('hidden');
+}
+
+function importSummary(r, done) {
+  const box = $('import-preview');
+  const nApps = r.count;
+  const nLinks = r.bookmarks.reduce((n, b) => n + b.links.length, 0);
+  const head = done
+    ? `Added ${r.added.apps} app${r.added.apps === 1 ? '' : 's'}${r.added.bookmarks ? ` and ${r.added.bookmarks} bookmark group${r.added.bookmarks === 1 ? '' : 's'}` : ''} from ${r.source}.`
+    : `From ${r.source}: ${nApps} app${nApps === 1 ? '' : 's'} in ${r.groups.length} group${r.groups.length === 1 ? '' : 's'}${nLinks ? `, and ${nLinks} bookmark${nLinks === 1 ? '' : 's'} in ${r.bookmarks.length} group${r.bookmarks.length === 1 ? '' : 's'}` : ''}.`;
+  const parts = [el('p', 'import-head', head)];
+  if (!done) {
+    for (const g of r.groups) parts.push(el('p', 'import-line', `${g.name}: ${g.apps.map((a) => a.title).join(', ')}`));
+  }
+  if (r.widgets.length) parts.push(el('p', 'import-line', `Widgets to set up again under Widgets: ${r.widgets.map((w) => `${w.widget} (${w.app})`).join(', ')}.`));
+  if (r.cleaned) parts.push(el('p', 'import-line', `${r.cleaned} address${r.cleaned === 1 ? ' had' : 'es had'} a password or key in it, which was taken out.`));
+  if (r.skipped.length) {
+    const d = el('details', 'import-skipped');
+    d.append(el('summary', null, `${r.skipped.length} skipped`), ...r.skipped.map((x) => el('p', 'import-line', `${x.what}: ${x.why}`)));
+    parts.push(d);
+  }
+  box.replaceChildren(...parts);
+  box.classList.remove('hidden');
+  $('import-go').textContent = `Import ${nApps} app${nApps === 1 ? '' : 's'}${nLinks ? ' and bookmarks' : ''}`;
+  $('import-go').disabled = !nApps && !nLinks;
+  $('import-actions').classList.toggle('hidden', done);
+}
+
+async function previewImport() {
+  if (!importDraft.main) return;
+  try {
+    importSummary(await api('/api/admin/import', { method: 'POST', body: { kind: $('import-kind').value, main: importDraft.main, bookmarks: importDraft.bookmarks } }), false);
+  } catch (e) { toast(e.message, true); $('import-actions').classList.add('hidden'); }
+}
+
+async function readImportFile(input, key, label) {
+  const f = input.files[0];
+  input.value = '';
+  if (!f) return;
+  if (f.size > 3 * 1024 * 1024) { toast('That file is too large to be a dashboard config', true); return; }
+  importDraft[key] = await f.text();
+  $(label).textContent = f.name;
+  previewImport();
 }
 
 // ---------------- init ----------------
@@ -251,4 +308,20 @@ export function initMore(deps) {
   const dl = $('backup-download');
   $('backup-secrets').addEventListener('change', (e) => { dl.href = `/api/admin/backup${e.target.checked ? '?secrets=1' : ''}`; });
   $('restore-file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) restore(f); });
+
+  resetImport();
+  $('import-kind').addEventListener('change', resetImport);
+  $('import-main').addEventListener('change', (e) => readImportFile(e.target, 'main', 'import-main-label'));
+  $('import-bm').addEventListener('change', (e) => readImportFile(e.target, 'bookmarks', 'import-bm-label'));
+  $('import-cancel').addEventListener('click', resetImport);
+  $('import-go').addEventListener('click', async () => {
+    const b = $('import-go');
+    b.disabled = true;
+    try {
+      const r = await api('/api/admin/import', { method: 'POST', body: { kind: $('import-kind').value, main: importDraft.main, bookmarks: importDraft.bookmarks, apply: true } });
+      await ctx.refresh();
+      importSummary(r, true);
+      toast(`Imported ${r.added.apps} app${r.added.apps === 1 ? '' : 's'}`);
+    } catch (e) { toast(e.message, true); } finally { b.disabled = false; }
+  });
 }

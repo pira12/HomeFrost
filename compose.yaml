@@ -1,10 +1,10 @@
-# HomeFrost with a Docker socket proxy (recommended).
-# HomeFrost only needs to list containers. Instead of giving it the Docker socket, which would mean full
+# Butler with a Docker socket proxy (recommended).
+# Butler only needs to list containers. Instead of giving it the Docker socket, which would mean full
 # control of Docker, the socket proxy below answers only "list containers" and refuses everything else.
 services:
   socket-proxy:
     image: tecnativa/docker-socket-proxy:3.4
-    container_name: homefrost-socket-proxy
+    container_name: butler-socket-proxy
     restart: unless-stopped
     environment:
       CONTAINERS: 1    # allow listing containers; everything else, and all changes, stay refused
@@ -15,10 +15,10 @@ services:
     security_opt:
       - no-new-privileges:true
 
-  homefrost:
-    image: ghcr.io/viperean/homefrost:latest
+  butler:
+    image: ghcr.io/viperean/butler:latest
     # To run your own build of the code in this folder instead: replace the line above with `build: .`
-    container_name: homefrost
+    container_name: butler
     restart: unless-stopped
     depends_on:
       - socket-proxy
@@ -36,6 +36,6 @@ services:
       - no-new-privileges:true
 
 networks:
-  # Private network between HomeFrost and the proxy: no published ports, no internet access.
+  # Private network between Butler and the proxy: no published ports, no internet access.
   docker-api:
     internal: true

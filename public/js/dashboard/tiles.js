@@ -1,33 +1,11 @@
-// App tiles, bookmark cards and the server box, and keeping their live values (status, uptime) current.
-import { api, resolveUrl, iconEl, el, formatUptime, formatBytes, toast } from '../common.js';
+// App tiles, bookmark cards and the status pill (live.js), and keeping their live values (status, uptime) current.
+import { api, resolveUrl, iconEl, el, toast } from '../common.js';
 import { $, st } from './state.js';
 import { pageOf } from './pages.js';
 import { updateFolder } from './groups.js';
 import { showPage } from './view.js';
 import { locale, t } from '../i18n.js';
-
-let lastSys = null;
-export function renderSystem(sys) {
-  const box = $('sys');
-  const sig = JSON.stringify(sys && [sys.hostname, formatUptime(sys.uptime), sys.load != null ? sys.load.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '', formatBytes(sys.memTotal)]);
-  if (sig === lastSys) return;
-  lastSys = sig;
-  box.replaceChildren();
-  if (!sys) { box.classList.add('hidden'); return; }
-  const host = el('span', 'host');
-  host.append(el('span', 'dot ok'), el('span', null, sys.hostname || t('Server')));
-  box.append(host);
-  const stat = (label, value, opt) => {
-    if (!value && value !== 0) return;
-    const s = el('span', `stat${opt ? ' opt' : ''}`);
-    s.append(`${label} `, el('b', null, value));
-    box.append(s);
-  };
-  stat(t('Up'), formatUptime(sys.uptime));
-  stat(t('Load'), sys.load != null ? sys.load.toLocaleString(locale, { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : '', true);
-  stat('RAM', formatBytes(sys.memTotal), true);
-  box.classList.remove('hidden');
-}
+import { renderLive } from './live.js';
 
 function statusText(app) {
   const s = app.status;
@@ -78,7 +56,7 @@ function updateTile(a, app) {
 }
 
 export function updateLive() {
-  renderSystem(st.data.system);
+  renderLive();
   const byId = new Map(st.data.apps.map((app) => [app.id || '', app]));
   for (const a of document.querySelectorAll('#groups .tile')) {
     const app = byId.get(a.dataset.appid);

@@ -1,6 +1,7 @@
 import { test, expect } from '@playwright/test';
 import { collectErrors, saveSettings, signIn, tile } from './helpers.js';
 
+// The greeting, then how the apps are doing (in demo mode two are down), both in the language.
 const GREETINGS = {
   en: /^Good (morning|afternoon|evening|night)$/,
   nl: /^Goede(morgen|middag|navond|nacht)$/,

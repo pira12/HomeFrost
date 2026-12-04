@@ -43,6 +43,29 @@
 .w-stat-label { margin-top: 4px; font-size: 12.5px; font-weight: 600; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .w-stat-sub { margin-top: 2px; font-size: 12px; color: var(--text-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
+/* ring gauge, sparkline, status chip */
+.w-ring { position: relative; display: inline-block; width: var(--size, 56px); height: var(--size, 56px); flex: none; --w-c: var(--accent); }
+.w-ring[data-state] { --w-c: inherit; }
+.w-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.w-ring-track { fill: none; stroke: color-mix(in srgb, currentColor 14%, transparent); stroke-width: 2.8; }
+.w-ring-fill { fill: none; stroke: var(--w-c); stroke-width: 2.8; stroke-linecap: round; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--w-c) 45%, transparent)); transition: stroke-dasharray .6s var(--ease); }
+.w-ring-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: calc(var(--size, 56px) * 0.27); font-weight: 600; letter-spacing: -0.02em; font-variant-numeric: tabular-nums; }
+.w-spark { display: block; width: 100%; max-width: 160px; height: 22px; margin-top: 6px; --w-c: var(--accent); }
+.w-spark[data-state] { --w-c: inherit; }
+.w-spark svg { display: block; width: 100%; height: 100%; overflow: visible; }
+.w-spark-line { fill: none; stroke: var(--w-c); stroke-width: 1.6; stroke-linejoin: round; stroke-linecap: round; vector-effect: non-scaling-stroke; }
+.w-spark-area { fill: color-mix(in srgb, var(--w-c) 14%, transparent); stroke: none; }
+.w-spark-dot { fill: var(--w-c); }
+.w-chip { display: inline-flex; align-items: center; gap: 8px; padding: 5px 12px 5px 10px; border-radius: 999px; font-size: 15px; font-weight: 600; background: color-mix(in srgb, var(--w-c, var(--idle)) 14%, transparent); color: color-mix(in srgb, var(--w-c, var(--text)) 70%, var(--text)); white-space: nowrap; }
+
+/* catalog cards: gauges, words and numbers side by side */
+.w-cat-ring { display: flex; align-items: center; gap: 12px; min-width: 0; }
+.w-cat-ring .w-stat-label, .w-cat-ring .w-stat-sub { margin-top: 0; }
+.w-cat-ring-text { min-width: 0; display: grid; gap: 2px; }
+.w-cat-chip .w-chip { margin: 4px 0 6px; }
+.w-cat-delta { margin-left: 6px; font-size: 11.5px; font-weight: 600; color: var(--text-3); font-variant-numeric: tabular-nums; }
+.w-backup-when { font-variant-numeric: tabular-nums; }
+
 /* progress bar + meter */
 .w-bar { height: 6px; border-radius: 999px; overflow: hidden; background: rgba(127, 127, 140, 0.25); box-shadow: inset 0 1px 1px rgba(0, 0, 0, 0.12); }
 .w-bar-fill { display: block; height: 100%; width: calc(var(--p, 0) * 100%); border-radius: inherit; background: var(--w-c, var(--accent)); transition: width .6s var(--ease); }

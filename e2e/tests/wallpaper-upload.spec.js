@@ -71,7 +71,7 @@ test.describe('your own wallpaper', () => {
     // a connection that drops: Try again sends it again
     await page.route('**/api/admin/wallpaper', (route) => route.abort('connectionreset'));
     await page.locator('#wall-file').setInputFiles({ name: 'ok.png', mimeType: 'image/png', buffer: PNG });
-    await expect(page.locator('#up-state')).toHaveText(/connection to HomeFrost was lost/);
+    await expect(page.locator('#up-state')).toHaveText(/connection to Butler was lost/);
     await page.unroute('**/api/admin/wallpaper');
     await page.locator('#up-retry').click();
     await expect(page.locator('#upload-status')).toHaveAttribute('data-state', 'done');

@@ -1,4 +1,4 @@
-// The look of HomeFrost from its settings: CSS variables and <html> attributes.
+// The look of Butler from its settings: CSS variables and <html> attributes.
 // Shared by the server (it writes /custom.css and pre-renders the attributes, so pages never flash
 // the default theme) and the browser (live preview while you change Appearance settings).
 // No DOM access at the top level: server.js imports this file.
@@ -25,7 +25,7 @@ export const THEME_DEFAULTS = {
 
 const SYSTEM = '-apple-system, BlinkMacSystemFont, "SF Pro Display", "SF Pro Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif';
 // Fonts you can pick, like the clock styles on a phone's lock screen. All but "system" are bundled with
-// HomeFrost (public/fonts, SIL Open Font License), so they look the same on every device.
+// Butler (public/fonts, SIL Open Font License), so they look the same on every device.
 export const FONTS = {
   system: { name: 'System', stack: SYSTEM },
   rounded: { name: 'Rounded', stack: `"HF Nunito", ui-rounded, "SF Pro Rounded", ${SYSTEM}` },

@@ -1,6 +1,6 @@
 # Development
 
-HomeFrost is deliberately simple: one Node.js server with **zero npm dependencies**, and a frontend of plain HTML, CSS and ES modules with no build step. If you can read JavaScript, you can work on it.
+Butler is deliberately simple: one Node.js server with **a single npm dependency** (the official Anthropic SDK, used only by the assistant and loaded only when it talks to Claude), and a frontend of plain HTML, CSS and ES modules with no build step. If you can read JavaScript, you can work on it.
 
 - [Getting started](#getting-started)
 - [Project layout](#project-layout)
@@ -14,7 +14,7 @@ HomeFrost is deliberately simple: one Node.js server with **zero npm dependencie
 Requirements: **Node.js 22.4 or newer**. Docker is optional.
 
 ```sh
-git clone https://github.com/viperean/HomeFrost.git && cd HomeFrost
+git clone https://github.com/viperean/HomeFrost.git butler && cd butler
 npm run demo      # http://localhost:7575 with sample apps and widgets
 npm test          # the full test suite
 ```
@@ -47,6 +47,7 @@ lib/
   store.js               settings on disk (DATA_DIR)
   ws.js                  small WebSocket client (per-connection TLS settings)
   demo.js                sample apps and bookmarks for DEMO=1
+  assistant.js           the dashboard chat: OpenAI-compatible (fetch) and Anthropic (official SDK) clients, read-only tools
   widgets/               widgets, server side
     http.js              the one HTTP client widgets use (timeouts, size caps, redirects, TLS)
     engine.js            polls widgets, caches results, keeps secrets server side
@@ -58,6 +59,7 @@ lib/
     jsonpath.js          the small path reader for Custom API
     feed.js, ical.js     RSS/Atom/JSON Feed and iCalendar readers
     types/               one file per widget type (add a file to add a type)
+    catalog/             the service catalog from Valet: many small declarative types per file
 public/                  dashboard + admin page (plain HTML/CSS/JS)
   css/glass.css          the glass design system: colours, blur, wallpapers
   js/dashboard.js        dashboard entry point: starts polling
@@ -91,7 +93,7 @@ docs/                    documentation and screenshots
 ```mermaid
 sequenceDiagram
   participant B as Browser
-  participant S as HomeFrost server
+  participant S as Butler server
   participant E as Widget engine
   participant X as Service (e.g. Sonarr)
   B->>S: GET /api/dashboard (apps, settings)
@@ -106,13 +108,14 @@ sequenceDiagram
 
 - **Discovery** (`lib/discovery.js`) asks each provider for apps every 15 seconds. Overrides from the admin page are applied on top, so a rename survives a container restart.
 - **Widgets** are split in two halves. The **server half** (`lib/widgets/types/<id>.js`) knows how to talk to a service and returns plain data. The **browser half** (`public/js/widgets/<id>.js`) turns that data into DOM. Secrets never cross from one to the other.
+- **The assistant** (`lib/assistant.js`) streams a model's answer to `POST /api/assistant` as NDJSON. Its tools only read what the server already holds (apps, widget results, system, bookmarks); a new tool is one entry in `TOOLS`. Both model APIs are spoken with plain `fetch`, and `test/lib/assistant.test.js` fakes their streams.
 - **The widget engine** (`lib/widgets/engine.js`) runs each widget on its own interval, caches the result, and stops polling when widgets are hidden and none feeds an app badge.
 - **Everything is text.** Service data passes through `sanitize.js` on the server and is rendered with `textContent` in the browser; widgets can't inject HTML.
 
 ## Running the tests
 
 ```sh
-npm run check                              # no npm dependencies, syntax of every file, then all tests: run this before pushing
+npm run check                              # the Anthropic SDK is the only npm dependency, syntax of every file, then all tests: run this before pushing
 npm test                                   # just the tests
 node --test test/types/sonarr.test.js      # one file
 ```
@@ -121,7 +124,7 @@ Tests use Node's built-in `node:test` runner. Widget tests replay recorded respo
 
 ### Browser tests
 
-`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts HomeFrost in demo mode with a fresh data folder on port 7599, and refuses every request that leaves HomeFrost, so it needs no network either. Playwright is the only npm package in the repository, and it stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
+`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts Butler in demo mode with a fresh data folder on port 7599, and refuses every request that leaves Butler, so it needs no network either. Playwright stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
 
 ```sh
 cd e2e
@@ -155,7 +158,7 @@ A widget type is two files, plus a test and a fixture. As an example, here is a 
 
 ### 1. The server half: `lib/widgets/types/example.js`
 
-The file name must match `id`. The registry checks the metadata at start-up and skips a broken type with a warning, so a mistake can never stop HomeFrost from starting.
+The file name must match `id`. The registry checks the metadata at start-up and skips a broken type with a warning, so a mistake can never stop Butler from starting.
 
 ```js
 import { joinUrl, WidgetError } from '../http.js';
@@ -201,7 +204,7 @@ Field types: `url`, `text`, `secret`, `number`, `boolean`, `select`, `textarea` 
 
 ### 2. The browser half: `public/js/widgets/example.js`
 
-Export a `render(body, data, { size, view })` function. Build the view with the helpers in `kit.js` (`stats`, `rows`, `meter`, `progress`, `empty`…) so it matches the other widgets.
+Export a `render(body, data, { size, view })` function. Build the view with the helpers in `kit.js` (`stats`, `rows`, `meter`, `progress`, `ring`, `sparkline`, `chip`, `empty`…) so it matches the other widgets.
 
 ```js
 import { stats } from './kit.js';
@@ -214,9 +217,50 @@ export function render(body, d) {
 }
 ```
 
+### Actions (optional)
+
+A type can declare a few things its service can be asked to do. The assistant offers them to a signed-in admin, and each one runs only after the admin approves the card that describes it. `lib/widgets/actions.js` has the details and a helper for the common pause/resume pair:
+
+```js
+import { pauseResume } from '../actions.js';
+
+export default {
+  // …
+  actions: pauseResume({
+    what: 'downloads',                                   // "Pause downloads for 10 minutes"
+    pause: (ctx, minutes) => api(ctx, 'pause', minutes),  // minutes is undefined for "until resumed"
+    resume: (ctx) => api(ctx, 'resume'),
+  }),
+};
+```
+
+Each action is `{ label, params?, describe(args), run(ctx, args) }`. `ctx` is the same as in `fetch()` (with the widget's `http` client, `config` and `secrets`), so an action signs in the same way. `describe` turns the checked args into the sentence on the approval card, and `run` returns a short line saying what happened. Params are whole numbers with a `min` and `max`; Butler checks them before anything is shown, and drops anything else the model sends. After an action the widget refreshes, so the card shows the new state. Test what each action sends (see `test/types/actions.test.js`).
+
+### Search (optional)
+
+A type whose service can search its own content (a media library, documents, books) can take part in the command palette's search. `lib/widgets/search.js` has the details:
+
+```js
+export default {
+  // …
+  search: {
+    async run(ctx, term) {                      // the same ctx as fetch(); term is 2–100 characters
+      const { data } = await ctx.http.get(joinUrl(ctx.config.url, '/api/search', { q: term }), { auth });
+      return data.items.map((i) => ({
+        title: i.name, subtitle: i.year, url: joinUrl(ctx.config.url, `item/${i.id}`),
+        image: ctx.image(joinUrl(ctx.config.url, `item/${i.id}/poster`), { headers: { 'X-Api-Key': ctx.secrets.apiKey } }),   // optional
+      }));
+    },
+    demo: [{ title: 'Dune', subtitle: 'Movie · 2021' }],   // shown in demo mode when they match
+  },
+};
+```
+
+Butler asks every searchable service at once (once per server, even with several widgets on it), gives each five seconds, keeps the first six results and cleans them: plain text only, and `url` must be http or https. A poster from `ctx.image()` reaches the browser through Butler, like the widgets' images, so the service's address and key stay on the server. A service that only lists everything (like the *arr apps) can use `libraryCache` and `filterLibrary` from the same file to keep the list for a few minutes and match it locally. Test what is asked and what comes back (see `test/types/search.test.js`).
+
 ### Local widget types
 
-A type that shows HomeFrost's own data, like the notes widget, defines `local({ widgetId, view, config, services })` instead of `fetch()`. It runs on every read instead of on a timer and must be fast. Its renderer receives `{ id, canEdit }` in the third argument, so it can offer editing to a signed-in admin.
+A type that shows Butler's own data, like the notes widget, defines `local({ widgetId, view, config, services })` instead of `fetch()`. It runs on every read instead of on a timer and must be fast. Its renderer receives `{ id, canEdit }` in the third argument, so it can offer editing to a signed-in admin.
 
 ### 3. A test: `test/types/example.test.js`
 
@@ -235,9 +279,37 @@ Add a row to the table in [widgets.md](widgets.md#widget-types) with the views a
 - [ ] A `demo()` function, so the type shows up in `npm run demo`.
 - [ ] Tests pass: `npm test`.
 
+### The service catalog
+
+`lib/widgets/catalog/` holds 116 more types, adapted from [Valet](https://github.com/askvalet/valet) (MIT, see `NOTICE`). Each is a short declarative entry: the endpoints to call, how the service signs in, and which numbers to show, plus a sample response and what that sample must show:
+
+```js
+service({
+  type: 'adguard', name: 'AdGuard Home', icon: 'shield', auth: 'basic',
+  get: { stats: '/control/stats' },
+  stats: d => [{ label: 'Queries', value: d.stats.num_dns_queries }, { label: 'Blocked', value: d.stats.num_blocked_filtering }],
+  sample: { stats: { num_dns_queries: 1200, num_blocked_filtering: 300 } },
+  expect: { Queries: '1,200', Blocked: '300' },
+})
+```
+
+`_service.js` turns each entry into an ordinary widget type: the form fields come from `auth` and `options`, `fetch()` makes the calls (signing in and keeping the session where needed), the sample doubles as demo data, and one renderer, `public/js/widgets/catalog.js`, draws them all (types say so with `renderer: 'catalog'`). `test/types/catalog.test.js` runs every entry against its own sample and checks `expect`. A hand-made type with the same id always wins.
+
+The entry files are generated; don't edit them by hand. To pull in a newer Valet:
+
+```bash
+git clone --depth 1 https://github.com/askvalet/valet /tmp/valet
+node scripts/import-valet-catalog.js /tmp/valet
+npm test
+```
+
+The renderer draws a stat with a `pct` as a ring gauge and a word with a `tone` ("Up") as a status chip. Every number also gets a recent history (`lib/widgets/trends.js`, in memory, six hours), which medium and large cards draw as a line chart. An entry with `backups` gets a Backups view as well.
+
+When a catalog service deserves more (several views, posters, actions), write a hand-made type with the same id: it replaces the catalog entry.
+
 ## Code style
 
-- No dependencies (enforced by `npm run check`). If you need something, write the small version yourself or ask in an issue first. Import Node's built-ins with the `node:` prefix.
+- No new dependencies: the Anthropic SDK is the only one, and only `lib/assistant.js` imports it (enforced by `npm run check`). If you need something, write the small version yourself or ask in an issue first. Import Node's built-ins with the `node:` prefix.
 - The Docker base image is pinned to an exact Node.js version; Dependabot proposes updates as pull requests (`.github/dependabot.yml`).
 - ES modules, modern Node.js APIs (`fetch`, `node:test`, `AbortSignal.timeout`…).
 - Keep user-facing text short and plain. Error messages should say what to do next.

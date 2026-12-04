@@ -67,7 +67,7 @@ export async function mountWidget(card, widget, { canEdit = false } = {}) {
   renderHead(card, widget);
   renderFoot(card, widget);
 
-  const json = JSON.stringify([widget.data, widget.error, widget.size, widget.view, widget.title, widget.type, canEdit, timeOptions()]);
+  const json = JSON.stringify([widget.data, widget.error, widget.size, widget.view, widget.title, widget.type, widget.renderer, canEdit, timeOptions()]);
   if (card._json === json) return;
   card._json = json;
   const token = (card._token = (card._token || 0) + 1);
@@ -82,7 +82,7 @@ export async function mountWidget(card, widget, { canEdit = false } = {}) {
     return;
   }
   try {
-    const mod = await loadRenderer(widget.type);
+    const mod = await loadRenderer(widget.renderer || widget.type);
     if (card._token !== token) return; // a newer render superseded this one
     if (!mod) throw new Error('no renderer');
     body.replaceChildren();

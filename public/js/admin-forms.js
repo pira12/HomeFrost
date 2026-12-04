@@ -5,7 +5,7 @@
 // - A card with an on/off switch in its heading (Traefik, single sign-on, alerts…) shows only its heading while
 //   it is off, so the page lists what you use instead of every field of everything.
 const TRACKED = '#panel section.tab form.card:not(#theme-form):not(#password-form)';
-const NOT_A_CHANGE = '[data-clear], #alerts-test, [type=submit]';
+const NOT_A_CHANGE = '[data-clear], #alerts-test, #assistant-test, [type=submit]';
 
 const forms = () => [...document.querySelectorAll(TRACKED)];
 const onOff = (form) => form.querySelector(':scope > .card-head input[type=checkbox][name]');

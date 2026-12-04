@@ -1,0 +1,41 @@
+/* The status pill: ring gauges for down apps, what's playing and downloading, apps up, CPU, memory, storage,
+   weather and the calendar (js/live-status.js). On the dashboard and the wall display. */
+.sys { display: flex; align-items: flex-start; gap: 4px; padding: 8px 12px 6px; border-radius: 22px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sys::-webkit-scrollbar { display: none; }
+.live-item { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 54px; flex: none; padding: 2px 0; border-radius: 12px; color: inherit; text-decoration: none; }
+a.live-item { transition: background .15s; }
+a.live-item:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+a.live-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.live-ring { position: relative; width: 36px; height: 36px; flex: none; --ring: var(--ok); }
+.live-ring[data-state="warn"] { --ring: var(--warn); }
+.live-ring[data-state="error"] { --ring: var(--bad); }
+.live-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.live-track { fill: none; stroke: color-mix(in srgb, currentColor 16%, transparent); stroke-width: 2.6; }
+.live-fill { fill: none; stroke: var(--ring); stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ring) 55%, transparent)); transition: stroke-dasharray .6s ease; }
+.live-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.live-mid .app-icon.small { width: 24px; height: 24px; border-radius: 50%; }
+.live-mid .app-icon.small img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+.live-mid .app-icon.small .mono { font-size: 11px; }
+button.live-item { appearance: none; background: none; border: 0; font: inherit; cursor: default; }
+button.live-item:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+button.live-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.live-mid img { width: 26px; height: 26px; border-radius: 50%; object-fit: cover; }
+.live-mid .w-weather-icon { width: 26px; height: 26px; }
+.is-event .live-mid { font-size: 10.5px; letter-spacing: -0.03em; }
+/* details for a ring: on hover, focus or tap */
+.live-pop { position: absolute; z-index: 150; padding: 12px 14px; border-radius: 16px; background: var(--glass-strong); font-size: 13px; pointer-events: none; animation: live-pop-in .14s ease-out; }
+@keyframes live-pop-in { from { opacity: 0; transform: translateY(-4px); } }
+.live-pop-head { font-weight: 650; margin-bottom: 6px; }
+.live-pop-row { padding: 6px 0; border-top: 1px solid color-mix(in srgb, currentColor 10%, transparent); }
+.live-pop-row:first-of-type { border-top: 0; padding-top: 0; }
+.live-pop-title { font-weight: 550; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-pop-sub { color: var(--text-2); font-size: 12px; margin-top: 2px; }
+.live-pop-bar { height: 3px; margin-top: 6px; border-radius: 3px; background: color-mix(in srgb, currentColor 14%, transparent); overflow: hidden; }
+.live-pop-bar span { display: block; height: 100%; border-radius: 3px; background: var(--ok); }
+@media (prefers-reduced-motion: reduce) { .live-pop { animation: none; } }
+.live-label { max-width: 100%; font-size: 10.5px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-item.is-down .live-label { color: var(--text); }
+.live-sep { width: 1px; align-self: stretch; margin: 6px 4px 16px; background: color-mix(in srgb, currentColor 18%, transparent); flex: none; }
+.sys.has-down .is-down .live-ring { animation: live-pulse 2.4s ease-in-out infinite; }
+@keyframes live-pulse { 50% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--bad) 70%, transparent)); } }
+@media (prefers-reduced-motion: reduce) { .sys.has-down .is-down .live-ring { animation: none; } .live-fill { transition: none; } }

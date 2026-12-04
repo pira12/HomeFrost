@@ -34,7 +34,7 @@ function overview(body, d, size) {
     bar('CPU', `${fmt.percent(cpu.percent)} · ${t('load {n}', { n: fmt.number(cpu.load) })}`, cpu.percent),
     bar(t('Memory'), `${t('{used} of {total}', { used: fmt.bytes(mem.used), total: fmt.bytes(mem.total) })}${mem.cache ? ` · ${t('{size} ZFS cache', { size: fmt.bytes(mem.cache) })}` : ''}`, memF),
   );
-  // With TrueNAS connected, its pools say more than the folder HomeFrost keeps its settings in.
+  // With TrueNAS connected, its pools say more than the folder Butler keeps its settings in.
   const pools = Array.isArray(d.pools) ? d.pools : [];
   for (const p of pools.slice(0, size === 'large' ? 4 : 2)) {
     const f = frac(p.used, p.total);

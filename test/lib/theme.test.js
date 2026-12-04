@@ -94,7 +94,7 @@ test('wallpaper uploads: images and videos by their first bytes, size caps, stor
   const tail = await serve(name, { range: 'bytes=-4' });
   assert.ok(tail.body.equals(png.subarray(-4)));
   assert.equal((await serve(name, { range: `bytes=${png.length + 5}-` })).status, 416);
-  assert.equal(await serve('../homefrost.json'), null);
+  assert.equal(await serve('../butler.json'), null);
 
   pruneWallpapers('');
   assert.equal(await serve(name), null);

@@ -1,12 +1,16 @@
+import { addressPicker } from './admin-address.js';
 import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { initMore, fillMore } from './admin-more.js';
 import { initTheme, fillTheme } from './admin-theme.js';
+import { fillWallPages, readWallPages } from './admin-wall.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
 import { LANGUAGES } from './languages.js';
 import { initForms, fillable, savedForms, saveFailed, updateFolds } from './admin-forms.js';
 
 const $ = (id) => document.getElementById(id);
-const next = new URLSearchParams(location.search).get('next');
+const nextParam = new URLSearchParams(location.search).get('next');
+// Where to go after signing in: the dashboard or the wall display; anything else stays here.
+const next = nextParam === '/' || nextParam === '/wall' ? nextParam : null;
 let st = null; // { settings, apps, status }
 
 const ICONS = {
@@ -28,7 +32,7 @@ async function boot() {
   if (s.oidc) {
     $('sso-btn').classList.remove('hidden');
     $('sso-btn').textContent = `Sign in with ${s.oidc.label}`;
-    $('sso-btn').href = `/api/auth/oidc/start?next=${next === '/' ? '/' : '/admin'}`;
+    $('sso-btn').href = `/api/auth/oidc/start?next=${next || '/admin'}`;
   }
   const ssoError = new URLSearchParams(location.search).get('sso_error');
   if (ssoError) {
@@ -37,19 +41,23 @@ async function boot() {
     history.replaceState(null, '', location.pathname);
   }
   if (s.authenticated) {
-    if (next === '/') { location.href = '/'; return; }
+    if (next) { location.href = next; return; }
     return openPanel();
   }
   showAuth(s.needsSetup);
 }
 
+const setupAddress = addressPicker($('address-setup'), 'addressSetup');
+setupAddress.set('');
+
 function showAuth(setup) {
   $('panel').classList.add('hidden');
   $('auth').classList.remove('hidden');
-  $('auth-title').textContent = setup ? 'Welcome to HomeFrost' : 'Sign in';
+  $('auth-title').textContent = setup ? 'Welcome to Butler' : 'Sign in';
   $('auth-sub').textContent = setup ? 'Create the admin password. You\'ll only do this once.' : 'Enter your admin password.';
   $('code-field').classList.toggle('hidden', !setup);
   $('confirm-field').classList.toggle('hidden', !setup);
+  $('address-setup').classList.toggle('hidden', !setup);
   $('pw-label').textContent = setup ? 'New password' : 'Password';
   $('password').autocomplete = setup ? 'new-password' : 'current-password';
   $('auth-submit').textContent = setup ? 'Create password' : 'Sign in';
@@ -68,12 +76,12 @@ $('auth-form').addEventListener('submit', async (e) => {
     if (setup) {
       if (password.length < 10) throw new Error('Use at least 10 characters.');
       if (password !== $('confirm').value) throw new Error('The passwords don\'t match.');
-      await api('/api/setup', { method: 'POST', body: { code: $('code').value.trim(), password } });
+      await api('/api/setup', { method: 'POST', body: { code: $('code').value.trim(), password, address: setupAddress.get() } });
     } else {
       await api('/api/login', { method: 'POST', body: { password } });
     }
     $('password').value = ''; $('confirm').value = '';
-    if (next === '/') { location.href = '/'; return; }
+    if (next) { location.href = next; return; }
     openPanel();
   } catch (ex) {
     err.textContent = ex.message;
@@ -101,6 +109,42 @@ async function refresh() {
   renderGroups();
   fillForms();
   if (!$('panel').classList.contains('hidden')) refreshWidgets();
+  loadRules();
+}
+
+// ---- rules: listed here, set up through the assistant ----
+async function loadRules() {
+  try { drawRules((await api('/api/admin/rules')).rules); } catch { /* the list just stays as it was */ }
+}
+function drawRules(rules) {
+  const box = $('rules-list');
+  if (!rules.length) { box.replaceChildren(el('p', 'muted', 'No rules yet.')); return; }
+  box.replaceChildren(...rules.map((r) => {
+    const row = el('div', 'list-row rule-row');
+    const main = el('div', 'rule-main');
+    const name = el('strong', null, r.name);
+    if (r.firing) name.append(el('span', 'badge-firing', 'Firing'));
+    const now = r.value == null ? 'no value yet' : `now ${typeof r.value === 'string' ? `“${r.value}”` : r.value}`;
+    main.append(name, el('div', 'muted small', `${r.rule} · ${now}`));
+    const on = el('input', 'switch');
+    on.type = 'checkbox';
+    on.checked = r.enabled;
+    on.setAttribute('aria-label', `Rule “${r.name}” on`);
+    on.addEventListener('change', async () => {
+      try { drawRules((await api(`/api/admin/rules/${encodeURIComponent(r.id)}`, { method: 'PATCH', body: { enabled: on.checked } })).rules); }
+      catch (e) { on.checked = !on.checked; toast(e.message, true); }
+    });
+    const rm = el('button', 'btn ghost small', 'Remove');
+    rm.type = 'button';
+    rm.setAttribute('aria-label', `Remove the rule “${r.name}”`);
+    rm.addEventListener('click', async () => {
+      if (!confirm(`Remove the rule “${r.name}”?`)) return;
+      try { drawRules((await api(`/api/admin/rules/${encodeURIComponent(r.id)}`, { method: 'DELETE' })).rules); toast('Rule removed'); }
+      catch (e) { toast(e.message, true); }
+    });
+    row.append(main, on, rm);
+    return row;
+  }));
 }
 
 async function openPanel() {
@@ -178,7 +222,7 @@ function renderApps() {
     else if (isDown(app)) {
       const why = app.status && !app.status.up && app.status.error ? app.status.error : '';
       const chip = el('span', 'chip down', app.state === 'stopped' ? 'Stopped' : why ? `Not responding: ${why}` : 'Not responding');
-      if (app.status) chip.title = `HomeFrost checks ${app.checkUrl || app.url} from its own container. Set a Check URL in the app's settings if that address only works from your browser.`;
+      if (app.status) chip.title = `Butler checks ${app.checkUrl || app.url} from its own container. Set a Check URL in the app's settings if that address only works from your browser.`;
       title.append(chip);
     }
     info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
@@ -418,6 +462,15 @@ function fillForms() {
   if (fillable('host-form')) $('host-form').elements.publicHost.value = s.publicHost || '';
   if (fillable('status-form')) $('status-form').elements.statusChecks.checked = !!s.statusChecks;
   if (fillable('alerts-form')) fillAlerts(s.alerts);
+  if (fillable('assistant-form')) {
+    const af = $('assistant-form').elements;
+    const a = s.assistant;
+    af.enabled.checked = a.enabled; af.provider.value = a.provider; af.model.value = a.model; af.models.value = (a.models || []).join(', '); af.baseUrl.value = a.baseUrl;
+    af.access.value = a.access; af.notes.value = a.notes;
+    secretInput(af.apiKey, a.apiKeySet, '');
+    assistantHelp();
+  }
+  $('assistant-form').querySelector('[data-clear]').classList.toggle('hidden', !s.assistant.apiKeySet);
 
   if (fillable('traefik-form')) {
     const tf = $('traefik-form').elements;
@@ -454,7 +507,7 @@ function fillForms() {
     const xf = $('header-form').elements;
     xf.enabled.checked = s.headerAuth.enabled; xf.header.value = s.headerAuth.header; xf.allowedUsers.value = s.headerAuth.allowedUsers.join('\n');
   }
-  $('header-warning').textContent = st.trustProxy ? '' : 'HomeFrost must run with TRUST_PROXY=1 for this to work, and must only be reachable through the proxy.';
+  $('header-warning').textContent = st.trustProxy ? '' : 'Butler must run with TRUST_PROXY=1 for this to work, and must only be reachable through the proxy.';
   $('header-warning').classList.toggle('hidden', !!st.trustProxy);
 
   if (fillable('search-form')) {
@@ -462,11 +515,18 @@ function fillForms() {
     sf.engine.value = s.search.engine; sf.customUrl.value = s.search.customUrl; sf.suggestions.checked = s.search.suggestions;
     $('search-custom').classList.toggle('hidden', s.search.engine !== 'custom');
   }
+  if (fillable('wall-form')) {
+    const wf = $('wall-form').elements;
+    const w = s.wall;
+    wf.every.value = w.every; wf.status.checked = w.status; wf.nightFrom.value = w.nightFrom; wf.nightTo.value = w.nightTo; wf.dim.value = w.dim; wf.controls.value = w.controls || 'off';
+    fillWallPages(s);
+  }
   if (fillable('css-form')) $('css-form').elements.customCss.value = s.customCss || '';
 
   if (fillable('look-form')) {
     const lk = $('look-form').elements;
     lk.title.value = s.title;
+    lookAddress.set(s.address);
     lk.openInNewTab.checked = s.openInNewTab;
     lk.showSystem.checked = s.showSystem;
     lk.showWidgets.checked = s.showWidgets !== false;
@@ -527,7 +587,8 @@ const ALERT_HELP = {
   ntfy: { placeholder: 'https://ntfy.sh/my-homelab', url: 'Your ntfy server and topic. Pick a topic name nobody can guess on the public ntfy.sh.', token: 'Only for a protected topic: an access token (tk_…).', label: 'Access token' },
   gotify: { placeholder: 'http://192.168.1.2:8070', url: 'Your Gotify server.', token: 'Gotify → Apps → create an application and copy its token.', label: 'App token' },
   discord: { placeholder: 'https://discord.com/api/webhooks/…', url: 'Channel settings → Integrations → Webhooks → New webhook → Copy webhook URL.', token: '', label: '' },
-  webhook: { placeholder: 'https://example.com/hooks/homefrost', url: 'HomeFrost POSTs JSON: { event, title, text, apps, at }. Works with Home Assistant webhooks, n8n, Node-RED and others.', token: 'Optional: sent as "Authorization: Bearer …".', label: 'Bearer token' },
+  telegram: { placeholder: 'https://api.telegram.org', url: 'The Bot API address. Keep it as it is unless you run your own Bot API server.', token: 'Message @BotFather, send /newbot and paste the token it gives you.', label: 'Bot token' },
+  webhook: { placeholder: 'https://example.com/hooks/butler', url: 'Butler POSTs JSON: { event, title, text, apps, at }. Works with Home Assistant webhooks, n8n, Node-RED and others.', token: 'Optional: sent as "Authorization: Bearer …".', label: 'Bearer token' },
 };
 function alertHelp(kind) {
   const h = ALERT_HELP[kind] || ALERT_HELP.webhook;
@@ -537,10 +598,13 @@ function alertHelp(kind) {
   $('alerts-token-field').classList.toggle('hidden', !h.token);
   $('alerts-token-label').textContent = h.label;
   $('alerts-token-help').textContent = h.token;
+  $('alerts-telegram').classList.toggle('hidden', kind !== 'telegram');
+  f.kind.dataset.was = kind;
+  if (kind === 'telegram' && !f.url.value.trim()) f.url.value = h.placeholder;
 }
 function fillAlerts(a) {
   const f = $('alerts-form').elements;
-  f.enabled.checked = a.enabled; f.kind.value = a.kind; f.url.value = a.url; f.recovery.checked = a.recovery;
+  f.enabled.checked = a.enabled; f.kind.value = a.kind; f.url.value = a.url; f.recovery.checked = a.recovery; f.chatId.value = a.chatId || ''; f.chat.checked = !!a.chat;
   f.graceMinutes.value = [...f.graceMinutes.options].some((o) => Number(o.value) === a.graceMinutes) ? String(a.graceMinutes) : '3';
   f.token.value = '';
   f.token.placeholder = a.tokenSet ? 'Saved. Leave empty to keep it.' : '';
@@ -551,8 +615,14 @@ function fillAlerts(a) {
   box.classList.toggle('hidden', !err);
   if (err) box.replaceChildren(el('span', 'dot error'), el('span', null, `Last alert not sent: ${err.message}`));
 }
-const readAlerts = (f) => ({ enabled: f.enabled.checked, kind: f.kind.value, url: f.url.value.trim(), token: f.token.value.trim(), graceMinutes: Number(f.graceMinutes.value), recovery: f.recovery.checked });
-$('alerts-form').addEventListener('change', (e) => { if (e.target.name === 'kind') alertHelp(e.target.value); });
+const readAlerts = (f) => ({ enabled: f.enabled.checked, kind: f.kind.value, url: f.url.value.trim(), token: f.token.value.trim(), chatId: f.chatId.value.trim(), chat: f.chat.checked, graceMinutes: Number(f.graceMinutes.value), recovery: f.recovery.checked });
+$('alerts-form').addEventListener('change', (e) => {
+  if (e.target.name !== 'kind') return;
+  // the Bot API address is for Telegram only: switching to or from it starts the URL afresh
+  const was = e.target.dataset.was;
+  if ((e.target.value === 'telegram') !== (was === 'telegram')) e.target.form.elements.url.value = '';
+  alertHelp(e.target.value);
+});
 $('alerts-test').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true;
@@ -563,6 +633,49 @@ $('alerts-test').addEventListener('click', async (e) => {
   finally { btn.disabled = false; }
 });
 
+// The assistant: placeholders and help follow the model server picked.
+const ASSISTANT_HELP = {
+  openai: {
+    model: 'The model to use, as the server names it: for Ollama, for example qwen3:8b or llama3.1:8b (pick one that supports tools).',
+    url: 'Where its OpenAI-compatible API is, ending in /v1: Ollama http://ollama:11434/v1, LM Studio http://host:1234/v1, OpenRouter https://openrouter.ai/api/v1, OpenAI https://api.openai.com/v1.',
+    key: 'Only if the server asks for one (OpenRouter and OpenAI do; Ollama does not).',
+  },
+  anthropic: {
+    model: 'Leave empty for Claude Opus 5.5 (claude-opus-5-5), or name another, such as claude-sonnet-5-5 or claude-haiku-5-5.',
+    url: 'Leave empty for https://api.anthropic.com.',
+    key: 'From the Claude Console: Settings → API keys.',
+  },
+};
+function assistantHelp() {
+  const f = $('assistant-form').elements;
+  const kind = f.provider.value;
+  const d = st.settings?.assistant?.defaults?.[kind] || {};
+  const h = ASSISTANT_HELP[kind] || ASSISTANT_HELP.openai;
+  f.baseUrl.placeholder = d.baseUrl || '';
+  f.model.placeholder = d.model || (kind === 'openai' ? 'qwen3:8b' : '');
+  $('assistant-model-help').textContent = h.model;
+  $('assistant-url-help').textContent = h.url;
+  $('assistant-key-help').textContent = `${h.key} A saved key is only sent to the server it was entered for: changing the model server or address removes it.`;
+}
+const readAssistant = (f) => ({ enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), models: f.models.value, baseUrl: f.baseUrl.value.trim(), apiKey: f.apiKey.value.trim(), access: f.access.value, notes: f.notes.value });
+$('assistant-form').addEventListener('change', (e) => {
+  if (e.target.name !== 'provider') return;
+  // another kind of server: its own address and model, and the key field starts empty
+  const f = e.target.form.elements;
+  f.baseUrl.value = ''; f.model.value = ''; f.apiKey.value = '';
+  assistantHelp();
+});
+$('assistant-test').addEventListener('click', async (e) => {
+  const btn = e.currentTarget;
+  btn.disabled = true;
+  btn.textContent = 'Testing…';
+  try {
+    const r = await api('/api/admin/assistant/test', { method: 'POST', body: readAssistant($('assistant-form').elements) });
+    toast(r.reply ? `It answered: “${r.reply.slice(0, 80)}”` : 'It answered (with nothing to say).');
+  } catch (ex) { toast(ex.message, true); }
+  finally { btn.disabled = false; btn.textContent = 'Test'; }
+});
+
 // Traefik, Nginx Proxy Manager, Kubernetes, single sign-on: same pattern, secrets are write-only.
 const lines = (v) => v.split('\n').map((x) => x.trim()).filter(Boolean);
 const forms = {
@@ -570,6 +683,7 @@ const forms = {
   npm: (f) => ({ enabled: f.enabled.checked, url: f.url.value.trim(), email: f.email.value.trim(), password: f.password.value, verifyTls: f.verifyTls.checked }),
   kubernetes: (f) => ({ enabled: f.enabled.checked, apiUrl: f.apiUrl.value.trim(), token: f.token.value.trim(), verifyTls: f.verifyTls.checked }),
   alerts: (f) => readAlerts(f),
+  assistant: (f) => readAssistant(f),
   oidc: (f) => ({ enabled: f.enabled.checked, issuer: f.issuer.value.trim(), clientId: f.clientId.value.trim(), clientSecret: f.clientSecret.value.trim(), label: f.label.value.trim(), allowedUsers: lines(f.allowedUsers.value), allowedGroups: lines(f.allowedGroups.value) }),
 };
 for (const [key, read] of Object.entries(forms)) {
@@ -598,6 +712,12 @@ $('search-form').addEventListener('submit', (e) => {
   const f = e.target.elements;
   saveSettings({ search: { engine: f.engine.value, customUrl: f.customUrl.value.trim(), suggestions: f.suggestions.checked } });
 });
+$('wall-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const f = e.target.elements;
+  const { pages, when } = readWallPages();
+  saveSettings({ wall: { pages, when, every: Number(f.every.value), status: f.status.checked, controls: f.controls.value, nightFrom: f.nightFrom.value, nightTo: f.nightTo.value, dim: Number(f.dim.value) } });
+});
 $('css-form').addEventListener('submit', (e) => {
   e.preventDefault();
   saveSettings({ customCss: e.target.elements.customCss.value }).then((ok) => { if (ok) reloadCustomCss(); });
@@ -606,11 +726,13 @@ function reloadCustomCss() {
   const link = document.querySelector('link[href^="/custom.css"]');
   if (link) link.href = `/custom.css?v=${Date.now()}`;
 }
+const lookAddress = addressPicker($('address-look'), 'addressLook');
 $('look-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
   saveSettings({
     title: f.title.value.trim(),
+    address: lookAddress.get(),
     openInNewTab: f.openInNewTab.checked,
     showSystem: f.showSystem.checked,
     showWidgets: f.showWidgets.checked,

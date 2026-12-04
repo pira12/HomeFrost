@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>Admin · HomeFrost</title>
+  <title>Admin · Butler</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/glass.css">
@@ -25,7 +25,7 @@
       <p id="auth-sub" class="muted">Enter your admin password.</p>
       <label class="field hidden" id="code-field"><span>Setup code</span>
         <input class="input" id="code" name="code" autocomplete="one-time-code" placeholder="XXXX-XXXX" spellcheck="false">
-        <small>Printed in the container log when HomeFrost starts.</small>
+        <small>Printed in the container log when Butler starts.</small>
       </label>
       <input type="text" name="username" value="admin" autocomplete="username" class="hidden" readonly>
       <label class="field"><span id="pw-label">Password</span>
@@ -34,6 +34,7 @@
       <label class="field hidden" id="confirm-field"><span>Confirm password</span>
         <input class="input" id="confirm" type="password" autocomplete="new-password">
       </label>
+      <div id="address-setup" class="hidden"></div>
       <p id="auth-error" class="error hidden" role="alert"></p>
       <button class="btn wide" id="auth-submit" type="submit">Sign in</button>
       <a class="btn ghost wide hidden" id="sso-btn" href="/api/auth/oidc/start?next=/admin">Sign in with single sign-on</a>
@@ -232,7 +233,7 @@
 
       <form class="card glass" id="css-form">
         <h2>Custom CSS</h2>
-        <p class="muted">Loaded after HomeFrost's own styles on the dashboard and this page. For example <code>.tile .sub { display: none; }</code> or <code>:root { --radius-l: 12px; }</code>.</p>
+        <p class="muted">Loaded after Butler's own styles on the dashboard and this page. For example <code>.tile .sub { display: none; }</code> or <code>:root { --radius-l: 12px; }</code>.</p>
         <label class="field"><span class="sr-only">Custom CSS</span><textarea class="input code" name="customCss" spellcheck="false" rows="8" maxlength="20000"></textarea></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
@@ -245,6 +246,7 @@
         <h2>General</h2>
         <p class="muted">Title, language and how the dashboard is laid out.</p>
         <label class="field"><span>Dashboard title</span><input class="input" name="title" maxlength="60"></label>
+        <div id="address-look"></div>
         <label class="row-toggle"><span>Open apps in a new tab</span><input type="checkbox" class="switch" name="openInNewTab"></label>
         <label class="row-toggle"><span>Show server info</span><input type="checkbox" class="switch" name="showSystem"></label>
         <label class="row-toggle"><span>Show widgets</span><input type="checkbox" class="switch" name="showWidgets"></label>
@@ -295,8 +297,63 @@
         <div id="page-rows" class="page-rows"></div>
         <div class="actions"><button class="btn ghost" type="button" id="add-page">+ Add page</button><button class="btn ghost" type="button" id="pages-from-groups">Make a page per group</button><span class="spacer"></span></div>
         <label class="field narrow"><span>Installed app opens on</span><select class="input" name="startPage"><option value="">First page</option></select>
-          <small>When HomeFrost is installed on a phone or desktop (Add to Home Screen).</small></label>
+          <small>When Butler is installed on a phone or desktop (Add to Home Screen).</small></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
+      </form>
+
+      <form class="card glass" id="assistant-form">
+        <div class="card-head">
+          <div><h2>Assistant</h2><p class="muted">Butler, your assistant: a chat on the dashboard (the bow-tie button, or <kbd>Ctrl</kbd>+<kbd>K</kbd> and type a question) that answers questions like “is anything down?” or “what's downloading?”. It looks at your apps, the widgets' latest data and the server, and never sees your keys or passwords. Signed in, you can also ask it to pause or resume a service, add a widget or set up a rule; it only does that after you approve the exact change. What you ask, and what it looks up, goes to the model server you pick here.</p></div>
+          <input type="checkbox" class="switch" name="enabled" aria-label="Turn on the assistant">
+        </div>
+        <div class="two">
+          <label class="field"><span>Model server</span>
+            <select class="input" name="provider">
+              <option value="openai">OpenAI-compatible (Ollama, LM Studio, OpenRouter, OpenAI, …)</option>
+              <option value="anthropic">Anthropic (Claude)</option>
+            </select>
+          </label>
+          <label class="field"><span>Model</span><input class="input" name="model" spellcheck="false" autocomplete="off"><small id="assistant-model-help"></small></label>
+        </div>
+        <label class="field"><span>Other models to choose from</span><input class="input" name="models" spellcheck="false" autocomplete="off"><small>Optional, separated by commas: other models on the same server. The chat then has a menu to switch, for a quick answer from a small model or a harder question for a big one. The model above is the default.</small></label>
+        <label class="field"><span>Address</span><input class="input" name="baseUrl" spellcheck="false" autocomplete="off"><small id="assistant-url-help"></small></label>
+        <label class="field"><span>API key</span><input class="input" name="apiKey" type="password" autocomplete="off"><small id="assistant-key-help"></small></label>
+        <label class="field"><span>Who may use it</span>
+          <select class="input" name="access">
+            <option value="admin">Only when signed in</option>
+            <option value="everyone">Everyone who can see the dashboard</option>
+          </select>
+          <small>Every question costs a model call. Without sign-in, each address gets 20 questions per 10 minutes.</small>
+        </label>
+        <label class="field"><span>Notes for the assistant</span><textarea class="input" name="notes" rows="3" maxlength="2000" spellcheck="true"></textarea><small>Optional. Things it should know, such as where you live or what runs where (“Plex is for the family; downloads go to the NAS”).</small></label>
+        <div class="actions">
+          <button class="btn ghost hidden" type="button" data-clear="apiKey">Remove key</button>
+          <button class="btn ghost" type="button" id="assistant-test">Test</button>
+          <button class="btn" type="submit">Save</button>
+        </div>
+      </form>
+      <form class="card glass" id="wall-form">
+        <h2>Wall display</h2>
+        <p class="muted">A full-screen page for a wall tablet or a spare monitor: the time, how your apps are doing, and the widgets of the pages you pick, taking turns. Nothing on it navigates away, the screen stays on (over https), it dims at night and the pointer hides. Open <a href="/wall" target="_blank" rel="noopener">/wall</a> on that screen; <code>/wall?page=&lt;page&gt;</code> keeps one page on it.</p>
+        <div class="field"><span>Pages to show</span>
+          <div id="wall-pages" class="wall-pages" role="group" aria-label="Pages to show on the wall"></div>
+          <small>The widgets on each ticked page show on the wall. None ticked: the first page. A page can show only at certain hours, while something plays or downloads, while an app is down, or while a widget's value crosses a line (such as <code>badge</code> above 0); <b>Jump to it</b> turns to it as soon as it does. When no ticked page shows, the wall shows the first one that always does.</small>
+        </div>
+        <label class="field narrow"><span>Each page stays (seconds)</span><input class="input" type="number" name="every" min="10" max="3600" step="5"></label>
+        <label class="row-toggle"><span>Show which apps are down<small>Needs status checks (Status &amp; alerts) or Docker discovery.</small></span><input type="checkbox" class="switch" name="status"></label>
+        <label class="field narrow"><span>Controls</span>
+          <select class="input" name="controls">
+            <option value="off">Off</option>
+            <option value="signed-in">When signed in</option>
+            <option value="everyone">For everyone who sees the wall</option>
+          </select>
+          <small>Buttons on the cards of services that can be paused: Pi-hole and AdGuard Home blocking, qBittorrent, Transmission, Deluge, SABnzbd and NZBGet downloads. A tap asks first (for how long), on the wall itself. “For everyone” suits a tablet only people you trust can reach.</small>
+        </label>
+        <h3 class="card-sub">Night</h3>
+        <label class="field narrow"><span>Dim from</span><input class="input" type="time" name="nightFrom"></label>
+        <label class="field narrow"><span>Until</span><input class="input" type="time" name="nightTo"></label>
+        <label class="field narrow"><span>How dark at night (%)</span><input class="input" type="number" name="dim" min="0" max="95" step="5"><small>0 never dims. A touch brightens it for a minute.</small></label>
+        <div class="actions"><a class="btn ghost" href="/wall" target="_blank" rel="noopener">Open the wall display</a><span class="spacer"></span><button class="btn" type="submit">Save</button></div>
       </form>
 
       <form class="card glass" id="search-form">
@@ -309,14 +366,14 @@
             <option value="custom">Custom…</option><option value="off">Off (apps only)</option>
           </select></label>
         <label class="field" id="search-custom"><span>Search URL</span><input class="input" name="customUrl" placeholder="https://search.example.com/?q=%s" spellcheck="false"><small>Use %s where the search terms go, for example a SearXNG instance.</small></label>
-        <label class="row-toggle"><span>Show suggestions<small>HomeFrost's server asks the search engine for suggestions while you type, so what you type is sent to it.</small></span><input type="checkbox" class="switch" name="suggestions"></label>
+        <label class="row-toggle"><span>Show suggestions<small>Butler's server asks the search engine for suggestions while you type, so what you type is sent to it.</small></span><input type="checkbox" class="switch" name="suggestions"></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
     </section>
 
     <!-- CONNECTIONS -->
     <section class="tab hidden" data-tab="connections">
-      <p class="tab-intro">Where HomeFrost finds your apps. Turn on what you use; each source adds the apps it knows about.</p>
+      <p class="tab-intro">Where Butler finds your apps. Turn on what you use; each source adds the apps it knows about.</p>
       <form class="card glass" id="docker-form">
         <div class="card-head">
           <div><h2>Docker</h2><p class="muted">Finds containers with published ports on this host.</p></div>
@@ -391,11 +448,11 @@
 
       <form class="card glass" id="kubernetes-form">
         <div class="card-head">
-          <div><h2>Kubernetes</h2><p class="muted">Adds every Ingress host. Set <code>homefrost.io/name</code>, <code>/group</code>, <code>/icon</code> or <code>/hide</code> annotations to fine-tune.</p></div>
+          <div><h2>Kubernetes</h2><p class="muted">Adds every Ingress host. Set <code>butler.io/name</code>, <code>/group</code>, <code>/icon</code> or <code>/hide</code> annotations to fine-tune.</p></div>
           <input type="checkbox" class="switch" name="enabled" aria-label="Enable Kubernetes discovery">
         </div>
         <div class="status" id="kubernetes-status"></div>
-        <label class="field"><span>API URL</span><input class="input" name="apiUrl" placeholder="Empty when HomeFrost runs inside the cluster" spellcheck="false"></label>
+        <label class="field"><span>API URL</span><input class="input" name="apiUrl" placeholder="Empty when Butler runs inside the cluster" spellcheck="false"></label>
         <label class="field"><span>Service account token</span><input class="input" name="token" type="password" autocomplete="off"><small>Empty inside the cluster: the pod's own service account is used. It needs list access to ingresses.</small></label>
         <label class="row-toggle"><span>Verify certificate</span><input type="checkbox" class="switch" name="verifyTls"></label>
         <div class="actions"><button class="btn ghost hidden" type="button" data-clear="token">Remove token</button><button class="btn" type="submit">Save</button></div>
@@ -417,7 +474,7 @@
       <p class="tab-intro">Whether your apps answer, and a message when one goes down.</p>
       <form class="card glass" id="status-form">
         <div class="card-head">
-          <div><h2>Status checks</h2><p class="muted">HomeFrost asks each app's address once a minute and marks apps that don't answer, with their uptime over the last week. Docker apps are only checked when <b>Links to your apps</b> (under Connections) has an address, or when they have their own check URL.</p></div>
+          <div><h2>Status checks</h2><p class="muted">Butler asks each app's address once a minute and marks apps that don't answer, with their uptime over the last week. Docker apps are only checked when <b>Links to your apps</b> (under Connections) has an address, or when they have their own check URL.</p></div>
           <input type="checkbox" class="switch" name="statusChecks" aria-label="Check whether apps are up">
         </div>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
@@ -425,7 +482,7 @@
 
       <form class="card glass" id="alerts-form">
         <div class="card-head">
-          <div><h2>Alerts</h2><p class="muted">A message when an app goes down and when it's back: a stopped or unhealthy container, or a link that doesn't answer its status check. While alerts are on, apps are checked even when nobody has the dashboard open.</p></div>
+          <div><h2>Alerts</h2><p class="muted">A message (ntfy, Gotify, Discord, Telegram or a webhook) when an app goes down and when it's back: a stopped or unhealthy container, or a link that doesn't answer its status check. While alerts are on, apps are checked even when nobody has the dashboard open.</p></div>
           <input type="checkbox" class="switch" name="enabled" aria-label="Turn on alerts">
         </div>
         <div class="status hidden" id="alerts-status"></div>
@@ -435,6 +492,7 @@
               <option value="ntfy">ntfy</option>
               <option value="gotify">Gotify</option>
               <option value="discord">Discord</option>
+              <option value="telegram">Telegram</option>
               <option value="webhook">Webhook (JSON)</option>
             </select>
           </label>
@@ -452,6 +510,10 @@
         </div>
         <label class="field"><span>URL</span><input class="input" name="url" spellcheck="false"><small id="alerts-url-help"></small></label>
         <label class="field" id="alerts-token-field"><span id="alerts-token-label">Access token</span><input class="input" name="token" type="password" autocomplete="off"><small id="alerts-token-help"></small></label>
+        <div id="alerts-telegram" class="hidden">
+          <label class="field"><span>Chat id</span><input class="input" name="chatId" spellcheck="false" placeholder="123456789"><small>Send your bot a message (or add it to a group), then Send a test with your chat id. To find the id, message @userinfobot; a group's id starts with -100. A channel can be @channelname.</small></label>
+          <label class="row-toggle"><span>Answer questions in this chat<small>Ask Butler from Telegram: “is anything down?”, “what's downloading?”. It only answers this chat, and only looks things up: changes are made in the dashboard. Needs the assistant set up under Dashboard → Assistant.</small></span><input type="checkbox" class="switch" name="chat"></label>
+        </div>
         <label class="row-toggle"><span>Also tell me when it's back up</span><input type="checkbox" class="switch" name="recovery"></label>
         <div class="actions">
           <button class="btn ghost hidden" type="button" data-clear="token">Remove token</button>
@@ -459,6 +521,12 @@
           <button class="btn" type="submit">Save</button>
         </div>
       </form>
+
+      <div class="card glass" id="rules-card">
+        <h2>Rules</h2>
+        <p class="muted">“Tell me when…”: a message through the alert channel above when a value in a widget crosses a line, such as a long download queue or a disk filling up, and once more when it's back to normal. Ask the assistant to set one up (“tell me when the Sonarr queue is over 10 for 15 minutes”); you approve each rule before it is saved.</p>
+        <div class="list-rows" id="rules-list"></div>
+      </div>
     </section>
 
     <!-- SECURITY -->
@@ -484,7 +552,7 @@
           <input type="checkbox" class="switch" name="enabled" aria-label="Enable single sign-on">
         </div>
         <label class="field"><span>Redirect URI</span><input class="input" id="oidc-redirect" readonly><small>Register this exact address with your provider. Open this page through the address people will use.</small></label>
-        <label class="field"><span>Issuer URL</span><input class="input" name="issuer" placeholder="https://auth.example.com/application/o/homefrost/" spellcheck="false"></label>
+        <label class="field"><span>Issuer URL</span><input class="input" name="issuer" placeholder="https://auth.example.com/application/o/butler/" spellcheck="false"></label>
         <div class="two">
           <label class="field"><span>Client ID</span><input class="input" name="clientId" autocomplete="off" spellcheck="false"></label>
           <label class="field"><span>Client secret</span><input class="input" name="clientSecret" type="password" autocomplete="off"><small>Empty for a public client.</small></label>
@@ -517,6 +585,25 @@
           <span class="spacer"></span>
           <a class="btn" id="backup-download" href="/api/admin/backup" download>Download backup</a>
         </div>
+      </div>
+
+      <div class="card glass" id="import-card">
+        <h2>Import from another dashboard</h2>
+        <p class="muted">Moving from Homepage, Dashy, Heimdall or Homarr? Its links become apps here, in the same groups, and Homepage's bookmarks become bookmark groups. Only names, addresses, icons and descriptions come across: widget keys and passwords are left behind, and a password or key inside an address is taken out. You see what will be added before anything changes.</p>
+        <label class="field narrow"><span>From</span>
+          <select class="input" id="import-kind">
+            <option value="homepage">Homepage (services.yaml)</option>
+            <option value="dashy">Dashy (conf.yml)</option>
+            <option value="heimdall">Heimdall (JSON export)</option>
+            <option value="homarr">Homarr (board JSON)</option>
+          </select>
+        </label>
+        <div class="actions">
+          <label class="btn ghost file-btn"><span id="import-main-label">Choose services.yaml…</span><input type="file" id="import-main" accept=".yaml,.yml,.json,application/json,text/yaml" class="sr-only"></label>
+          <label class="btn ghost file-btn" id="import-bm-wrap"><span id="import-bm-label">Add bookmarks.yaml (optional)…</span><input type="file" id="import-bm" accept=".yaml,.yml" class="sr-only"></label>
+        </div>
+        <div id="import-preview" class="import-preview hidden" aria-live="polite"></div>
+        <div class="actions hidden" id="import-actions"><button class="btn ghost" type="button" id="import-cancel">Cancel</button><span class="spacer"></span><button class="btn" type="button" id="import-go">Import</button></div>
       </div>
 
       <div class="card glass">

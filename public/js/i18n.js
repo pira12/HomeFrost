@@ -19,7 +19,7 @@ export const locale = setting === 'auto' ? undefined : lang;
 let dict = {};
 if (lang !== 'en') {
   try { dict = (await import(`./locales/${lang}.js`)).default; }
-  catch (e) { console.warn(`[homefrost] no ${lang} translations: ${e.message}`); }
+  catch (e) { console.warn(`[butler] no ${lang} translations: ${e.message}`); }
 }
 if (inBrowser) document.documentElement.lang = lang;
 
