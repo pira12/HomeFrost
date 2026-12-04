@@ -11,11 +11,10 @@
 //
 // A touch holds the current page for two minutes and lifts the night dimming for one; swiping sideways or tapping
 // the dots at the bottom turns the page.
-import { api, el, iconEl, applyWallpaper, renderClock, setTimeFormat } from './common.js';
+import { api, el, applyWallpaper, renderClock, setTimeFormat } from './common.js';
 import { hourOptions } from './theme.js';
 import { renderWidgets } from './widgets/host.js';
 import { locale, t, translatePage } from './i18n.js';
-import { statusSummary } from './status-summary.js';
 import { renderLiveStatus } from './live-status.js';
 import { isNight, wallPages } from './wall-logic.js';
 
@@ -75,21 +74,12 @@ function tick() {
 }
 
 function drawStatus() {
+  // the ring gauges, as on the dashboard: down apps first, in red (they don't link away from the wall)
   const s = $('status');
-  const box = $('attention');
-  const sum = wall().status ? statusSummary(data?.apps) : null;
-  // the ring gauges, as on the dashboard (down apps don't link away from the wall); the strip below names what's down
   s.textContent = '';
   delete s.dataset.state;
   if (wall().status) renderLiveStatus($('sys'), { data, widgets, links: false });
   else $('sys').classList.add('hidden');
-  if (!sum || !sum.down.length) { box.classList.add('hidden'); box.replaceChildren(); return; }
-  box.replaceChildren(el('h2', null, t('Needs attention')), ...sum.down.slice(0, 12).map((a) => {
-    const item = el('span', 'wd-down');
-    item.append(iconEl(a, true), el('span', null, a.title));
-    return item;
-  }));
-  box.classList.remove('hidden');
 }
 
 // ---------- pages ----------

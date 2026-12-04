@@ -172,7 +172,10 @@ export function renderLiveStatus(box, { data, widgets, links = true }) {
   }
   if (down.length > MAX_DOWN) {
     const rest = down.slice(MAX_DOWN);
-    groups[0].push(item({ fraction: 1, state: 'error', inner: `+${rest.length}`, label: t('Down'), title: rest.map((a) => a.title).join(', ') }));
+    groups[0].push(item({
+      fraction: 1, state: 'error', inner: `+${rest.length}`, label: t('Down'), cls: 'is-down', title: rest.map((a) => a.title).join(', '),
+      details: () => panel(t('{n} apps are down', { n: down.length }), rest.map((a) => detailRow(a.title, a.state === 'stopped' ? t('Stopped') : a.status?.error || t('Down')))),
+    }));
   }
 
   if (media.length) {

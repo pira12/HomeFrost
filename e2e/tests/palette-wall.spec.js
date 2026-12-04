@@ -105,11 +105,10 @@ test.describe('wall display', () => {
     const errors = collectErrors(page);
     await page.goto('/wall');
     await expect(page.locator('#clock')).not.toHaveText(/^\s*$/);
-    await expect(page.locator('#attention')).toBeVisible();
-    await expect(page.locator('#attention')).toContainText('qBittorrent');
+    await expect(page.locator('#attention')).toHaveCount(0);   // the down apps are in the rings, once
     // the ring gauges from the dashboard, without links away from the wall
     await expect(page.locator('#sys .live-item.is-apps')).toBeVisible();
-    await expect(page.locator('#sys .live-item.is-down').first()).toBeVisible();
+    await expect(page.locator('#sys .live-item.is-down').first()).toHaveAttribute('aria-label', /qBittorrent is down/);
     await expect(page.locator('#sys a')).toHaveCount(0);
     await expect(page.locator('#widgets .w-card').first()).toBeVisible();
     const link = page.locator('#widgets a[href^="http"]').first();
