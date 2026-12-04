@@ -4,6 +4,8 @@ All notable changes to Butler (formerly HomeFrost) are documented here. The form
 
 ## [Unreleased]
 
+## [1.3.0] - 2026-12-04
+
 ### Added
 
 - **A new widget fills in its URL** from the app Butler found for that service (the container's own address, also behind a reverse proxy) and puts its badge on that app.
@@ -114,6 +116,7 @@ First release.
 - Liquid-glass design with four wallpapers or a custom image, light and dark mode, and a mobile layout.
 - One-time setup code, scrypt password hashing, login rate limiting and write-only secrets.
 
-[Unreleased]: https://github.com/viperean/Butler/compare/v1.2.0...HEAD
+[Unreleased]: https://github.com/viperean/Butler/compare/v1.3.0...HEAD
+[1.3.0]: https://github.com/viperean/Butler/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/viperean/Butler/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/viperean/HomeFrost/releases/tag/v1.1.0
