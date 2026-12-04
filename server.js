@@ -189,6 +189,8 @@ function allApps({ includeHidden }) {
     if (o.hidden && !includeHidden) continue;
     const merged = { ...a, order: 100, hidden: !!o.hidden };
     delete merged.labelUrl;
+    // the container's own address behind a reverse proxy: the admin page fills it into new widgets; not on the dashboard
+    if (includeHidden && a.directUrl) merged.directUrl = validUrl(a.directUrl) || ''; else delete merged.directUrl;
     // Discovered values come from container labels / TrueNAS / proxies, so they get the same checks as user input.
     merged.url = validUrl(a.url) || '';
     merged.icon = validIcon(a.icon) || '';
