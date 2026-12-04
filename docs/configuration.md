@@ -69,7 +69,15 @@ If you publish apps through a reverse proxy, Butler can read its configuration:
 | **Nginx Proxy Manager** | Every enabled proxy host | The URL (port 81) and the email and password of a user with at least view access to proxy hosts. |
 | **Kubernetes** | Every Ingress host | Nothing when Butler runs in the cluster: its service account is used. It needs `list` on `ingresses` in the `networking.k8s.io` API group. From outside, an API URL and a token. |
 
-When a proxied site belongs to a container Butler already found (matched by name), the container's tile **keeps its live state but links to the proxy address**, so you get `https://jellyfin.example.com` instead of `http://192.168.1.5:8096`. Sites that match no container get their own tile. A container with a `butler.url` label keeps that URL.
+When a proxied site belongs to a container Butler already found, the container's tile **keeps its live state but links to the proxy address**, so you get `https://jellyfin.example.com` instead of `http://192.168.1.5:8096`, and its status check goes through that address too. Butler works out which container a site belongs to, surest first:
+
+1. **The address the proxy forwards to**: a Traefik service's servers, or a Nginx Proxy Manager host's forward host and port. A container's network IP, its name or its compose service name, with the port inside the container, all count (`http://172.18.0.5:8096`, `jellyfin:8096`).
+2. **A published port**: `http://192.168.1.202:30013` is the container that publishes port 30013, as long as only one does. Ports 80, 443, 8080 and 8443 are too common to go on alone.
+3. **The name**: the router, service or host name against the container's name, compose service or image.
+
+So a TrueNAS app called `ix-jellyfin` still gets `https://tv.example.com`. Sites that match no container get their own tile. A container with a `butler.url` label keeps that URL.
+
+Adding a widget for a service Butler found fills in its **URL** (the container's own address, not the proxy's, so a sign-in page in front of the proxy doesn't get in the way) and puts its badge on that app. Check it and press **Test**.
 
 For Kubernetes, annotations fine-tune each Ingress. Both `butler.io/` and Homepage's `gethomepage.dev/` prefixes work (and `homefrost.io/`, from before the rename):
 

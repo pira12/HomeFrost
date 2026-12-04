@@ -2,7 +2,8 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { defaults } from '../../lib/store.js';
 import { createBackup, restoreBackup, cleanNotes } from '../../lib/backup.js';
-import { parseTraefikRule, discoverTraefik, discoverNpm, ingressApps, mergeProxied } from '../../lib/providers/proxies.js';
+import { parseTraefikRule, discoverTraefik, discoverNpm, ingressApps, mergeProxied, backendOf } from '../../lib/providers/proxies.js';
+import { targetsOf } from '../../lib/providers/docker.js';
 import clock from '../../lib/widgets/types/clock.js';
 import customApi from '../../lib/widgets/types/custom-api.js';
 import { fakeHttp } from '../helpers/fake-http.js';
@@ -132,6 +133,63 @@ test('mergeProxied: matching container apps take the proxy address; others becom
   assert.equal(docker[0].proxiedBy, 'traefik');
   assert.equal(docker[1].url, 'https://mine.example.com');
   assert.deepEqual(extra.map((a) => a.id), ['traefik:graf']);
+});
+
+test('backendOf: host:port from a URL or a host and a port', () => {
+  assert.equal(backendOf('http://172.18.0.5:8096'), '172.18.0.5:8096');
+  assert.equal(backendOf('https://Jellyfin'), 'jellyfin:443');
+  assert.equal(backendOf('Immich', 2283), 'immich:2283');
+  assert.equal(backendOf('bad host', 80), '');
+  assert.equal(backendOf('not a url'), '');
+});
+
+test('targetsOf: container IPs, names and compose service with the inside port; published ports', () => {
+  const t = targetsOf([{
+    Names: ['/ix-jellyfin-jellyfin-1'], Labels: { 'com.docker.compose.service': 'jellyfin' },
+    NetworkSettings: { Networks: { ix: { IPAddress: '172.16.5.2' } } },
+    Ports: [{ Type: 'tcp', PrivatePort: 8096, PublicPort: 30013, IP: '0.0.0.0' }, { Type: 'tcp', PrivatePort: 9000, PublicPort: 9000, IP: '127.0.0.1' }, { Type: 'udp', PrivatePort: 7359 }],
+  }]);
+  assert.ok(t.addrs.includes('172.16.5.2:8096'));
+  assert.ok(t.addrs.includes('ix-jellyfin-jellyfin-1:8096'));
+  assert.ok(t.addrs.includes('jellyfin:8096'));
+  assert.ok(!t.addrs.some((a) => a.endsWith(':7359')));
+  assert.deepEqual(t.ports, [30013]);
+});
+
+test('traefik discovery: each router knows where its service sends traffic', async () => {
+  const http = fakeHttp({
+    'GET /api/http/routers': { data: [{ name: 'media@file', rule: 'Host(`tv.example.com`)', service: 'tv', tls: {} }] },
+    'GET /api/http/services': { data: [{ name: 'tv@file', loadBalancer: { servers: [{ url: 'http://192.168.1.202:30013' }] } }] },
+  });
+  const [a] = await discoverTraefik({ url: 'http://traefik:8080' }, { http });
+  assert.deepEqual(a.backends, ['192.168.1.202:30013']);
+});
+
+test('mergeProxied: matched by forwarded address or published port when the names differ', () => {
+  const docker = [
+    { id: 'docker:ix-jellyfin', url: 'http://{host}:30013', iconCandidates: ['ix-jellyfin'], targets: { addrs: ['172.16.5.2:8096'], ports: [30013] } },
+    { id: 'docker:ix-immich', url: 'http://{host}:30041', iconCandidates: ['ix-immich'], targets: { addrs: ['immich-server:2283'], ports: [30041] } },
+    { id: 'docker:web1', url: 'http://{host}:8080', iconCandidates: ['web1'], targets: { addrs: [], ports: [8080] } },
+  ];
+  const extra = mergeProxied(docker, [
+    { id: 'traefik:tv', source: 'traefik', url: 'https://tv.example.com', iconCandidates: ['tv'], backends: ['192.168.1.202:30013'] },
+    { id: 'npm:7', source: 'npm', url: 'https://photos.example.com', iconCandidates: ['photos'], backends: ['immich-server:2283'] },
+    { id: 'traefik:other', source: 'traefik', url: 'https://other.example.com', iconCandidates: ['other'], backends: ['192.168.1.50:8080'] },
+  ]);
+  assert.equal(docker[0].url, 'https://tv.example.com');
+  assert.equal(docker[1].url, 'https://photos.example.com');
+  assert.equal(docker[2].url, 'http://{host}:8080', 'a common port alone is not enough');
+  assert.deepEqual(extra.map((a) => a.id), ['traefik:other']);
+});
+
+test('mergeProxied: an address match wins over a name match on another site', () => {
+  const docker = [{ id: 'docker:sonarr', url: 'http://{host}:8989', iconCandidates: ['sonarr'], targets: { addrs: ['sonarr:8989'], ports: [8989] } }];
+  const extra = mergeProxied(docker, [
+    { id: 'traefik:sonarr-old', source: 'traefik', url: 'https://sonarr-old.example.com', iconCandidates: ['sonarr'], backends: ['10.0.0.9:8989'] },
+    { id: 'traefik:shows', source: 'traefik', url: 'https://shows.example.com', iconCandidates: ['shows'], backends: ['sonarr:8989'] },
+  ]);
+  assert.equal(docker[0].url, 'https://shows.example.com');
+  assert.deepEqual(extra.map((a) => a.id), ['traefik:sonarr-old']);
 });
 
 test('restore gives odd or duplicate ids fresh ones', () => {

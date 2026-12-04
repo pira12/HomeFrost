@@ -4,6 +4,14 @@ All notable changes to Butler (formerly HomeFrost) are documented here. The form
 
 ## [Unreleased]
 
+### Added
+
+- **A new widget fills in its URL** from the app Butler found for that service (the container's own address, also behind a reverse proxy) and puts its badge on that app.
+
+### Changed
+
+- **Reverse proxy sites find their container by address**, not only by name: the address Traefik or Nginx Proxy Manager forwards to (a container's IP, name or compose service with its port), then a published port, then the name. TrueNAS apps such as `ix-jellyfin` now get their `https://` address from Traefik even when the router is called something else, and their status check follows.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added
