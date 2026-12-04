@@ -29,6 +29,41 @@ test.describe('assistant', () => {
     expect(errors).toEqual([]);
   });
 
+  test('a change waits for approval: Approve runs it, Decline leaves it; only admins can ask', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/');
+    await page.locator('#ask').click();
+    const chat = page.locator('#chat');
+    // signed out: it can only look
+    await chat.locator('.chat-input').fill('pause the ad blocker');
+    await page.keyboard.press('Enter');
+    await expect(chat.locator('.chat-msg.bot').last()).toContainText('Sign in as an admin');
+    await expect(chat.locator('.chat-action')).toHaveCount(0);
+
+    await signIn(page);
+    await page.goto('/');
+    await page.locator('#ask').click();
+    await chat.getByRole('button', { name: 'New chat' }).click();
+    await chat.locator('.chat-input').fill('pause the ad blocker for 5 min');
+    await page.keyboard.press('Enter');
+    const card = chat.locator('.chat-action').last();
+    await expect(card).toHaveClass(/is-pending/);
+    await expect(card.locator('.chat-action-title')).toHaveText(/^Pause .* for 5 minutes$/);
+    await card.getByRole('button', { name: 'Approve' }).click();
+    await expect(card).toHaveClass(/is-done/);
+    await expect(card).toContainText('Demo mode');
+    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-text')).toHaveText('Done.');
+
+    await chat.locator('.chat-input').fill('resume it');
+    await page.keyboard.press('Enter');
+    const second = chat.locator('.chat-action').last();
+    await expect(second).toHaveClass(/is-pending/);
+    await second.getByRole('button', { name: 'Decline' }).click();
+    await expect(second).toHaveClass(/is-declined/);
+    await expect(chat.locator('.chat-msg.bot').last()).toContainText('left it as it is');
+    expect(errors).toEqual([]);
+  });
+
   test('Ctrl+K: a typed question goes to the assistant', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.tile').first()).toBeVisible();

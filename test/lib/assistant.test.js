@@ -201,3 +201,63 @@ test('settings: a saved key never follows a change of model server or address', 
   assert.deepEqual(applySettings(defaults().settings, { assistant: { enabled: true, provider: 'anthropic' } }).errors, ['The assistant needs an Anthropic API key']);
   assert.equal(applySettings(defaults().settings, { assistant: { access: 'world' } }).settings.assistant.access, 'admin');
 });
+
+// ---- changes, with approval ----
+import { ACTION_TOOLS } from '../../lib/assistant.js';
+
+const callTool = (name, args) => stream([{ choices: [{ delta: { tool_calls: [{ index: 0, id: 'c1', function: { name, arguments: JSON.stringify(args) } }] }, finish_reason: 'tool_calls' }] }, 'data: [DONE]\n\n']);
+const sayText = (text) => stream([{ choices: [{ delta: { content: text } }] }, 'data: [DONE]\n\n']);
+const acting = (log) => ({
+  ...hf,
+  planAction: (id, action, args) => {
+    if (id !== 'w1') throw new Error('No widget with id');
+    return { title: `Pause ad blocking for ${args.minutes} minutes`, detail: 'Pi-hole', run: async () => { log.push(['run', id, action, args]); return 'Paused ad blocking for 5 minutes.'; } };
+  },
+});
+const ollama = { provider: 'openai', model: 'm', baseUrl: 'http://x/v1' };
+
+test('a change runs only after it is approved, and the model hears the result', async () => {
+  const log = [];
+  const f = fakeFetch([callTool('run_action', { widget_id: 'w1', action: 'pause', minutes: 5 }), sayText('Paused it.')]);
+  const emit = collect();
+  const confirm = async (plan) => { log.push(['asked', plan.title, plan.detail]); return { ok: true, id: 'a1' }; };
+  await answer(ollama, { history: [{ role: 'user', content: 'Pause pihole for 5 minutes' }], system: 's', hf: acting(log), emit, confirm, tools: [...TOOLS, ...ACTION_TOOLS], fetchImpl: f });
+  assert.deepEqual(log, [['asked', 'Pause ad blocking for 5 minutes', 'Pi-hole'], ['run', 'w1', 'pause', { minutes: 5 }]]);
+  assert.ok(f.calls[0].body.tools.some((t) => t.function.name === 'run_action'));
+  assert.match(f.calls[1].body.messages.at(-1).content, /"done":true/);
+  assert.deepEqual(emit.events.find((e) => e.t === 'outcome'), { t: 'outcome', id: 'a1', ok: true, message: 'Paused ad blocking for 5 minutes.' });
+});
+
+test('a declined change does nothing, and bad requests never reach the person', async () => {
+  const log = [];
+  const f = fakeFetch([callTool('run_action', { widget_id: 'w1', action: 'pause', minutes: 5 }), sayText('Okay.')]);
+  await answer(ollama, { history: ask, system: 's', hf: acting(log), emit: collect(), confirm: async () => ({ ok: false, id: 'a1' }), tools: [...TOOLS, ...ACTION_TOOLS], fetchImpl: f });
+  assert.deepEqual(log, []);
+  assert.match(f.calls[1].body.messages.at(-1).content, /declined/);
+
+  let asked = 0;
+  const g = fakeFetch([callTool('run_action', { widget_id: 'nope', action: 'pause' }), sayText('No such widget.')]);
+  await answer(ollama, { history: ask, system: 's', hf: acting(log), emit: collect(), confirm: async () => { asked++; return { ok: true, id: 'x' }; }, tools: [...TOOLS, ...ACTION_TOOLS], fetchImpl: g });
+  assert.equal(asked, 0);
+  assert.match(g.calls[1].body.messages.at(-1).content, /No widget with id/);
+});
+
+test('without someone to approve (not an admin), the change tools are not offered and cannot run', async () => {
+  const log = [];
+  const f = fakeFetch([callTool('run_action', { widget_id: 'w1', action: 'pause' }), sayText('I can only look.')]);
+  await answer(ollama, { history: ask, system: 's', hf: acting(log), emit: collect(), tools: [...TOOLS, ...ACTION_TOOLS], fetchImpl: f });
+  assert.equal(f.calls[0].body.tools.some((t) => t.function.name === 'run_action'), false);
+  assert.deepEqual(log, []);
+  assert.match(f.calls[1].body.messages.at(-1).content, /no tool called run_action/);
+  assert.match(systemPrompt({ canAct: false }), /only look/);
+  assert.match(systemPrompt({ canAct: true }), /approve it on screen/);
+});
+
+test('demo mode walks through an approval with the real plan', async () => {
+  const log = [];
+  const emit = collect();
+  const demoHf = { ...acting(log), widgets: () => [{ id: 'w1', title: 'Pi-hole', actions: [{ id: 'pause' }] }] };
+  await demoAnswer({ history: [{ role: 'user', content: 'Pause ads for 5 min' }], hf: demoHf, emit, confirm: async () => ({ ok: true, id: 'd1' }) });
+  assert.deepEqual(log, [['run', 'w1', 'pause', { minutes: 5 }]]);
+  assert.equal(emit.text(), 'Done.');
+});

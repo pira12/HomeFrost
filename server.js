@@ -23,6 +23,9 @@ import { themeCss, themeParts } from './public/js/theme.js';
 import * as registry from './lib/widgets/registry.js';
 import { WidgetEngine } from './lib/widgets/engine.js';
 import { widgetRoutes } from './lib/widgets/routes.js';
+import { validateWidget } from './lib/widgets/validate.js';
+import { actionList, cleanArgs } from './lib/widgets/actions.js';
+import { randomUUID } from 'node:crypto';
 import { createHttp } from './lib/widgets/http.js';
 import { geocode } from './lib/widgets/geocode.js';
 import { renameGroup, groupName, addGroup, removeGroup } from './lib/groups.js';
@@ -270,8 +273,10 @@ const assistantView = {
     const pages = new Map(state.settings.pages.map((p) => [p.id, p.name]));
     return engine.widgets().filter((w) => registry.getType(w.type)).map((w) => {
       const r = results.get(w.id) || {};
+      const actions = actionList(registry.getType(w.type));
       return { id: w.id, service: registry.getType(w.type).name, title: w.title || registry.getType(w.type).name, page: pages.get(w.page) || undefined,
-        updated: r.updatedAt ? new Date(r.updatedAt).toISOString() : 'not yet', error: r.error || undefined, stale: r.stale || undefined };
+        updated: r.updatedAt ? new Date(r.updatedAt).toISOString() : 'not yet', error: r.error || undefined, stale: r.stale || undefined,
+        ...(actions.length ? { actions } : {}) };
     });
   },
   widget: (id) => {
@@ -284,7 +289,73 @@ const assistantView = {
   },
   system: () => ({ ...(discovery.system || {}), discovery: discovery.status }),
   bookmarks: () => (discovery.demo && !state.bookmarks.length ? demoBookmarks() : state.bookmarks).map((g) => ({ group: g.name, links: (g.links || []).map((l) => ({ title: l.title, url: l.url })) })),
+  widgetTypes: (search) => {
+    const q = String(search || '').trim().toLowerCase();
+    const all = registry.catalog().filter((t) => !q || `${t.id} ${t.name} ${t.category} ${t.description}`.toLowerCase().includes(q));
+    return all.slice(0, 15).map((t) => ({
+      id: t.id, name: t.name, category: t.category, about: t.description, views: t.views, sizes: t.sizes,
+      settings: t.fields.map((f) => ({ key: f.key, label: f.label, required: !!f.required, ...(f.type === 'secret' ? { secret: true } : {}), ...(f.options ? { choices: f.options.map((o) => o.value ?? o) } : {}) })),
+    })).concat(all.length > 15 ? [{ note: `${all.length - 15} more; search for something narrower.` }] : []);
+  },
+  // Changes: each returns a plan { title, detail, run } for the admin to approve. Nothing happens until run().
+  planAction: (widgetId, actionId, raw) => {
+    const w = engine.widgets().find((x) => x.id === widgetId);
+    const type = w && registry.getType(w.type);
+    if (!type) throw new Error(`No widget with id "${widgetId}". Use list_widgets for the ids.`);
+    const action = type.actions?.[actionId];
+    if (!action) throw new Error(`${type.name} has no action "${actionId}". Its actions: ${actionList(type).map((a) => a.id).join(', ') || 'none'}.`);
+    const args = cleanArgs(action, raw);
+    if (args instanceof Error) throw args;
+    return { title: action.describe(args), detail: w.title && w.title !== type.name ? `${w.title} (${type.name})` : type.name, run: () => engine.act(w.id, actionId, args) };
+  },
+  planAddWidget: (a) => {
+    const type = registry.getType(String(a.type || ''));
+    if (!type) throw new Error(`There is no widget type "${a.type}". Use find_widget_types.`);
+    const given = a.settings && typeof a.settings === 'object' && !Array.isArray(a.settings) ? a.settings : {};
+    const config = {};
+    for (const f of type.fields) {
+      if (!(f.key in given)) continue;
+      if (f.type === 'secret') throw new Error(`"${f.label}" is a key or password: the owner adds this card in Admin → Widgets and enters it there.`);
+      config[f.key] = given[f.key];
+    }
+    const missing = type.fields.filter((f) => f.required && f.type === 'secret');
+    if (missing.length) throw new Error(`${type.name} needs ${missing.map((f) => f.label).join(' and ')}, which only the owner can enter: add it in Admin → Widgets.`);
+    const page = typeof a.page === 'string' && a.page.trim() ? state.settings.pages.find((p) => p.name.toLowerCase() === a.page.trim().toLowerCase()) : null;
+    if (a.page && !page) throw new Error(`There is no page called "${a.page}". Pages: ${state.settings.pages.map((p) => p.name).join(', ') || 'just the one'}.`);
+    const body = { type: type.id, title: typeof a.title === 'string' ? a.title.trim().slice(0, 80) : '', view: a.view, size: a.size, page: page?.id || '', config, secrets: {} };
+    const { widget, errors } = validateWidget(body, type);
+    if (errors.length) throw new Error(errors.join('. '));
+    if (state.widgets.length >= 100) throw new Error('The dashboard already has the most widgets it can hold (100).');
+    const shown = type.fields.filter((f) => f.key in config && config[f.key] !== '' && config[f.key] != null).map((f) => `${f.label}: ${String(widget.config[f.key]).slice(0, 80)}`);
+    return {
+      title: `Add a “${widget.title || type.name}” card`,
+      detail: [type.name, type.views[widget.view], widget.size, page ? `on ${page.name}` : '', ...shown].filter(Boolean).join(' · '),
+      run: () => {
+        if (discovery.demo) return 'Added (demo mode, so it isn\'t saved).';
+        widget.order = state.widgets.reduce((m, x) => Math.max(m, (x.order ?? 0) + 1), 0);
+        state.widgets.push(widget);
+        persist();
+        return `Added the ${widget.title || type.name} card${page ? ` on ${page.name}` : ''}.`;
+      },
+    };
+  },
 };
+
+// Approvals for the assistant's changes: a card in the chat, answered with POST /api/assistant/confirm by a signed-in
+// admin. The answer waits; nobody answering in time, or closing the chat, counts as no.
+const APPROVAL_MS = 3 * 60_000;
+const approvals = new Map(); // id -> resolve(ok)
+function confirmer(emit, signal) {
+  return (plan) => new Promise((resolve) => {
+    const id = randomUUID();
+    const done = (ok, why) => { clearTimeout(timer); signal.removeEventListener('abort', onAbort); approvals.delete(id); emit({ t: 'decided', id, ok }); resolve({ ok, id, why }); };
+    const timer = setTimeout(() => done(false, 'timeout'), APPROVAL_MS);
+    const onAbort = () => done(false, 'stopped');
+    signal.addEventListener('abort', onAbort);
+    approvals.set(id, done);
+    emit({ t: 'confirm', id, title: String(plan.title).slice(0, 200), detail: String(plan.detail || '').slice(0, 400) });
+  });
+}
 // A few questions a minute per address, more when signed in: every question costs a model call.
 const assistantUse = new Map();
 function assistantRateOk(req) {
@@ -310,9 +381,12 @@ async function assistantChat(req, res) {
   const emit = (e) => { if (!res.writableEnded) res.write(`${JSON.stringify(e)}\n`); };
   const language = typeof body.language === 'string' && /^[a-z]{2}(-[A-Za-z]{2})?$/.test(body.language) ? body.language : undefined;
   try {
-    const system = assistant.systemPrompt({ title: state.settings.title, language, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined });
-    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit });
-    else await assistant.answer(cfg, { history, system, hf: assistantView, emit, signal: stop.signal });
+    // only a signed-in admin can approve changes, so only they get the tools that make them
+    const canAct = authed(req);
+    const confirm = canAct ? confirmer(emit, stop.signal) : null;
+    const system = assistant.systemPrompt({ title: state.settings.title, language, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined, canAct });
+    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit, confirm });
+    else await assistant.answer(cfg, { history, system, hf: assistantView, emit, signal: stop.signal, confirm, tools: [...assistant.TOOLS, ...assistant.ACTION_TOOLS] });
   } catch (e) {
     if (!e?.stopped) emit({ t: 'error', message: e instanceof Error && e.message ? e.message.slice(0, 400) : 'The assistant could not answer' });
   }
@@ -376,6 +450,14 @@ async function api(req, res, url) {
   }
 
   if (p === '/api/assistant' && m === 'POST') return assistantChat(req, res);
+  if (p === '/api/assistant/confirm' && m === 'POST') {
+    if (!authed(req)) return fail(res, 401, 'Sign in as an admin to approve changes');
+    const { id, approve } = await readJson(req);
+    const done = typeof id === 'string' ? approvals.get(id) : null;
+    if (!done) return fail(res, 404, 'That request is no longer waiting');
+    done(approve === true, approve === true ? '' : 'declined');
+    return send(res, 200, { ok: true });
+  }
 
   if (p === '/api/search/suggest' && m === 'GET') {
     if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');

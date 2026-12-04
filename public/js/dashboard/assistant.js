@@ -1,7 +1,7 @@
 // The assistant chat: a panel on the side of the dashboard that answers questions about the homelab.
 // The server does the work (lib/assistant.js); this streams its answer in, shows which things it looked at, and keeps
 // the conversation for this tab only (sessionStorage), so a reload keeps it and closing the tab forgets it.
-import { el } from '../common.js';
+import { el, api, toast } from '../common.js';
 import { $, st } from './state.js';
 import { t, lang } from '../i18n.js';
 
@@ -15,7 +15,13 @@ let busy = null; // AbortController of the answer being written
 let messages = load();
 
 function load() {
-  try { const v = JSON.parse(sessionStorage.getItem(KEY) || '[]'); return Array.isArray(v) ? v.filter((m) => m && typeof m.content === 'string') : []; }
+  try {
+    const v = JSON.parse(sessionStorage.getItem(KEY) || '[]');
+    if (!Array.isArray(v)) return [];
+    // a change still waiting when the page was left can't be approved any more: the server stopped waiting
+    for (const m of v) for (const a of m?.actions || []) if (a.state === 'pending') a.state = 'expired';
+    return v.filter((m) => m && typeof m.content === 'string');
+  }
   catch { return []; }
 }
 function save() { try { sessionStorage.setItem(KEY, JSON.stringify(messages.slice(-MAX_KEEP))); } catch { /* private mode */ } }
@@ -61,6 +67,38 @@ export function markdown(text) {
   return box;
 }
 
+// ---- approval cards: a change the assistant wants to make, shown in HomeFrost's words, run only after Approve ----
+const stateText = (s) => ({ approved: t('Approved'), declined: t('Declined'), expired: t('Not approved in time'), done: t('Done'), failed: t('Failed') })[s] || s;
+
+function actionCard(a) {
+  const card = el('div', `chat-action is-${a.state}`);
+  card.dataset.id = a.id;
+  const head = el('div', 'chat-action-head');
+  head.append(el('span', 'chat-action-icon', '✦'), el('strong', 'chat-action-title', a.title));
+  card.append(head);
+  if (a.detail) card.append(el('div', 'chat-action-detail', a.detail));
+  if (a.state === 'pending') {
+    const row = el('div', 'chat-action-buttons');
+    const yes = el('button', 'btn small', t('Approve'));
+    const no = el('button', 'btn ghost small', t('Decline'));
+    yes.type = 'button'; no.type = 'button';
+    const decide = async (approve) => {
+      yes.disabled = true; no.disabled = true;
+      try { await api('/api/assistant/confirm', { method: 'POST', body: { id: a.id, approve } }); }
+      catch (e) { yes.disabled = false; no.disabled = false; toast(e.message, true); }
+    };
+    yes.addEventListener('click', () => decide(true));
+    no.addEventListener('click', () => decide(false));
+    row.append(yes, no);
+    card.append(row);
+  } else {
+    const line = el('div', 'chat-action-state', stateText(a.state));
+    if (a.message) line.append(el('span', 'chat-action-msg', ` · ${a.message}`));
+    card.append(line);
+  }
+  return card;
+}
+
 // ---- drawing ----
 function bubble(m) {
   const b = el('div', `chat-msg ${m.role === 'user' ? 'me' : 'bot'}${m.error ? ' error' : ''}`);
@@ -71,6 +109,8 @@ function bubble(m) {
   }
   const body = el('div', 'chat-text');
   if (m.role === 'user') body.textContent = m.content; else body.append(markdown(m.content));
+  // a change comes before the words about it
+  if (m.actions?.length) { const box = el('div', 'chat-actions'); box.append(...m.actions.map(actionCard)); b.append(box); }
   b.append(body);
   return b;
 }
@@ -107,7 +147,7 @@ async function ask(question) {
   input.value = '';
   grow();
   messages.push({ role: 'user', content: q });
-  const reply = { role: 'assistant', content: '', tools: [] };
+  const reply = { role: 'assistant', content: '', tools: [], actions: [] };
   messages.push(reply);
   draw();
   const node = log.lastChild;
@@ -116,13 +156,21 @@ async function ask(question) {
   text.append(dots);
   busy = new AbortController();
   setBusy(true);
-  const history = messages.slice(0, -1).filter((m) => !m.error).map((m) => ({ role: m.role, content: m.content })).slice(-20);
+  // earlier changes go along as a line of text, so the model knows what was done or declined
+  const said = (m) => [m.content, ...(m.actions || []).map((a) => `[${a.title}: ${stateText(a.state)}${a.message ? ` (${a.message})` : ''}]`)].filter(Boolean).join('\n');
+  const history = messages.slice(0, -1).filter((m) => !m.error).map((m) => ({ role: m.role, content: said(m) })).slice(-20);
   let paint = 0;
   const repaint = () => {
     cancelAnimationFrame(paint);
     paint = requestAnimationFrame(() => {
       text.replaceChildren(markdown(reply.content));
       if (!reply.done) text.append(dots);
+      const cards = node.querySelector('.chat-actions');
+      if (reply.actions.length) {
+        const box = el('div', 'chat-actions');
+        box.append(...reply.actions.map(actionCard));
+        if (cards) cards.replaceWith(box); else text.before(box);
+      }
       const tools = node.querySelector('.chat-tools');
       if (reply.tools.length) {
         const used = el('div', 'chat-tools');
@@ -158,11 +206,14 @@ async function ask(question) {
         try { ev = JSON.parse(line); } catch { continue; }
         if (ev.t === 'text') reply.content += ev.v;
         else if (ev.t === 'tool') reply.tools.push(ev.label);
+        else if (ev.t === 'confirm') reply.actions.push({ id: ev.id, title: ev.title, detail: ev.detail, state: 'pending' });
+        else if (ev.t === 'decided') { const a = reply.actions.find((x) => x.id === ev.id); if (a) a.state = ev.ok ? 'approved' : a.state === 'pending' ? 'declined' : a.state; }
+        else if (ev.t === 'outcome') { const a = reply.actions.find((x) => x.id === ev.id); if (a) { a.state = ev.ok ? 'done' : 'failed'; a.message = ev.message; } }
         else if (ev.t === 'error') throw new Error(ev.message);
       }
       repaint();
     }
-    reply.content = reply.content.trim() || t('The assistant gave no answer.');
+    reply.content = reply.content.trim() || (reply.actions.length ? '' : t('The assistant gave no answer.'));
   } catch (e) {
     if (e.name === 'AbortError') reply.content = `${reply.content.trim()}${reply.content.trim() ? '\n\n' : ''}_${t('Stopped.')}_`;
     else { reply.content = e.message || t('The assistant could not answer'); reply.error = true; }

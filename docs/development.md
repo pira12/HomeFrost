@@ -217,6 +217,25 @@ export function render(body, d) {
 }
 ```
 
+### Actions (optional)
+
+A type can declare a few things its service can be asked to do. The assistant offers them to a signed-in admin, and each one runs only after the admin approves the card that describes it. `lib/widgets/actions.js` has the details and a helper for the common pause/resume pair:
+
+```js
+import { pauseResume } from '../actions.js';
+
+export default {
+  // …
+  actions: pauseResume({
+    what: 'downloads',                                   // "Pause downloads for 10 minutes"
+    pause: (ctx, minutes) => api(ctx, 'pause', minutes),  // minutes is undefined for "until resumed"
+    resume: (ctx) => api(ctx, 'resume'),
+  }),
+};
+```
+
+Each action is `{ label, params?, describe(args), run(ctx, args) }`. `ctx` is the same as in `fetch()` (with the widget's `http` client, `config` and `secrets`), so an action signs in the same way. `describe` turns the checked args into the sentence on the approval card, and `run` returns a short line saying what happened. Params are whole numbers with a `min` and `max`; HomeFrost checks them before anything is shown, and drops anything else the model sends. After an action the widget refreshes, so the card shows the new state. Test what each action sends (see `test/types/actions.test.js`).
+
 ### Local widget types
 
 A type that shows HomeFrost's own data, like the notes widget, defines `local({ widgetId, view, config, services })` instead of `fetch()`. It runs on every read instead of on a timer and must be fast. Its renderer receives `{ id, canEdit }` in the third argument, so it can offer editing to a signed-in admin.

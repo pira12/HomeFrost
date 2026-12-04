@@ -417,3 +417,18 @@ html[data-width="full"] { --page-width: none; }
 .chat-send.stop { background: var(--glass); color: var(--text); }
 @media (prefers-reduced-motion: reduce) { .chat-dots { animation: none; } }
 @media (max-width: 560px) { .chat { top: 8px; right: 8px; bottom: 8px; width: calc(100vw - 16px); } }
+
+/* the assistant's approval cards: what it wants to change, in HomeFrost's words */
+.chat-actions { display: flex; flex-direction: column; gap: 8px; margin-bottom: 10px; }
+.chat-action { padding: 12px 14px; border-radius: 14px; background: color-mix(in srgb, currentColor 7%, transparent); border: 1px solid color-mix(in srgb, currentColor 14%, transparent); }
+.chat-action.is-pending { border-color: color-mix(in srgb, var(--accent) 65%, transparent); box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent); }
+.chat-action-head { display: flex; align-items: baseline; gap: 8px; }
+.chat-action-icon { color: var(--accent); flex: none; }
+.chat-action-title { font-weight: 650; }
+.chat-action-detail { margin: 4px 0 0 22px; font-size: 13px; color: var(--text-2); }
+.chat-action-buttons { display: flex; gap: 8px; margin: 10px 0 0 22px; }
+.chat-action-state { margin: 6px 0 0 22px; font-size: 13px; font-weight: 600; }
+.chat-action-msg { font-weight: 400; color: var(--text-2); }
+.chat-action.is-done .chat-action-state, .chat-action.is-approved .chat-action-state { color: var(--ok); }
+.chat-action.is-failed .chat-action-state { color: var(--bad); }
+.chat-action.is-declined .chat-action-state, .chat-action.is-expired .chat-action-state { color: var(--text-2); }
