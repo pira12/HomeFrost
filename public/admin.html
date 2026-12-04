@@ -334,8 +334,8 @@
         <h2>Wall display</h2>
         <p class="muted">A full-screen page for a wall tablet or a spare monitor: the time, how your apps are doing, and the widgets of the pages you pick, taking turns. Nothing on it navigates away, the screen stays on (over https), it dims at night and the pointer hides. Open <a href="/wall" target="_blank" rel="noopener">/wall</a> on that screen; <code>/wall?page=&lt;page&gt;</code> keeps one page on it.</p>
         <div class="field"><span>Pages to show</span>
-          <div id="wall-pages" class="group-chips" role="group" aria-label="Pages to show on the wall"></div>
-          <small>The widgets on each ticked page show on the wall. None ticked: the first page.</small>
+          <div id="wall-pages" class="wall-pages" role="group" aria-label="Pages to show on the wall"></div>
+          <small>The widgets on each ticked page show on the wall. None ticked: the first page. A page can show only at certain hours, while something plays or downloads, while an app is down, or while a widget's value crosses a line (such as <code>badge</code> above 0); <b>Jump to it</b> turns to it as soon as it does. When no ticked page shows, the wall shows the first one that always does.</small>
         </div>
         <label class="field narrow"><span>Each page stays (seconds)</span><input class="input" type="number" name="every" min="10" max="3600" step="5"></label>
         <label class="row-toggle"><span>Show which apps are down<small>Needs status checks (Status &amp; alerts) or Docker discovery.</small></span><input type="checkbox" class="switch" name="status"></label>

@@ -1,6 +1,7 @@
 import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { initMore, fillMore } from './admin-more.js';
 import { initTheme, fillTheme } from './admin-theme.js';
+import { fillWallPages, readWallPages } from './admin-wall.js';
 import { api, resolveUrl, iconEl, el, applyWallpaper, toast } from './common.js';
 import { LANGUAGES } from './languages.js';
 import { initForms, fillable, savedForms, saveFailed, updateFolds } from './admin-forms.js';
@@ -513,18 +514,7 @@ function fillForms() {
     const wf = $('wall-form').elements;
     const w = s.wall;
     wf.every.value = w.every; wf.status.checked = w.status; wf.nightFrom.value = w.nightFrom; wf.nightTo.value = w.nightTo; wf.dim.value = w.dim;
-    const box = $('wall-pages');
-    const pages = s.pages.length ? s.pages : [{ id: '', name: 'Home' }];
-    box.replaceChildren(...pages.map((p) => {
-      const label = document.createElement('label');
-      const cb = document.createElement('input');
-      cb.type = 'checkbox'; cb.value = p.id; cb.checked = w.pages.includes(p.id) || (!p.id && !w.pages.length);
-      cb.disabled = !p.id;
-      const name = document.createElement('span');
-      name.textContent = p.name;
-      label.append(cb, name);
-      return label;
-    }));
+    fillWallPages(s);
   }
   if (fillable('css-form')) $('css-form').elements.customCss.value = s.customCss || '';
 
@@ -719,8 +709,8 @@ $('search-form').addEventListener('submit', (e) => {
 $('wall-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
-  const pages = [...$('wall-pages').querySelectorAll('input:checked')].map((c) => c.value).filter(Boolean);
-  saveSettings({ wall: { pages, every: Number(f.every.value), status: f.status.checked, nightFrom: f.nightFrom.value, nightTo: f.nightTo.value, dim: Number(f.dim.value) } });
+  const { pages, when } = readWallPages();
+  saveSettings({ wall: { pages, when, every: Number(f.every.value), status: f.status.checked, nightFrom: f.nightFrom.value, nightTo: f.nightTo.value, dim: Number(f.dim.value) } });
 });
 $('css-form').addEventListener('submit', (e) => {
   e.preventDefault();

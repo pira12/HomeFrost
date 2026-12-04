@@ -138,4 +138,29 @@ test.describe('wall display', () => {
     await expect(page.locator('#page-name')).toHaveText('Media');
     await saveSettings(page, { pages: [], wall: { pages: [], every: 60 } });
   });
+
+  test('pages that show only while something holds, and one that jumps in', async ({ page }) => {
+    await signIn(page);
+    const s = await saveSettings(page, { pages: [{ name: 'Home', groups: [] }, { name: 'Media', groups: ['Media'] }, { name: 'Quiet', groups: [] }] });
+    const [home, media, quiet] = s.settings.pages.map((p) => p.id);
+    // demo mode has something playing; nothing in it has a badge that high
+    await saveSettings(page, { wall: { pages: [home, media, quiet], every: 600, when: {
+      [media]: { show: 'playing', jump: true },
+      [quiet]: { show: 'widget', widgetId: 'demo-actual', path: 'badge', op: '>', value: 999999 },
+    } } });
+    await page.goto('/wall');
+    await expect(page.locator('#dots button')).toHaveCount(2);           // Quiet doesn't hold, so it isn't shown
+    await expect(page.locator('#page-name')).toHaveText('Media');        // it held from the start, and jumps in first
+
+    // the admin form shows the same
+    await page.goto('/admin');
+    await page.locator('[role=tab][data-tab="dashboard"]').click();
+    const row = (name) => page.locator('.wall-page-row', { has: page.locator('.wp-on', { hasText: new RegExp(`^${name}$`) }) });
+    await expect(row('Media').locator('.wp-show')).toHaveValue('playing');
+    await expect(row('Media').locator('.wp-jump-cb')).toBeChecked();
+    await expect(row('Quiet').locator('.wp-path')).toHaveValue('badge');
+    await expect(row('Quiet').locator('.wp-value')).toHaveValue('999999');
+    await expect(row('Home').locator('.wp-jump')).toBeHidden();
+    await saveSettings(page, { pages: [], wall: { pages: [], every: 60, when: {} } });
+  });
 });

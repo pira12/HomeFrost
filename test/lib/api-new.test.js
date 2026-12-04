@@ -248,7 +248,7 @@ test('wall display: served themed, its settings are saved and public', async () 
   assert.equal(save.status, 200);
   assert.equal(save.json.settings.wall.every, 30);
   const d = await call('GET', '/api/dashboard', { auth: false });
-  assert.deepEqual(d.json.settings.wall, { pages: [], every: 30, status: true, nightFrom: '21:15', nightTo: '07:00', dim: 50 });
+  assert.deepEqual(d.json.settings.wall, { pages: [], every: 30, status: true, nightFrom: '21:15', nightTo: '07:00', dim: 50, when: {} });
 });
 
 test('import: preview changes nothing, apply adds apps and bookmarks; admin only', async () => {

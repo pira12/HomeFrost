@@ -5,6 +5,10 @@
 //   /wall               takes turns with the pages chosen in the admin page (the first page if none)
 //   /wall?page=<id>     stays on that page: two screens can show two different pages
 //
+// A page can show only while something holds (Admin → Wall display → Show): at certain hours, while something
+// plays or downloads, while an app is down, or while a widget's value crosses a line. "Jump to it" turns to such a
+// page as soon as it starts to hold, unless someone is touching the screen.
+//
 // A touch holds the current page for two minutes and lifts the night dimming for one; swiping sideways or tapping
 // the dots at the bottom turns the page.
 import { api, el, iconEl, applyWallpaper, renderClock, setTimeFormat } from './common.js';
@@ -29,6 +33,7 @@ let turnedAt = Date.now();
 let shownKey = '';
 let lastHours = '';
 let refit = 0;
+let lastMinute = -1;
 
 const settings = () => data?.settings || {};
 const wall = () => settings().wall || { pages: [], every: 60, status: true, nightFrom: '22:00', nightTo: '07:00', dim: 80 };
@@ -36,7 +41,24 @@ const allPages = () => settings().pages || [];
 const firstPage = () => allPages()[0]?.id || '';
 const pageOf = (id) => (allPages().some((p) => p.id === id) ? id : firstPage());
 
-const turns = () => wallPages(allPages(), wall().pages, pinned);
+const turns = () => wallPages(allPages(), wall().pages, pinned, { when: wall().when || {}, ctx: { now: new Date(), apps: data?.apps || [], widgets } });
+
+// Which pages hold now, and whether one that should be jumped to has just started to. The wall follows the page on
+// screen by its id, so pages coming and going don't move it to another one.
+let current = null;          // the page id on screen
+let heldBefore = new Set();  // the pages that held last time (empty at first: a jump page that holds at start shows first)
+let lastSync = '';
+function sync() {
+  const list = turns();
+  const when = wall().when || {};
+  const fresh = list.find((id) => when[id]?.jump && !heldBefore.has(id));
+  heldBefore = new Set(list);
+  const key = JSON.stringify(list);
+  if (fresh && fresh !== current && Date.now() > heldUntil) { index = list.indexOf(fresh); screen = 0; turnedAt = Date.now(); }
+  else if (current !== null && list.includes(current)) index = list.indexOf(current);
+  else if (key !== lastSync) { index = 0; screen = 0; turnedAt = Date.now(); }
+  lastSync = key;
+}
 
 // ---------- the clock, the status line, night ----------
 function tick() {
@@ -46,6 +68,9 @@ function tick() {
   const w = wall();
   const dim = w.dim > 0 && isNight(now, w.nightFrom, w.nightTo) && Date.now() > liftedUntil ? w.dim / 100 : 0;
   $('night').style.opacity = String(dim);
+  // pages shown at certain hours come and go with the clock
+  const minute = now.getHours() * 60 + now.getMinutes();
+  if (data && minute !== lastMinute) { lastMinute = minute; const before = current; sync(); if (turns()[index] !== before) { drawDots(); drawWidgets(); } }
   if ((turns().length > 1 || screens.length > 1) && Date.now() > heldUntil && Date.now() - turnedAt >= w.every * 1000) advance(1);
 }
 
@@ -88,6 +113,7 @@ function drawWidgets() {
   const list = turns();
   if (index >= list.length) index = 0;
   const page = list[index];
+  current = page;
   const mine = widgets.filter((w) => pageOf(w.page) === page);
   const name = allPages().length > 1 ? allPages().find((p) => p.id === page)?.name || '' : '';
   $('page-name').textContent = name;
@@ -110,6 +136,7 @@ function show(i) {
   turnedAt = Date.now();
   if (next === index) return;
   screen = 0;
+  current = list[next];
   const section = $('widgets');
   const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
   index = next;
@@ -193,6 +220,7 @@ async function load() {
   }
 }
 function shown() {
+  sync();
   drawStatus();
   drawDots();
   drawWidgets();

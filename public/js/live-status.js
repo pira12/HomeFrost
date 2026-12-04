@@ -6,7 +6,7 @@
 // Transmission, Deluge, SABnzbd, NZBGet). Then how many apps are up, the server's CPU, memory and storage (with
 // "Show server info" on), the weather and the next thing on the calendar. Hover, focus or tap one for its details.
 import { el, iconEl, resolveUrl, formatUptime, formatBytes } from './common.js';
-import { isDown } from './status-summary.js';
+import { isDown, MEDIA, DOWNLOADS } from './conditions.js';
 import { fmt } from './widgets/format.js';
 import { weatherIcon } from './widgets/weather.js';
 import { locale, t } from './i18n.js';
@@ -15,8 +15,6 @@ const NS = 'http://www.w3.org/2000/svg';
 const R = 15;                       // ring radius in a 36×36 box
 const C = 2 * Math.PI * R;
 const MAX_DOWN = 3;                 // down apps shown as icons; the rest become "+N"
-const MEDIA = new Set(['plex', 'jellyfin', 'emby', 'tautulli']);
-const DOWNLOADS = new Set(['qbittorrent', 'transmission', 'deluge', 'sabnzbd', 'nzbget']);
 // what the pill is drawn from: the /api/dashboard answer, the widget list, and whether down apps link to the app
 let src = { data: null, widgets: [], links: true };
 

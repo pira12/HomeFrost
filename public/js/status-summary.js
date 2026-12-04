@@ -1,8 +1,9 @@
 // One line on how the apps are doing, from their status checks and container states: "All 23 apps are up" or
 // "Plex and Sonarr are down". Used under the dashboard's greeting and on the wall display.
 import { t } from './i18n.js';
+import { isDown } from './conditions.js';
 
-export const isDown = (a) => a.state === 'stopped' || a.state === 'error' || (!!a.status && !a.status.up);
+export { isDown };
 
 export function statusSummary(apps) {
   if (!Array.isArray(apps)) return null;

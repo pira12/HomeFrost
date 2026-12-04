@@ -145,7 +145,8 @@ test.describe('assistant', () => {
     await expect(card.locator('.chat-action-detail')).toContainText('badge above');
     await card.getByRole('button', { name: 'Approve' }).click();
     await expect(card).toContainText('demo mode');
-    await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('you\'d get a message'); // finished writing
+    await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('you\'d get a message');
+    await expect(page.locator('#chat .chat-dots')).toHaveCount(0); // finished writing: a new question is taken
     await input.fill('/rules');
     await page.keyboard.press('Enter');
     await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('no rules yet'); // demo mode saved nothing
