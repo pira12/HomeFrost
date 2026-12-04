@@ -12,6 +12,7 @@ import { hourOptions } from './theme.js';
 import { renderWidgets } from './widgets/host.js';
 import { locale, t, translatePage } from './i18n.js';
 import { statusSummary } from './status-summary.js';
+import { renderLiveStatus } from './live-status.js';
 import { isNight, wallPages } from './wall-logic.js';
 
 const $ = (id) => document.getElementById(id);
@@ -52,9 +53,11 @@ function drawStatus() {
   const s = $('status');
   const box = $('attention');
   const sum = wall().status ? statusSummary(data?.apps) : null;
-  // with apps down, the strip below says which; the line up top is for when all is well
-  s.textContent = sum && !sum.down.length ? sum.text : '';
-  if (sum) s.dataset.state = sum.state; else delete s.dataset.state;
+  // the ring gauges, as on the dashboard (down apps don't link away from the wall); the strip below names what's down
+  s.textContent = '';
+  delete s.dataset.state;
+  if (wall().status) renderLiveStatus($('sys'), { data, widgets, links: false });
+  else $('sys').classList.add('hidden');
   if (!sum || !sum.down.length) { box.classList.add('hidden'); box.replaceChildren(); return; }
   box.replaceChildren(el('h2', null, t('Needs attention')), ...sum.down.slice(0, 12).map((a) => {
     const item = el('span', 'wd-down');
@@ -178,19 +181,32 @@ async function load() {
     const [d, w] = await Promise.all([api('/api/dashboard'), api('/api/widgets')]);
     data = d;
     widgets = Array.isArray(w.widgets) ? w.widgets : [];
+    shown();
     document.title = `${d.settings.title || t('Home')} · ${t('Wall display')}`;
     applyWallpaper(d.settings);
     const hours = JSON.stringify(hourOptions(d.settings));
     if (hours !== lastHours) { lastHours = hours; setTimeFormat(hourOptions(d.settings)); shownKey = ''; }
-    drawStatus();
-    drawDots();
-    drawWidgets();
-    tick();
   } catch (e) {
     if (e.status === 401) { location.href = '/admin?next=/wall'; return; }
     $('status').textContent = t('Can\'t reach the server right now ({error}). Retrying…', { error: e.message });
     $('status').dataset.state = 'error';
   }
+}
+function shown() {
+  drawStatus();
+  drawDots();
+  drawWidgets();
+  tick();
+}
+// Only the widgets changed (a live update): no need to ask for the rest.
+async function loadWidgets() {
+  try { const w = await api('/api/widgets'); widgets = Array.isArray(w.widgets) ? w.widgets : []; if (data) shown(); } catch { /* the next poll tries again */ }
+}
+// New CPU/RAM/storage numbers: move the rings.
+function setSystemStats(v) {
+  if (!data?.system || !v || typeof v !== 'object') return;
+  data.system.live = { cpu: v.cpu ?? null, memory: v.memory ?? null, storage: v.storage ?? null };
+  drawStatus();
 }
 
 // ---------- touch, the pointer, links, keeping the screen on ----------
@@ -233,7 +249,19 @@ async function keepAwake() {
   translatePage();
   active();
   load();
-  setInterval(load, 15000);
+  // Live updates, as on the dashboard: changes show at once; polling stays as a safety net (every 15 s without the
+  // live connection, every minute with it).
+  let poll = setInterval(load, 15000);
+  const pollEvery = (ms) => { clearInterval(poll); poll = setInterval(load, ms); };
+  if ('EventSource' in window) {
+    const live = new EventSource('/api/live');
+    let behind = false;
+    live.addEventListener('open', () => { pollEvery(60000); if (behind) { behind = false; load(); } });
+    live.addEventListener('error', () => { behind = true; pollEvery(15000); });
+    live.addEventListener('dashboard', () => load());
+    live.addEventListener('widgets', () => loadWidgets());
+    live.addEventListener('system', (e) => { try { setSystemStats(JSON.parse(e.data)); } catch { /* ignore a bad event */ } });
+  }
   setInterval(tick, 1000);
   keepAwake();
   document.addEventListener('visibilitychange', () => { if (!document.hidden) { load(); keepAwake(); } });

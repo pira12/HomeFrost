@@ -107,6 +107,10 @@ test.describe('wall display', () => {
     await expect(page.locator('#clock')).not.toHaveText(/^\s*$/);
     await expect(page.locator('#attention')).toBeVisible();
     await expect(page.locator('#attention')).toContainText('qBittorrent');
+    // the ring gauges from the dashboard, without links away from the wall
+    await expect(page.locator('#sys .live-item.is-apps')).toBeVisible();
+    await expect(page.locator('#sys .live-item.is-down').first()).toBeVisible();
+    await expect(page.locator('#sys a')).toHaveCount(0);
     await expect(page.locator('#widgets .w-card').first()).toBeVisible();
     const link = page.locator('#widgets a[href^="http"]').first();
     if (await link.count()) {

@@ -41,3 +41,11 @@ html, body.wd-body { height: 100%; overflow: hidden; }
 .wd-body.is-idle, .wd-body.is-idle * { cursor: none !important; }
 
 @media (prefers-reduced-motion: reduce) { .wd-widgets, .wd-night { transition: none; } }
+
+/* the status pill, bigger: read from across the room */
+.wd-right { display: flex; flex-direction: column; align-items: flex-end; gap: 6px; min-width: 0; max-width: 100%; }
+.wd-sys { zoom: 1.2; }
+@media (min-height: 800px) and (min-width: 1000px) { .wd-sys { zoom: 1.5; } }
+.wd-sys.hidden { display: none; }
+.wd-sys .live-item { cursor: default; }
+.wd-status:empty { display: none; }

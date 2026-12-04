@@ -388,13 +388,13 @@ The conversation is kept for the browser tab only: a reload keeps it, closing th
 
 ## Wall display
 
-Open `/wall` on a wall tablet or a spare monitor for a page made to be read from across the room: a big clock and the date, a line saying whether all your apps are up (or a strip naming the ones that are down), and the widgets of the pages you pick, sized to fill the screen. Set it up under **Dashboard → Wall display**:
+Open `/wall` on a wall tablet or a spare monitor for a page made to be read from across the room: a big clock and the date, the dashboard's ring gauges (apps that are down, what's playing and downloading, apps up, CPU, memory, storage, the weather and what's next on the calendar), a strip naming the apps that are down, and the widgets of the pages you pick, sized to fill the screen. Set it up under **Dashboard → Wall display**:
 
 - **Pages to show**: the widgets on each ticked page show on the wall, and the pages take turns. None ticked shows the first page. `/wall?page=<page id>` keeps one page on a screen, so two screens can show two different pages.
 - **Each page stays**: how long, in seconds. A page with more widgets than fit is shrunk a little, and whatever still doesn't fit becomes extra screens that take turns too.
 - **Night**: from and until when it dims, and how dark (0 never dims).
 
-On the wall nothing navigates away: links in widgets don't open. A touch holds the current page for two minutes and brightens a dimmed screen for one; swipe sideways (or use the arrow keys) to turn the page, or tap the dots at the bottom. The pointer hides after a few seconds, and the × in the corner (shown when you move the mouse, or `Esc`) goes back to the dashboard. The wall asks the browser to keep the screen on; browsers only allow that over https or on localhost, so over plain http set the tablet's own screen timeout instead.
+Like the dashboard, the wall hears about changes at once (an app going down, a widget's new numbers) rather than on its next refresh. On the wall nothing navigates away: links in widgets don't open, and tapping a gauge shows its details. A touch holds the current page for two minutes and brightens a dimmed screen for one; swipe sideways (or use the arrow keys) to turn the page, or tap the dots at the bottom. The pointer hides after a few seconds, and the × in the corner (shown when you move the mouse, or `Esc`) goes back to the dashboard. The wall asks the browser to keep the screen on; browsers only allow that over https or on localhost, so over plain http set the tablet's own screen timeout instead.
 
 With **Require sign-in** on, sign in once on the tablet; it comes back to the wall afterwards. For a kiosk: Fully Kiosk Browser on Android, **Add to Home Screen** plus Guided Access on an iPad, or `chromium --kiosk https://homefrost.example.com/wall` on a Linux box.
 
