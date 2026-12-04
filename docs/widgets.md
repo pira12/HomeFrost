@@ -138,6 +138,8 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 
 Next to the hand-made widgets, HomeFrost has a catalog of **116 more services**, adapted from [Valet](https://github.com/askvalet/valet) (MIT licensed). Each one shows the handful of numbers that matter for that service (queue sizes, transfer rates, devices online, disk use, …) in one card: up to two numbers at the small size, four at medium and eight at large. They are in the same picker as the other widgets, under their category.
 
+A share of a whole (disk, memory, CPU) is drawn as a ring gauge, a state (the WAN is *Up*, the array is *Started*) as a coloured label, and on medium and large cards each number gets a small line chart of how it moved over the last six hours. HomeFrost keeps that history in memory, so the charts start empty after a restart and fill in as the widget refreshes. **Proxmox Backup Server**, **Kopia** and **Duplicati** also have a **Backups** view: every backup job with when it last worked, failed jobs first, and jobs that missed their schedule (no success for twice their interval, or a day and a half) marked as overdue.
+
 **Media** (25): Atsumeru, Bazarr, BookLore, BookOrbit, Calibre-Web, Channels DVR, Dispatcharr, FileFlows, HDHomeRun, Jellystat, Maintainerr, Medusa, Mylar3, Ombi, PhotoPrism, Readarr, Sportarr, Stash, Suwayomi, Tdarr, Tracearr, Tube Archivist, Unmanic, xTeVe, Your Spotify
 
 **Downloads** (10): autobrr, Download Station, Flood, Jackett, pyLoad, qui, ruTorrent, slskd, Watchtower, What's Up Docker

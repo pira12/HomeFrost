@@ -392,4 +392,12 @@ export default {
   "Read a widget": "Widget gelezen",
   "Checked the server": "Server bekeken",
   "Looked at the bookmarks": "Bladwijzers bekeken",
+  "Running now": "Loopt nu",
+  "Failed {time}": "Mislukt {time}",
+  "Never backed up": "Nog nooit geback-upt",
+  "Overdue: last backup {time}": "Te laat: laatste back-up {time}",
+  "Last backup {time}": "Laatste back-up {time}",
+  "Need attention": "Vragen aandacht",
+  "Backups OK": "Back-ups in orde",
+  "{label}: {from} a few hours ago, {to} now": "{label}: {from} een paar uur geleden, nu {to}",
 };

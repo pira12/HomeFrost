@@ -392,4 +392,12 @@ export default {
   "Read a widget": "Widget gelesen",
   "Checked the server": "Server geprüft",
   "Looked at the bookmarks": "Lesezeichen angesehen",
+  "Running now": "Läuft gerade",
+  "Failed {time}": "Fehlgeschlagen {time}",
+  "Never backed up": "Noch nie gesichert",
+  "Overdue: last backup {time}": "Überfällig: letzte Sicherung {time}",
+  "Last backup {time}": "Letzte Sicherung {time}",
+  "Need attention": "Brauchen Aufmerksamkeit",
+  "Backups OK": "Sicherungen in Ordnung",
+  "{label}: {from} a few hours ago, {to} now": "{label}: vor ein paar Stunden {from}, jetzt {to}",
 };

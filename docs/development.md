@@ -204,7 +204,7 @@ Field types: `url`, `text`, `secret`, `number`, `boolean`, `select`, `textarea` 
 
 ### 2. The browser half: `public/js/widgets/example.js`
 
-Export a `render(body, data, { size, view })` function. Build the view with the helpers in `kit.js` (`stats`, `rows`, `meter`, `progress`, `empty`…) so it matches the other widgets.
+Export a `render(body, data, { size, view })` function. Build the view with the helpers in `kit.js` (`stats`, `rows`, `meter`, `progress`, `ring`, `sparkline`, `chip`, `empty`…) so it matches the other widgets.
 
 ```js
 import { stats } from './kit.js';
@@ -302,6 +302,8 @@ git clone --depth 1 https://github.com/askvalet/valet /tmp/valet
 node scripts/import-valet-catalog.js /tmp/valet
 npm test
 ```
+
+The renderer draws a stat with a `pct` as a ring gauge and a word with a `tone` ("Up") as a status chip. Every number also gets a recent history (`lib/widgets/trends.js`, in memory, six hours), which medium and large cards draw as a line chart. An entry with `backups` gets a Backups view as well.
 
 When a catalog service deserves more (several views, posters, actions), write a hand-made type with the same id: it replaces the catalog entry.
 
