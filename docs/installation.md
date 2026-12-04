@@ -161,6 +161,8 @@ To reach HomeFrost from the internet:
 
 With `TRUST_PROXY=1`, HomeFrost uses the last `X-Forwarded-For` entry (the address your proxy saw) for login rate limiting. Only set it when HomeFrost can be reached **through the proxy alone**; otherwise a client could pick its own address. Session cookies get the `Secure` flag when the request arrived over HTTPS.
 
+**Live updates** use one long-lived connection per open dashboard (`GET /api/live`, Server-Sent Events). Traefik, Caddy and Nginx Proxy Manager pass it through as they are. With plain nginx, HomeFrost's `X-Accel-Buffering: no` header already turns buffering off for it; if you set a short `proxy_read_timeout`, keep it above 30 seconds (HomeFrost sends a keep-alive every 25). If the connection can't stay open, the dashboard simply checks for changes every 15 seconds.
+
 ## Docker access
 
 HomeFrost only needs to **list** containers. Giving it the Docker socket itself would hand it full control of Docker, and with that of the whole host, even when the socket is mounted `:ro` (that only protects the file, not the API behind it). That's why the included compose file puts [docker-socket-proxy](https://github.com/Tecnativa/docker-socket-proxy) in between, with only `CONTAINERS=1`: it allows reading the container list and refuses everything else, including every change.

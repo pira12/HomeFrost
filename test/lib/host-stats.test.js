@@ -14,6 +14,9 @@ test('host stats are fractions, and a second call within a few seconds is served
   for (const k of ['cpu', 'memory', 'storage']) assert.ok(frac(b[k]), `${k} = ${b[k]}`);
 });
 
-test('demo mode has steady sample numbers', async () => {
-  assert.deepEqual(await hostStats({ demo: true }), { cpu: 0.12, memory: 0.28, storage: 0.65 });
+test('demo mode has sample numbers, the CPU drifting a little', async () => {
+  const a = await hostStats({ demo: true, now: 0 });
+  assert.deepEqual(a, { cpu: 0.12, memory: 0.28, storage: 0.65 });
+  const b = await hostStats({ demo: true, now: 14_000 });
+  assert.ok(b.cpu !== a.cpu && b.cpu >= 0.06 && b.cpu <= 0.18);
 });

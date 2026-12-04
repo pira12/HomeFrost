@@ -33,6 +33,7 @@ import { siteIcon } from './lib/siteicon.js';
 import { readDashboard } from './lib/importer.js';
 import * as assistant from './lib/assistant.js';
 import { hostStats } from './lib/host-stats.js';
+import { LiveHub } from './lib/live.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -341,6 +342,26 @@ const assistantView = {
   },
 };
 
+// Live updates (GET /api/live): open dashboards hear at once when apps, their status or a widget change.
+const liveHub = new LiveHub({
+  snapshot: {
+    // what /api/dashboard shows, without the numbers that tick by themselves (uptime, load, CPU/RAM/storage)
+    dashboard: () => {
+      const { uptime, load, ...sys } = discovery.system || {};
+      return JSON.stringify([publicView(state.settings), withStatus(allApps({ includeHidden: false })), state.bookmarks, state.settings.showSystem ? sys : null, state.admin ? 1 : 0]);
+    },
+    widgets: () => {
+      const results = engine.results();
+      return JSON.stringify(engine.widgets().map((w) => { const r = results.get(w.id) || {}; return [w.id, w.title, w.size, w.view, w.page, w.order, r.data, r.error, r.badge, r.stale]; }));
+    },
+  },
+  stats: async () => (state.settings.showSystem && discovery.system ? hostStats({ demo: discovery.demo }) : null),
+  touch: () => {
+    statusChecker.touch();
+    if (state.settings.showWidgets !== false || engine.widgets().some((w) => w.badgeApp)) engine.touch();
+  },
+});
+
 // Approvals for the assistant's changes: a card in the chat, answered with POST /api/assistant/confirm by a signed-in
 // admin. The answer waits; nobody answering in time, or closing the chat, counts as no.
 const APPROVAL_MS = 3 * 60_000;
@@ -447,6 +468,12 @@ async function api(req, res, url) {
       admin,
       assistant: assistantAllowed(req),
     });
+  }
+
+  if (p === '/api/live' && m === 'GET') {
+    if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
+    if (!liveHub.handle(req, res, SECURITY_HEADERS)) return fail(res, 503, 'Too many open dashboards');
+    return;
   }
 
   if (p === '/api/assistant' && m === 'POST') return assistantChat(req, res);
@@ -946,4 +973,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => console.log(`[homefrost] listening on :${PORT}${discovery.demo ? ' (demo mode)' : ''}`));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveHistory(); server.close(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveHistory(); liveHub.close(); server.close(); process.exit(0); });

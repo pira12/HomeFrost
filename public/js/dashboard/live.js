@@ -98,3 +98,10 @@ export function renderLive() {
   box.title = details;
   box.setAttribute('aria-label', details ? `${t('Live status')}: ${details}` : t('Live status'));
 }
+
+/** New CPU/RAM/storage numbers from the live connection: moves the rings without reloading the dashboard. */
+export function setSystemStats(v) {
+  if (!st.data?.system || !v || typeof v !== 'object') return;
+  st.data.system.live = { cpu: v.cpu ?? null, memory: v.memory ?? null, storage: v.storage ?? null };
+  renderLive();
+}
