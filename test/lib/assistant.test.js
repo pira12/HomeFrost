@@ -280,3 +280,10 @@ test('cardsFor: a widget it read shows live, so does the list of apps; errors an
   assert.deepEqual(cardsFor('list_apps', { search: 'son' }, {}), []);
   assert.deepEqual(cardsFor('system_stats', {}, {}), []);
 });
+
+test('demo mode answers with the form of address', async () => {
+  const emit = collect();
+  const demoHf = { ...acting([]), widgets: () => [{ id: 'w1', title: 'Pi-hole', actions: [{ id: 'pause' }] }] };
+  await demoAnswer({ history: [{ role: 'user', content: 'Pause ads for 5 min' }], hf: demoHf, emit, confirm: async () => ({ ok: true, id: 'd1' }), address: 'sir' });
+  assert.equal(emit.text(), 'Taken care of, sir.');
+});

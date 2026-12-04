@@ -34,6 +34,7 @@
       <label class="field hidden" id="confirm-field"><span>Confirm password</span>
         <input class="input" id="confirm" type="password" autocomplete="new-password">
       </label>
+      <div id="address-setup" class="hidden"></div>
       <p id="auth-error" class="error hidden" role="alert"></p>
       <button class="btn wide" id="auth-submit" type="submit">Sign in</button>
       <a class="btn ghost wide hidden" id="sso-btn" href="/api/auth/oidc/start?next=/admin">Sign in with single sign-on</a>
@@ -245,6 +246,7 @@
         <h2>General</h2>
         <p class="muted">Title, language and how the dashboard is laid out.</p>
         <label class="field"><span>Dashboard title</span><input class="input" name="title" maxlength="60"></label>
+        <div id="address-look"></div>
         <label class="row-toggle"><span>Open apps in a new tab</span><input type="checkbox" class="switch" name="openInNewTab"></label>
         <label class="row-toggle"><span>Show server info</span><input type="checkbox" class="switch" name="showSystem"></label>
         <label class="row-toggle"><span>Show widgets</span><input type="checkbox" class="switch" name="showWidgets"></label>

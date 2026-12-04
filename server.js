@@ -1,4 +1,5 @@
 // Butler — self-hosted, auto-discovering dashboard. Zero dependencies (Node 22.4+).
+import { cleanAddress } from './public/js/address.js';
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -481,8 +482,8 @@ async function assistantChat(req, res) {
     // only a signed-in admin can approve changes, so only they get the tools that make them
     const canAct = authed(req);
     const confirm = canAct ? confirmer(emit, stop.signal) : null;
-    const system = assistant.systemPrompt({ title: state.settings.title, language, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined, canAct });
-    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit, confirm });
+    const system = assistant.systemPrompt({ title: state.settings.title, address: state.settings.address, language, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined, canAct });
+    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit, confirm, address: state.settings.address });
     else await assistant.answer(cfg, { history, system, hf: assistantView, emit, signal: stop.signal, confirm, tools: [...assistant.TOOLS, ...assistant.ACTION_TOOLS] });
   } catch (e) {
     if (!e?.stopped) emit({ t: 'error', message: e instanceof Error && e.message ? e.message.slice(0, 400) : 'The assistant could not answer' });
@@ -503,9 +504,9 @@ const telegramChat = new TelegramChat({
     const cfg = assistantConfig();
     let said = '';
     const emit = (e) => { if (e.t === 'text') said += e.v; else if (e.t === 'error') throw new Error(e.message); };
-    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit });
+    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit, address: state.settings.address });
     else {
-      const system = `${assistant.systemPrompt({ title: state.settings.title, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined })}\nThis chat is in Telegram: plain text, short answers. Changes (pausing, adding widgets, rules) are made in the dashboard.`;
+      const system = `${assistant.systemPrompt({ title: state.settings.title, address: state.settings.address, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined })}\nThis chat is in Telegram: plain text, short answers. Changes (pausing, adding widgets, rules) are made in the dashboard.`;
       await assistant.answer(cfg, { history, system, hf: assistantView, emit, tools: assistant.TOOLS });
     }
     return said;
@@ -666,6 +667,7 @@ async function api(req, res, url) {
       return fail(res, 400, `Use at least ${auth.MIN_PASSWORD} characters.`);
     }
     state.admin = await auth.hashPassword(body.password);
+    if ('address' in body) state.settings.address = cleanAddress(body.address);   // how Butler will address you
     persist();
     auth.throttleClear(ip);
     const token = auth.createSession();

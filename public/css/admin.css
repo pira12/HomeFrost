@@ -342,3 +342,16 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .wp-path { width: 9em !important; }
 .wp-value { width: 6em !important; }
 .wp-jump { display: inline-flex; align-items: center; gap: 6px; font-size: 13px; cursor: pointer; }
+
+/* how Butler addresses you: a row of choices, and your own words */
+.address-pick { border: 0; margin: 0 0 14px; padding: 0; min-width: 0; display: grid; gap: 8px; }
+.address-pick legend { padding: 0; margin-bottom: 8px; font-size: 14px; font-weight: 600; }
+.address-options { display: flex; flex-wrap: wrap; gap: 6px; }
+.address-options label { position: relative; cursor: pointer; }
+.address-options input { position: absolute; opacity: 0; inset: 0; margin: 0; cursor: pointer; }
+.address-options span { display: inline-block; padding: 7px 13px; border-radius: 999px; border: 1px solid var(--rim-low); background: var(--glass); font-size: 14px; }
+.address-options input:checked + span { background: var(--accent); border-color: transparent; color: #fff; }
+.address-options input:focus-visible + span { outline: 2px solid var(--accent); outline-offset: 2px; }
+.address-pick small { font-size: 12.5px; }
+.address-pick .input[hidden] { display: none; }
+.auth .address-pick { text-align: left; }

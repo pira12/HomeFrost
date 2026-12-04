@@ -1,6 +1,7 @@
 // The assistant chat: a panel on the side of the dashboard that answers questions about the homelab.
 // The server does the work (lib/assistant.js); this streams its answer in, shows which things it looked at, and keeps
 // the conversation for this tab only (sessionStorage), so a reload keeps it and closing the tab forgets it.
+import { spoken } from '../address.js';
 import { el, api, toast, iconEl, resolveUrl } from '../common.js';
 import { mountWidget } from '../widgets/host.js';
 import { isDown, MEDIA, DOWNLOADS } from '../conditions.js';
@@ -272,7 +273,8 @@ function suggestions() {
   mark.alt = '';
   const h = new Date().getHours();
   const hello = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
-  box.append(mark, el('p', 'chat-greet', t('{greeting}. How may I help?', { greeting: hello })));
+  const you = spoken(st.data?.settings?.address, t);
+  box.append(mark, el('p', 'chat-greet', t('{greeting}. How may I help?', { greeting: you ? `${hello}, ${you}` : hello })));
   box.append(el('p', 'chat-hello', st.data?.admin
     ? t('Ask about your apps and services, or ask me to pause one. I only change something after you approve it.')
     : t('Ask about your apps and services. I can look, not change anything.')));

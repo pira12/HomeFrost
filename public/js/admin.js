@@ -1,3 +1,4 @@
+import { addressPicker } from './admin-address.js';
 import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { initMore, fillMore } from './admin-more.js';
 import { initTheme, fillTheme } from './admin-theme.js';
@@ -46,6 +47,9 @@ async function boot() {
   showAuth(s.needsSetup);
 }
 
+const setupAddress = addressPicker($('address-setup'), 'addressSetup');
+setupAddress.set('');
+
 function showAuth(setup) {
   $('panel').classList.add('hidden');
   $('auth').classList.remove('hidden');
@@ -53,6 +57,7 @@ function showAuth(setup) {
   $('auth-sub').textContent = setup ? 'Create the admin password. You\'ll only do this once.' : 'Enter your admin password.';
   $('code-field').classList.toggle('hidden', !setup);
   $('confirm-field').classList.toggle('hidden', !setup);
+  $('address-setup').classList.toggle('hidden', !setup);
   $('pw-label').textContent = setup ? 'New password' : 'Password';
   $('password').autocomplete = setup ? 'new-password' : 'current-password';
   $('auth-submit').textContent = setup ? 'Create password' : 'Sign in';
@@ -71,7 +76,7 @@ $('auth-form').addEventListener('submit', async (e) => {
     if (setup) {
       if (password.length < 10) throw new Error('Use at least 10 characters.');
       if (password !== $('confirm').value) throw new Error('The passwords don\'t match.');
-      await api('/api/setup', { method: 'POST', body: { code: $('code').value.trim(), password } });
+      await api('/api/setup', { method: 'POST', body: { code: $('code').value.trim(), password, address: setupAddress.get() } });
     } else {
       await api('/api/login', { method: 'POST', body: { password } });
     }
@@ -521,6 +526,7 @@ function fillForms() {
   if (fillable('look-form')) {
     const lk = $('look-form').elements;
     lk.title.value = s.title;
+    lookAddress.set(s.address);
     lk.openInNewTab.checked = s.openInNewTab;
     lk.showSystem.checked = s.showSystem;
     lk.showWidgets.checked = s.showWidgets !== false;
@@ -720,11 +726,13 @@ function reloadCustomCss() {
   const link = document.querySelector('link[href^="/custom.css"]');
   if (link) link.href = `/custom.css?v=${Date.now()}`;
 }
+const lookAddress = addressPicker($('address-look'), 'addressLook');
 $('look-form').addEventListener('submit', (e) => {
   e.preventDefault();
   const f = e.target.elements;
   saveSettings({
     title: f.title.value.trim(),
+    address: lookAddress.get(),
     openInNewTab: f.openInNewTab.checked,
     showSystem: f.showSystem.checked,
     showWidgets: f.showWidgets.checked,

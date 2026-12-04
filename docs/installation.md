@@ -133,7 +133,7 @@ docker compose up -d --build
 
 ## First start and the setup code
 
-On first start Butler has no admin password. So that nobody else on your network can claim the admin account, it prints a **one-time setup code** to its log, and the admin page asks for that code before you choose a password.
+On first start Butler has no admin password. So that nobody else on your network can claim the admin account, it prints a **one-time setup code** to its log, and the admin page asks for that code before you choose a password. There you also pick **how Butler addresses you**: sir, madam, my lord, my lady, master, your own words ("Master James") or no title. Change it later under **Admin → Dashboard → General**.
 
 If you prefer, set `ADMIN_PASSWORD` (10 or more characters) for the first start instead. The password is hashed and stored; you can remove the variable afterwards.
 

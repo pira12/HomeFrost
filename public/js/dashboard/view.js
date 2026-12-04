@@ -1,4 +1,5 @@
 // Loading the dashboard and drawing it: the clock, the groups, bookmarks, and what the current page and search show.
+import { spoken } from '../address.js';
 import { api, el, applyWallpaper, sortGroups, setTimeFormat, renderClock, toast } from '../common.js';
 import { hourOptions } from '../theme.js';
 import { $, st } from './state.js';
@@ -20,7 +21,9 @@ export function tick() {
   const now = new Date();
   renderClock($('clock'), now, { seconds: !!st.data?.settings?.clockSeconds });
   const h = now.getHours();
-  const hello = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  const greeting = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  const you = spoken(st.data?.settings?.address, t);
+  const hello = you ? `${greeting}, ${you}` : greeting;
   // how the apps are doing is in the status pill (live.js), not in words here
   const node = $('hello');
   if (node.textContent !== hello) node.textContent = hello;

@@ -6,7 +6,10 @@
 .clock { margin: 0; font-family: var(--clock-font, var(--font)); font-size: clamp(56px, 9vw, 96px); font-weight: var(--clock-weight, 200); letter-spacing: -0.04em; line-height: 0.95; font-variant-numeric: tabular-nums; }
 .clock .ampm { font-size: 0.38em; letter-spacing: 0; margin-left: 0.15em; font-weight: max(400, var(--clock-weight, 200)); opacity: .8; }
 .hello { margin: 10px 0 0; font-size: 20px; font-weight: 500; color: var(--text-2); }
-.top-right { display: flex; align-items: center; gap: 12px; }
+/* top right: the status pill, with the buttons under it */
+.top-right { display: flex; flex-direction: column; align-items: flex-end; gap: 12px; align-self: flex-start; max-width: 100%; }
+.top-right .sys { max-width: 100%; }
+.top-buttons { display: flex; align-items: center; gap: 12px; }
 
 /* search */
 .search-wrap { position: relative; margin-bottom: 36px; z-index: 5; }
@@ -164,10 +167,10 @@ html.is-loaded .tile, html.is-loaded .bm-group, html.is-loaded .w-card { animati
 
 @media (max-width: 640px) {
   .top { align-items: flex-start; }
-  /* the status pill gets a row of its own, under the buttons, with its rings spread out evenly */
-  .top-right { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  /* the status pill gets a row of its own, above the buttons, with its rings spread out evenly */
+  .top-right { width: 100%; }
   .top-right .icon-btn { flex: none; }
-  .top-right .sys { order: 1; flex: 1 0 100%; padding-inline: 6px; }
+  .top-right .sys { align-self: stretch; padding-inline: 6px; }
   .top-right .sys .live-item { flex: 1 1 0; width: auto; min-width: 44px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .tile { flex-direction: column; text-align: center; padding: 18px 10px 14px; }
@@ -485,3 +488,6 @@ a.chat-apps-row:hover { background: var(--glass-hover); }
 .chat-action.is-failed .chat-action-state { color: var(--bad); }
 .chat-action.is-declined .chat-action-state, .chat-action.is-expired .chat-action-state { color: var(--text-2); }
 @media (max-width: 560px) { .chat-action { flex-wrap: wrap; } .chat-action-buttons { width: 100%; justify-content: flex-end; } }
+
+/* on a photo, the greeting sits on a frosted chip so it stays readable over trees, sky or anything else */
+html[data-wall="custom"] .top .hello { display: inline-block; padding: 5px 14px; margin-top: 14px; border-radius: 999px; font-size: 18px; color: var(--text); background: var(--glass); border: 1px solid var(--rim-low); backdrop-filter: blur(18px) saturate(1.3); -webkit-backdrop-filter: blur(18px) saturate(1.3); }

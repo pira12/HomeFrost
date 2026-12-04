@@ -446,4 +446,9 @@ export default {
   "Thinking": "Aan het denken",
   "Why is {app} down?": "Waarom is {app} offline?",
   "{greeting}. How may I help?": "{greeting}. Waarmee kan ik helpen?",
+  "sir": "meneer",
+  "madam": "mevrouw",
+  "my lord": "heer",
+  "my lady": "vrouwe",
+  "master": "meester",
 };

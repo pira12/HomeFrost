@@ -446,4 +446,9 @@ export default {
   "Thinking": "Denkt nach",
   "Why is {app} down?": "Warum ist {app} offline?",
   "{greeting}. How may I help?": "{greeting}. Womit kann ich helfen?",
+  "sir": "mein Herr",
+  "madam": "gnädige Frau",
+  "my lord": "Mylord",
+  "my lady": "Mylady",
+  "master": "junger Herr",
 };
