@@ -260,6 +260,13 @@ function assistantConfig() {
   if (a.enabled) return a;
   return discovery.demo ? { enabled: true, provider: 'demo', access: 'everyone', notes: '' } : null;
 }
+// The models a chat may pick from: the default first. Demo mode offers two made-up ones, so the menu can be tried.
+function assistantModels() {
+  const a = assistantConfig();
+  if (!a) return [];
+  if (a.provider === 'demo') return ['demo-large', 'demo-small'];
+  return a.models?.length ? [a.model, ...a.models] : [];
+}
 function assistantAllowed(req) {
   const a = assistantConfig();
   if (!a) return false;
@@ -399,7 +406,8 @@ async function assistantChat(req, res) {
   const history = assistant.cleanHistory(body.messages);
   if (!history) return fail(res, 400, 'Ask something first');
   if (!assistantRateOk(req)) return fail(res, 429, 'Too many questions for now. Try again in a few minutes.');
-  const cfg = assistantConfig();
+  const picked = typeof body.model === 'string' && assistantModels().includes(body.model) ? body.model : null;
+  const cfg = { ...assistantConfig(), ...(picked ? { model: picked } : {}) };
   res.writeHead(200, { ...SECURITY_HEADERS, 'Cache-Control': 'no-store', 'Content-Type': 'application/x-ndjson; charset=utf-8', 'X-Accel-Buffering': 'no' });
   const stop = new AbortController();
   res.on('close', () => { if (!res.writableEnded) stop.abort(); });
@@ -471,6 +479,7 @@ async function api(req, res, url) {
       needsSetup: !state.admin,
       admin,
       assistant: assistantAllowed(req),
+      assistantModels: assistantAllowed(req) ? assistantModels() : [],
       serviceSearch: serviceSearchAllowed(req),
     });
   }

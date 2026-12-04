@@ -341,12 +341,20 @@ Nothing changes until you approve it. The chat shows a card with exactly what wi
 
 It can't restart or delete anything, and it never enters keys or passwords: for a widget that needs an API key it tells you to add it under **Admin → Widgets**. Actions use the widget's own address and login, so a service needs a widget on the dashboard before the assistant can pause it.
 
+**In the chat:**
+
+- Type **`/`** for commands: `/status`, `/downloads`, `/playing`, `/new` (a new chat) and `/help`. Signed in, `/pause pi-hole 10` and `/resume downloads` ask for those changes (you still approve them).
+- Type **`@`** and a few letters to name an app or a widget exactly, as the dashboard calls it: "is @Sonarr stuck?".
+- With **other models** set (below), a menu at the top switches between them; each device remembers its choice.
+- The **microphone** button dictates a question, and it is asked when you stop talking. It uses the browser's speech recognition, which works over https (or on `localhost`); note that Chrome and Edge send the audio to their maker's servers to turn it into text, while Safari can do it on the device. The **speaker** button reads answers aloud with the device's own voices.
+
 Set it up under **Admin → Dashboard → Assistant**. (Running from a checkout rather than Docker? Run `npm ci` once to install the Anthropic SDK that the Claude connection uses.)
 
 | Setting | |
 |---|---|
 | Model server | **OpenAI-compatible**: Ollama, llama.cpp, LM Studio, vLLM, LocalAI, OpenRouter or OpenAI. **Anthropic**: Claude. |
 | Model | For Ollama, a model that supports tool calling, such as `qwen3:8b` or `llama3.1:8b`. For Anthropic, empty means Claude Opus 5.5 (`claude-opus-5-5`); `claude-sonnet-5-5` and `claude-haiku-5-5` are faster and cheaper. |
+| Other models | Optional, separated by commas: more models on the same server to switch to in the chat, such as a small fast one and a big one. The model above is the default. |
 | Address | The OpenAI-compatible API, ending in `/v1`: `http://ollama:11434/v1`, `http://192.168.1.5:1234/v1` (LM Studio), `https://openrouter.ai/api/v1`, `https://api.openai.com/v1`. Empty for Anthropic. |
 | API key | Only when the server asks for one. It stays on the server, and is only ever sent to the server it was entered for: changing the model server or address removes it. |
 | Who may use it | **Only when signed in** (the default), or **everyone who can see the dashboard**. Without sign-in each address gets 20 questions per 10 minutes. |

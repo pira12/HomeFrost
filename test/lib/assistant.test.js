@@ -202,6 +202,15 @@ test('settings: a saved key never follows a change of model server or address', 
   assert.equal(applySettings(defaults().settings, { assistant: { access: 'world' } }).settings.assistant.access, 'admin');
 });
 
+test('settings: other models to switch to, without the default or repeats', () => {
+  let s = defaults().settings;
+  ({ settings: s } = applySettings(s, { assistant: { model: 'qwen3:8b', models: 'qwen3:32b, qwen3:8b,  llama3.2 ,qwen3:32b,' } }));
+  assert.deepEqual(s.assistant.models, ['qwen3:32b', 'llama3.2']);
+  ({ settings: s } = applySettings(s, { assistant: { model: 'llama3.2' } }));
+  assert.deepEqual(s.assistant.models, ['qwen3:32b'], 'the new default leaves the list');
+  assert.equal(applySettings(s, { assistant: { models: Array.from({ length: 20 }, (_, i) => `m${i}`) } }).settings.assistant.models.length, 8);
+});
+
 // ---- changes, with approval ----
 import { ACTION_TOOLS } from '../../lib/assistant.js';
 

@@ -423,7 +423,7 @@ function fillForms() {
   if (fillable('assistant-form')) {
     const af = $('assistant-form').elements;
     const a = s.assistant;
-    af.enabled.checked = a.enabled; af.provider.value = a.provider; af.model.value = a.model; af.baseUrl.value = a.baseUrl;
+    af.enabled.checked = a.enabled; af.provider.value = a.provider; af.model.value = a.model; af.models.value = (a.models || []).join(', '); af.baseUrl.value = a.baseUrl;
     af.access.value = a.access; af.notes.value = a.notes;
     secretInput(af.apiKey, a.apiKeySet, '');
     assistantHelp();
@@ -615,7 +615,7 @@ function assistantHelp() {
   $('assistant-url-help').textContent = h.url;
   $('assistant-key-help').textContent = `${h.key} A saved key is only sent to the server it was entered for: changing the model server or address removes it.`;
 }
-const readAssistant = (f) => ({ enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), baseUrl: f.baseUrl.value.trim(), apiKey: f.apiKey.value.trim(), access: f.access.value, notes: f.notes.value });
+const readAssistant = (f) => ({ enabled: f.enabled.checked, provider: f.provider.value, model: f.model.value.trim(), models: f.models.value, baseUrl: f.baseUrl.value.trim(), apiKey: f.apiKey.value.trim(), access: f.access.value, notes: f.notes.value });
 $('assistant-form').addEventListener('change', (e) => {
   if (e.target.name !== 'provider') return;
   // another kind of server: its own address and model, and the key field starts empty

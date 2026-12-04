@@ -74,6 +74,63 @@ test.describe('assistant', () => {
     await expect(page.locator('#chat .chat-msg.bot').last()).toContainText('widgets on the dashboard');
   });
 
+  test('/ commands, @ names and the model menu', async ({ page }) => {
+    const errors = collectErrors(page);
+    await page.goto('/');
+    await expect(page.locator('.tile').first()).toBeVisible();
+    await page.locator('#ask').click();
+    const chat = page.locator('#chat');
+    const input = chat.locator('.chat-input');
+    const menu = chat.locator('.chat-menu');
+    await input.pressSequentially('/');
+    await expect(menu).toBeVisible();
+    await expect(menu.locator('.chat-menu-title', { hasText: '/status' })).toBeVisible();
+    await expect(menu.locator('.chat-menu-title', { hasText: '/pause' })).toHaveCount(0); // signed out: no changes
+    await input.pressSequentially('he');
+    await expect(menu.locator('.chat-menu-item')).toHaveCount(1);
+    await page.keyboard.press('Enter');
+    await expect(chat.locator('.chat-msg.bot').last()).toContainText('Commands:');
+    await expect(chat.locator('.chat-msg.bot').last()).toContainText('/downloads');
+
+    // the model menu: the pick goes along with the question
+    const pick = chat.locator('.chat-model');
+    await expect(pick.locator('option')).toHaveText(['demo-large', 'demo-small']);
+    await pick.selectOption('demo-small');
+    const sent = page.waitForRequest((r) => r.url().endsWith('/api/assistant'));
+    await input.fill('/downloads');
+    await page.keyboard.press('Enter');
+    expect((await sent).postDataJSON()).toMatchObject({ model: 'demo-small' });
+    await expect(chat.locator('.chat-msg.me').last()).toHaveText('What is downloading right now?');
+    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-tool').first()).toBeVisible();
+    // the help answer stays on screen but is not sent to the model
+    expect((await sent).postDataJSON().messages.some((m) => m.content.includes('Commands:'))).toBe(false);
+
+    await input.pressSequentially('is @son');
+    await expect(menu.locator('.chat-menu-title').first()).toHaveText('Sonarr');
+    await page.keyboard.press('Tab');
+    await expect(input).toHaveValue('is @Sonarr ');
+    await expect(menu).toBeHidden();
+    await page.reload();
+    await page.locator('#ask').click();
+    await expect(page.locator('#chat .chat-model')).toHaveValue('demo-small'); // remembered on this device
+    expect(errors).toEqual([]);
+  });
+
+  test('signed in, /pause asks for what to pause first', async ({ page }) => {
+    await signIn(page);
+    await page.goto('/');
+    await page.locator('#ask').click();
+    const input = page.locator('#chat .chat-input');
+    await input.pressSequentially('/pa');
+    await expect(page.locator('#chat .chat-menu-title').first()).toHaveText(/^\/pause /);
+    await page.keyboard.press('Enter');
+    await expect(input).toHaveValue('/pause ');
+    await input.pressSequentially('pi-hole 10');
+    await page.keyboard.press('Enter');
+    await expect(page.locator('#chat .chat-msg.me').last()).toHaveText('Pause pi-hole for 10 minutes');
+    await expect(page.locator('#chat .chat-action')).toBeVisible(); // the demo assistant asks for approval
+  });
+
   test('admin: the settings card saves, and keeps the key out of the page', async ({ page }) => {
     await signIn(page);
     await page.goto('/admin#dashboard');

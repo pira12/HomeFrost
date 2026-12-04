@@ -4,14 +4,22 @@
 import { el, api, toast } from '../common.js';
 import { $, st } from './state.js';
 import { t, lang } from '../i18n.js';
+import { attachMenu, parseCommand, helpText, canListen, canSpeak, micButton, speak, stopSpeaking } from './chat-input.js';
 
 const KEY = 'hf-assistant';
+const MODEL_KEY = 'hf-assistant-model';
+const SPEAK_KEY = 'hf-assistant-speak';
+const remember = (k, v) => { try { if (v == null) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch { /* private mode */ } };
+const recall = (k) => { try { return localStorage.getItem(k); } catch { return null; } };
 const MAX_KEEP = 40;
 let panel = null;
 let log = null;
 let input = null;
 let sendBtn = null;
 let busy = null; // AbortController of the answer being written
+let menu = null;
+let modelPick = null;
+let speakOn = recall(SPEAK_KEY) === '1';
 let messages = load();
 
 function load() {
@@ -117,7 +125,10 @@ function bubble(m) {
 
 function suggestions() {
   const box = el('div', 'chat-intro');
-  box.append(el('p', 'chat-hello', t('Ask about your apps and services. I can look, not change anything.')));
+  box.append(el('p', 'chat-hello', st.data?.admin
+    ? t('Ask about your apps and services, or ask me to pause one. I only change something after you approve it.')
+    : t('Ask about your apps and services. I can look, not change anything.')));
+  box.append(el('p', 'chat-tip', t('Type / for commands, @ to name an app or a widget.')));
   const chips = el('div', 'chat-chips');
   for (const q of [t('Is anything down?'), t('What is downloading right now?'), t('How is the server doing?')]) {
     const c = el('button', 'chat-chip', q);
@@ -144,6 +155,7 @@ function setBusy(on) {
 async function ask(question) {
   const q = String(question || '').trim();
   if (!q || busy) return;
+  stopSpeaking();
   input.value = '';
   grow();
   messages.push({ role: 'user', content: q });
@@ -158,7 +170,7 @@ async function ask(question) {
   setBusy(true);
   // earlier changes go along as a line of text, so the model knows what was done or declined
   const said = (m) => [m.content, ...(m.actions || []).map((a) => `[${a.title}: ${stateText(a.state)}${a.message ? ` (${a.message})` : ''}]`)].filter(Boolean).join('\n');
-  const history = messages.slice(0, -1).filter((m) => !m.error).map((m) => ({ role: m.role, content: said(m) })).slice(-20);
+  const history = messages.slice(0, -1).filter((m) => !m.error && !m.local).map((m) => ({ role: m.role, content: said(m) })).slice(-20);
   let paint = 0;
   const repaint = () => {
     cancelAnimationFrame(paint);
@@ -184,7 +196,7 @@ async function ask(question) {
     const res = await fetch('/api/assistant', {
       method: 'POST', credentials: 'same-origin', signal: busy.signal,
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ messages: history, language: lang }),
+      body: JSON.stringify({ messages: history, language: lang, ...(modelPick?.value ? { model: modelPick.value } : {}) }),
     });
     if (!res.ok) {
       let msg = '';
@@ -214,6 +226,7 @@ async function ask(question) {
       repaint();
     }
     reply.content = reply.content.trim() || (reply.actions.length ? '' : t('The assistant gave no answer.'));
+    if (speakOn && reply.content) speak(reply.content);
   } catch (e) {
     if (e.name === 'AbortError') reply.content = `${reply.content.trim()}${reply.content.trim() ? '\n\n' : ''}_${t('Stopped.')}_`;
     else { reply.content = e.message || t('The assistant could not answer'); reply.error = true; }
@@ -226,6 +239,38 @@ async function ask(question) {
     draw();
     input.focus();
   }
+}
+
+// ---- commands: some are answered here, the rest become a question ----
+function runCommand(command, args = '') {
+  input.value = '';
+  grow();
+  if (command.local === 'new') { if (busy) busy.abort(); messages = []; save(); draw(); return; }
+  if (command.local === 'help') { messages.push({ role: 'assistant', content: helpText(), local: true }); save(); draw(); return; }
+  const q = command.prompt(args);
+  if (!q) { input.value = `/${command.name} `; grow(); toast(t('Add what to {command}, for example /{command} {example}', { command: command.name, example: command.args.split(' ')[0] }), true); return; }
+  ask(q);
+}
+
+function submit() {
+  if (busy) return;
+  const c = parseCommand(input.value);
+  if (c) runCommand(c.command, c.args); else ask(input.value);
+}
+
+// a speaker; the sound waves show only while answers are read aloud (CSS)
+function speakerIcon() {
+  const ns = 'http://www.w3.org/2000/svg';
+  const s = document.createElementNS(ns, 'svg');
+  s.setAttribute('viewBox', '0 0 24 24');
+  s.setAttribute('aria-hidden', 'true');
+  for (const [d, cls] of [['M4 9h4l5-4v14l-5-4H4z', ''], ['M16.5 8.5a5 5 0 0 1 0 7', 'wave'], ['M19 6a8.5 8.5 0 0 1 0 12', 'wave']]) {
+    const p = document.createElementNS(ns, 'path');
+    p.setAttribute('d', d);
+    if (cls) p.setAttribute('class', cls);
+    s.append(p);
+  }
+  return s;
 }
 
 // ---- the panel ----
@@ -245,6 +290,27 @@ function build() {
   close.title = t('Close');
   close.setAttribute('aria-label', t('Close'));
   close.addEventListener('click', () => toggle(false));
+  const models = Array.isArray(st.data?.assistantModels) ? st.data.assistantModels : [];
+  if (models.length > 1) {
+    modelPick = el('select', 'chat-model');
+    modelPick.setAttribute('aria-label', t('Model'));
+    modelPick.title = t('Model');
+    for (const m of models) { const o = el('option', null, m); o.value = m; modelPick.append(o); }
+    const saved = recall(MODEL_KEY);
+    if (saved && models.includes(saved)) modelPick.value = saved;
+    modelPick.addEventListener('change', () => remember(MODEL_KEY, modelPick.value === models[0] ? null : modelPick.value));
+    head.append(modelPick);
+  }
+  if (canSpeak()) {
+    const voice = el('button', 'chat-speak');
+    voice.append(speakerIcon());
+    voice.type = 'button';
+    const label = () => (speakOn ? t('Stop reading answers aloud') : t('Read answers aloud'));
+    const sync = () => { voice.setAttribute('aria-pressed', String(speakOn)); voice.title = label(); voice.setAttribute('aria-label', label()); voice.classList.toggle('on', speakOn); };
+    voice.addEventListener('click', () => { speakOn = !speakOn; remember(SPEAK_KEY, speakOn ? '1' : null); if (!speakOn) stopSpeaking(); sync(); });
+    sync();
+    head.append(voice);
+  }
   head.append(clear, close);
   log = el('div', 'chat-log');
   log.setAttribute('aria-live', 'polite');
@@ -255,14 +321,18 @@ function build() {
   input.setAttribute('aria-label', t('Ask anything about your homelab'));
   input.addEventListener('input', grow);
   input.addEventListener('keydown', (e) => {
+    if (menu?.handleKey(e)) return;
     if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); form.requestSubmit(); }
     if (e.key === 'Escape') toggle(false);
   });
   sendBtn = el('button', 'btn chat-send', t('Send'));
   sendBtn.type = 'submit';
-  form.append(input, sendBtn);
+  form.append(input);
+  if (canListen()) form.append(micButton(input, (text, problem) => { if (problem) toast(problem, true); else if (text) submit(); }));
+  form.append(sendBtn);
+  menu = attachMenu(input, { run: (command) => runCommand(command) });
   // Enter sends; while an answer is being written it waits, and only the Stop button stops it
-  form.addEventListener('submit', (e) => { e.preventDefault(); if (!busy) ask(input.value); });
+  form.addEventListener('submit', (e) => { e.preventDefault(); submit(); });
   sendBtn.addEventListener('click', (e) => { if (busy) { e.preventDefault(); busy.abort(); } });
   panel.append(head, log, form);
   document.body.append(panel);
@@ -279,7 +349,7 @@ export function toggle(open, question) {
   if (show) {
     if (question) ask(question);
     setTimeout(() => input.focus(), 0);
-  } else $('ask').focus();
+  } else { stopSpeaking(); $('ask').focus(); }
 }
 
 export const available = () => !!st.data?.assistant;

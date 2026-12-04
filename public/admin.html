@@ -301,7 +301,7 @@
 
       <form class="card glass" id="assistant-form">
         <div class="card-head">
-          <div><h2>Assistant</h2><p class="muted">A chat on the dashboard (the ✦ button, or <kbd>Ctrl</kbd>+<kbd>K</kbd> and type a question) that answers questions like “is anything down?” or “what's downloading?”. It looks at your apps, the widgets' latest data and the server; it can't change anything, and never sees your keys or passwords. What you ask, and what it looks up, goes to the model server you pick here.</p></div>
+          <div><h2>Assistant</h2><p class="muted">A chat on the dashboard (the ✦ button, or <kbd>Ctrl</kbd>+<kbd>K</kbd> and type a question) that answers questions like “is anything down?” or “what's downloading?”. It looks at your apps, the widgets' latest data and the server, and never sees your keys or passwords. Signed in, you can also ask it to pause or resume a service, add a widget or set up a rule; it only does that after you approve the exact change. What you ask, and what it looks up, goes to the model server you pick here.</p></div>
           <input type="checkbox" class="switch" name="enabled" aria-label="Turn on the assistant">
         </div>
         <div class="two">
@@ -313,6 +313,7 @@
           </label>
           <label class="field"><span>Model</span><input class="input" name="model" spellcheck="false" autocomplete="off"><small id="assistant-model-help"></small></label>
         </div>
+        <label class="field"><span>Other models to choose from</span><input class="input" name="models" spellcheck="false" autocomplete="off"><small>Optional, separated by commas: other models on the same server. The chat then has a menu to switch, for a quick answer from a small model or a harder question for a big one. The model above is the default.</small></label>
         <label class="field"><span>Address</span><input class="input" name="baseUrl" spellcheck="false" autocomplete="off"><small id="assistant-url-help"></small></label>
         <label class="field"><span>API key</span><input class="input" name="apiKey" type="password" autocomplete="off"><small id="assistant-key-help"></small></label>
         <label class="field"><span>Who may use it</span>
