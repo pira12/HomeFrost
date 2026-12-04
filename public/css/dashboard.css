@@ -7,10 +7,29 @@
 .clock .ampm { font-size: 0.38em; letter-spacing: 0; margin-left: 0.15em; font-weight: max(400, var(--clock-weight, 200)); opacity: .8; }
 .hello { margin: 10px 0 0; font-size: 20px; font-weight: 500; color: var(--text-2); }
 .top-right { display: flex; align-items: center; gap: 12px; }
-.sys { display: flex; align-items: center; gap: 18px; padding: 12px 20px; border-radius: 999px; font-size: 13px; }
-.sys .host { display: flex; align-items: center; gap: 8px; font-weight: 650; }
-.sys .stat { color: var(--text-2); white-space: nowrap; }
-.sys .stat b { color: var(--text); font-weight: 600; }
+/* status pill: ring gauges for down apps, apps up, CPU, memory and storage (dashboard/live.js) */
+.sys { display: flex; align-items: flex-start; gap: 4px; padding: 8px 12px 6px; border-radius: 22px; max-width: 100%; overflow-x: auto; scrollbar-width: none; }
+.sys::-webkit-scrollbar { display: none; }
+.live-item { display: flex; flex-direction: column; align-items: center; gap: 3px; width: 54px; flex: none; padding: 2px 0; border-radius: 12px; color: inherit; text-decoration: none; }
+a.live-item { transition: background .15s; }
+a.live-item:hover { background: color-mix(in srgb, currentColor 9%, transparent); }
+a.live-item:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.live-ring { position: relative; width: 36px; height: 36px; flex: none; --ring: var(--ok); }
+.live-ring[data-state="warn"] { --ring: var(--warn); }
+.live-ring[data-state="error"] { --ring: var(--bad); }
+.live-ring svg { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); overflow: visible; }
+.live-track { fill: none; stroke: color-mix(in srgb, currentColor 16%, transparent); stroke-width: 2.6; }
+.live-fill { fill: none; stroke: var(--ring); stroke-width: 2.6; stroke-linecap: round; filter: drop-shadow(0 0 3px color-mix(in srgb, var(--ring) 55%, transparent)); transition: stroke-dasharray .6s ease; }
+.live-mid { position: absolute; inset: 0; display: grid; place-items: center; font-size: 12px; font-weight: 650; font-variant-numeric: tabular-nums; letter-spacing: -0.02em; }
+.live-mid .app-icon.small { width: 24px; height: 24px; border-radius: 50%; }
+.live-mid .app-icon.small img { inset: 4px; width: calc(100% - 8px); height: calc(100% - 8px); }
+.live-mid .app-icon.small .mono { font-size: 11px; }
+.live-label { max-width: 100%; font-size: 10.5px; font-weight: 500; color: var(--text-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.live-item.is-down .live-label { color: var(--text); }
+.live-sep { width: 1px; align-self: stretch; margin: 6px 4px 16px; background: color-mix(in srgb, currentColor 18%, transparent); flex: none; }
+.sys.has-down .is-down .live-ring { animation: live-pulse 2.4s ease-in-out infinite; }
+@keyframes live-pulse { 50% { filter: drop-shadow(0 0 6px color-mix(in srgb, var(--bad) 70%, transparent)); } }
+@media (prefers-reduced-motion: reduce) { .sys.has-down .is-down .live-ring { animation: none; } .live-fill { transition: none; } }
 
 /* search */
 .search-wrap { position: relative; margin-bottom: 36px; z-index: 5; }
@@ -168,7 +187,11 @@ html.is-loaded .tile, html.is-loaded .bm-group, html.is-loaded .w-card { animati
 
 @media (max-width: 640px) {
   .top { align-items: flex-start; }
-  .sys .stat.opt { display: none; }
+  /* the status pill gets a row of its own, under the buttons, with its rings spread out evenly */
+  .top-right { width: 100%; flex-wrap: wrap; justify-content: flex-end; }
+  .top-right .icon-btn { flex: none; }
+  .top-right .sys { order: 1; flex: 1 0 100%; padding-inline: 6px; }
+  .top-right .sys .live-item { flex: 1 1 0; width: auto; min-width: 44px; }
   .grid { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .tile { flex-direction: column; text-align: center; padding: 18px 10px 14px; }
   .tile .meta { width: 100%; }
@@ -336,8 +359,6 @@ html[data-width="full"] { --page-width: none; }
 .is-editing #groups > .group[data-span="1"] .group-remove::before { content: "✕"; font-size: 12px; font-weight: 700; }
 
 /* ---------- status line under the greeting ---------- */
-.hello-status { white-space: nowrap; }
-.hello-status[data-state="error"] { color: var(--bad); }
 
 /* ---------- command palette (Ctrl+K / ⌘K) ---------- */
 .palette { position: fixed; inset: 0; z-index: 200; display: flex; justify-content: center; align-items: flex-start; padding: min(14vh, 120px) 16px 16px; background: rgba(0, 0, 0, 0.32); }

@@ -29,6 +29,7 @@ import { renameGroup, groupName, addGroup, removeGroup } from './lib/groups.js';
 import { siteIcon } from './lib/siteicon.js';
 import { readDashboard } from './lib/importer.js';
 import * as assistant from './lib/assistant.js';
+import { hostStats } from './lib/host-stats.js';
 
 const PORT = Number(process.env.PORT || 7575);
 const TRUST_PROXY = process.env.TRUST_PROXY === '1';
@@ -367,7 +368,7 @@ async function api(req, res, url) {
       settings: publicView(state.settings),
       apps: withStatus(allApps({ includeHidden: false })),
       bookmarks: (discovery.demo && !state.bookmarks.length ? demoBookmarks() : [...state.bookmarks]).sort((a, b) => a.order - b.order || a.name.localeCompare(b.name)),
-      system: state.settings.showSystem ? discovery.system : null,
+      system: state.settings.showSystem && discovery.system ? { ...discovery.system, live: await hostStats({ demo: discovery.demo }) } : null,
       needsSetup: !state.admin,
       admin,
       assistant: assistantAllowed(req),

@@ -294,6 +294,8 @@ The theme is applied before the page draws, so the dashboard never flashes the d
 
 Under **Dashboard → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, where **widgets** go (above the apps, or in a column left or right of them on wide screens), the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
 
+**Show server info** fills the status pill at the top right with ring gauges for the CPU, memory and storage use of the machine HomeFrost runs on (storage is the disk holding `/data`; memory counts the ZFS cache as free). Apps that are down and how many apps are up appear in the same pill whenever status checks or containers say so, even with server info off.
+
 ### Custom CSS
 
 For anything the theme editor doesn't cover, **Look → Custom CSS** is loaded after HomeFrost's own styles on the dashboard and the admin page (up to 20,000 characters). The design uses CSS variables you can override, for example:

@@ -37,10 +37,19 @@ test.describe('command palette', () => {
     await expect(page).toHaveURL(/\/wall$/);
   });
 
-  test('the greeting says how the apps are doing', async ({ page }) => {
+  test('the status pill shows how the apps and the server are doing', async ({ page }) => {
     await page.goto('/');
-    await expect(page.locator('.hello-status')).toHaveAttribute('data-state', 'error');
-    await expect(page.locator('.hello-status')).toContainText('down');
+    const pill = page.locator('#sys');
+    await expect(pill).toBeVisible();
+    // demo mode has apps that are down: each is its own red ring, before the apps and server rings
+    const down = pill.locator('.live-item.is-down');
+    await expect(down.first()).toBeVisible();
+    await expect(down.first()).toHaveAttribute('title', /is down/);
+    await expect(pill.locator('.is-apps .live-ring')).toHaveAttribute('data-state', 'error');
+    await expect(pill.locator('.live-label', { hasText: 'CPU' })).toBeVisible();
+    await expect(pill.locator('.live-label', { hasText: 'Storage' })).toBeVisible();
+    // and the greeting is just a greeting
+    await expect(page.locator('#hello')).not.toContainText('down');
   });
 });
 
@@ -67,6 +76,7 @@ test.describe('wall display', () => {
     await saveSettings(page, { wall: { pages: ids, every: 600 } }); // slow enough not to turn by itself mid-test
     await page.goto('/wall');
     await expect(page.locator('#dots button')).toHaveCount(2);
+    await expect(page.locator('#page-name')).toHaveText('Home'); // drawn, so the keys are listened to
     await page.keyboard.press('ArrowRight');
     await expect(page.locator('#dots button').nth(1)).toHaveAttribute('aria-current', 'true');
     await page.goto(`/wall?page=${ids[1]}`);

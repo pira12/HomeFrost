@@ -3,13 +3,13 @@ import { api, el, applyWallpaper, sortGroups, setTimeFormat, renderClock, toast 
 import { hourOptions } from '../theme.js';
 import { $, st } from './state.js';
 import { currentPage, pageName, pageOfGroup, renderPages } from './pages.js';
-import { bookmarkCard, byOrder, renderSystem, shapeOf, tile, updateLive } from './tiles.js';
+import { bookmarkCard, byOrder, shapeOf, tile, updateLive } from './tiles.js';
+import { renderLive } from './live.js';
 import { applySpans, resizeGrip } from './layout.js';
 import { addGroupInline, folderTile, removeGroupAsk, renameGroupInline, setFoldButton, toggleFolder } from './groups.js';
 import { applyBadges, fillGroupPickers, renderWidgetsForPage } from './widgets.js';
 import { looksLikeUrl, q } from './search.js';
 import { locale, t } from '../i18n.js';
-import { statusSummary } from '../status-summary.js';
 
 let lastHours = '{}';
 let lastJson = '';
@@ -21,32 +21,23 @@ export function tick() {
   renderClock($('clock'), now, { seconds: !!st.data?.settings?.clockSeconds });
   const h = now.getHours();
   const hello = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
-  const sum = statusSummary(st.data?.apps);
-  const key = `${hello}|${sum?.text}`;
+  // how the apps are doing is in the status pill (live.js), not in words here
   const node = $('hello');
-  if (node.dataset.key !== key) {
-    node.dataset.key = key;
-    node.replaceChildren(hello);
-    if (sum) {
-      const s = el('span', 'hello-status', sum.text);
-      s.dataset.state = sum.state;
-      node.append(' · ', s);
-    }
-  }
+  if (node.textContent !== hello) node.textContent = hello;
   const date = now.toLocaleDateString(locale, { weekday: 'long', month: 'long', day: 'numeric' });
   $('eyebrow').textContent = st.data?.settings?.title ? `${st.data.settings.title} · ${date}` : date;
 }
 
 // ---------- render ----------
 function render() {
-  const { settings, apps, system, bookmarks } = st.data;
+  const { settings, apps, bookmarks } = st.data;
   document.title = settings.title || t('Home');
   document.documentElement.dataset.width = settings.pageWidth || 'standard';
   document.documentElement.dataset.widgets = settings.widgetsPosition || 'top';
   applyWallpaper(settings);
   const hours = JSON.stringify(hourOptions(settings));
   if (hours !== lastHours) { lastHours = hours; setTimeFormat(hourOptions(settings)); st.shownWidgetsKey = ''; }
-  renderSystem(system);
+  renderLive();
   renderPages();
   q.placeholder = settings.search.engine === 'off' ? t('Search apps') : t('Search apps or {engine}', { engine: settings.search.name });
   $('edit').classList.toggle('hidden', !st.data.admin);
