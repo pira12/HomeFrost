@@ -1,8 +1,8 @@
 <div align="center">
 
-# ❄️ HomeFrost
+# 🎩 Butler
 
-**A self-hosted start page for your homelab, with a liquid-glass look.**
+**Your homelab's butler: a self-hosted start page with a liquid-glass look.**
 It finds your apps by itself, shows live widgets for the services you run, and is managed entirely from a password-protected admin page: no YAML.
 
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
@@ -11,19 +11,21 @@ It finds your apps by itself, shows live widgets for the services you run, and i
 [![One dependency](https://img.shields.io/badge/npm%20dependencies-1-brightgreen)](package.json)
 [![Tests](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml/badge.svg)](https://github.com/viperean/HomeFrost/actions/workflows/ci.yml)
 
+<sub><i>Formerly HomeFrost: existing installs keep their settings (see <a href="docs/installation.md#coming-from-homefrost">Coming from HomeFrost</a>).</i></sub>
+
 [Features](#features) · [Screenshots](#screenshots) · [Quick start](#quick-start) · [Documentation](#documentation) · [Contributing](#contributing)
 
-<img src="docs/images/hero.webp" alt="The HomeFrost dashboard with page tabs, and weather, system, calendar, to-do and speed test widgets on the aurora wallpaper" width="100%">
+<img src="docs/images/hero.webp" alt="The Butler dashboard with page tabs, and weather, system, calendar, to-do and speed test widgets on the aurora wallpaper" width="100%">
 
 </div>
 
-## Why HomeFrost?
+## Why Butler?
 
-Most homelab dashboards ask you to write and maintain a YAML file listing every app. HomeFrost takes the opposite approach:
+Most homelab dashboards ask you to write and maintain a YAML file listing every app. Butler takes the opposite approach:
 
 - **It discovers your apps.** Point it at Docker and every container with a published port becomes a tile, with the right name and icon. Compose stacks are merged into one tile; databases and other port-less containers are skipped.
 - **Everything else is a click away.** Rename, regroup or hide apps, add your own links, set up widgets and pick a wallpaper from the admin page.
-- **It stays small and private.** One Node.js process with a single npm dependency (the official Anthropic SDK, for the assistant). Your browser only ever talks to HomeFrost; service credentials and icon lookups never leave the server.
+- **It stays small and private.** One Node.js process with a single npm dependency (the official Anthropic SDK, for the assistant). Your browser only ever talks to Butler; service credentials and icon lookups never leave the server.
 
 ## Features
 
@@ -35,15 +37,15 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 | 🗂️ **Pages with a navbar** | Split the dashboard into pages with icons, in a navbar at the bottom, the side or the top. Set them up in one click from your app groups, or drag widgets onto a page right on the dashboard. |
 | ✋ **Drag and drop, bookmarks** | Rearrange widgets, apps and bookmarks by dragging them on the dashboard; add compact bookmark lists for everything that isn't an app. |
 | ⌨️ **Search everything** | Press `/` or just start typing: apps and bookmarks filter as you type, `Enter` opens the first match, types an address to open it, or searches the web (DuckDuckGo, Google, Brave, Kagi, SearXNG…). `Ctrl+K` / `⌘K` opens a command palette to jump to any app, page or action, and searches inside your services (Jellyfin, Plex, Sonarr, Radarr, Paperless…). |
-| ✦ **Assistant** | Ask the dashboard "is anything down?" or "what's downloading?" and get an answer from your apps and widgets. Works with a local model (Ollama, LM Studio) or OpenRouter, OpenAI or Claude. Signed in, it can also pause the ad blocker or your downloads and add cards, each only after you approve it. It never sees your keys. |
+| 🎩 **Your butler** | Ask Butler "is anything down?" or "what's downloading?" and get an answer from your apps and widgets. Works with a local model (Ollama, LM Studio) or OpenRouter, OpenAI or Claude. Signed in, it can also pause the ad blocker or your downloads and add cards, each only after you approve it. It never sees your keys. |
 | 🖥️ **Wall display** | Open `/wall` on a wall tablet or a spare monitor: a big clock, which apps are down, and the widgets of the pages you pick, taking turns. It keeps the screen on, dims at night and hides the pointer. |
 | 📥 **Bring your dashboard** | Import your links from **Homepage**, **Dashy**, **Heimdall** or **Homarr** in one go, with a preview first. Keys and passwords are left behind. |
 | 🛠️ **Admin page, no YAML** | Add links, rename/regroup/hide apps, manage widgets with a live **Test** button, back up and restore everything in one file. |
 | 🔐 **Sign-in your way** | Password, single sign-on with any OpenID Connect provider (Authentik, Authelia, Keycloak, Pocket ID…), or the user name your authenticating reverse proxy sends. |
 | 🎨 **Make it yours** | Twelve one-click themes, light/dark/automatic mode, lock-screen-style clock fonts and weights, a 12- or 24-hour clock, eight gradient wallpapers, your own colours, or an uploaded photo, animated GIF or video loop (with blur and brightness), moving effects (aurora, starfield, waves, floating lights), any accent colour, frosted or smoked (dark) glass with adjustable tint, blur and roundness, all previewed live. Custom CSS for the rest. |
 | 📱 **Everywhere** | A phone layout, installable as an app (PWA), and a dashboard in English, Dutch or German. |
-| 🖼️ **~2000 app icons** | Matched automatically from [dashboard-icons](https://dashboardicons.com), cached locally and served by HomeFrost itself. |
-| 🔒 **Private by design** | One Node.js process and one npm package (the official Anthropic SDK, used only by the assistant). Your browser only talks to HomeFrost: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
+| 🖼️ **~2000 app icons** | Matched automatically from [dashboard-icons](https://dashboardicons.com), cached locally and served by Butler itself. |
+| 🔒 **Private by design** | One Node.js process and one npm package (the official Anthropic SDK, used only by the assistant). Your browser only talks to Butler: service credentials, icon lookups, feeds and search suggestions never leave the server. See [SECURITY.md](SECURITY.md). |
 
 ## Screenshots
 
@@ -110,7 +112,7 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 </table>
 
 <p align="center">
-  <img src="docs/images/mobile.webp" alt="HomeFrost on a phone" width="300">
+  <img src="docs/images/mobile.webp" alt="Butler on a phone" width="300">
   <br><i>On a phone, or installed as an app</i>
 </p>
 
@@ -119,13 +121,13 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
 You need a machine with Docker and Docker Compose.
 
 ```sh
-mkdir homefrost && cd homefrost
+mkdir butler && cd butler
 curl -fsSLO https://raw.githubusercontent.com/viperean/HomeFrost/main/compose.yaml
 docker compose up -d
-docker logs homefrost        # prints your one-time setup code
+docker logs butler        # prints your one-time setup code
 ```
 
-The image is `ghcr.io/viperean/homefrost`, for amd64 and arm64 (Raspberry Pi included).
+The image is `ghcr.io/viperean/butler`, for amd64 and arm64 (Raspberry Pi included).
 
 Open `http://<server>:7575/admin`, enter the setup code from the log and choose an admin password. Your containers appear on `http://<server>:7575` straight away.
 
@@ -141,7 +143,7 @@ See the [installation guide](docs/installation.md) for TrueNAS SCALE, reverse pr
 | [Configuration](docs/configuration.md) | The admin page, discovery, labels, pages, bookmarks, search, status checks, editing the layout, appearance, backups |
 | [Widgets](docs/widgets.md) | All 163 widget types, where to find each API key, the Custom API, calendar, RSS and notes widgets |
 | [Sign-in](docs/sign-in.md) | Single sign-on with OpenID Connect, and sign-in through an authenticating reverse proxy |
-| [Security](SECURITY.md) | How HomeFrost protects your dashboard and credentials, and how to report a vulnerability |
+| [Security](SECURITY.md) | How Butler protects your dashboard and credentials, and how to report a vulnerability |
 | [Development](docs/development.md) | Project layout, running the tests, writing a new widget type |
 
 ## How it works
@@ -153,7 +155,7 @@ flowchart LR
     sp[Socket proxy<br>list containers only]
     truenas[TrueNAS API]
     services[Plex, Sonarr,<br>Pi-hole, …]
-    hf[HomeFrost<br>Node.js server]
+    hf[Butler<br>Node.js server]
     data[(/data<br>settings, icons)]
   end
   browser[Your browser]
@@ -164,10 +166,10 @@ flowchart LR
   proxy -. optional .-> hf
   hf -- widget requests --> services
   hf <--> data
-  browser -- only talks to HomeFrost --> hf
+  browser -- only talks to Butler --> hf
 ```
 
-HomeFrost polls its discovery providers (Docker, and optionally TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes) every 15 seconds and merges the results with your overrides from the admin page. Widgets are fetched **by the server** on their own schedule; the browser receives only cleaned-up data, never a URL, key or password.
+Butler polls its discovery providers (Docker, and optionally TrueNAS, Traefik, Nginx Proxy Manager and Kubernetes) every 15 seconds and merges the results with your overrides from the admin page. Widgets are fetched **by the server** on their own schedule; the browser receives only cleaned-up data, never a URL, key or password.
 
 ## Contributing
 
@@ -185,4 +187,4 @@ Please follow the [Code of Conduct](CODE_OF_CONDUCT.md) and report security issu
 
 ## License
 
-HomeFrost is released under the [MIT License](LICENSE). The bundled fonts keep their own SIL Open Font License, and the parts adapted from other projects keep their notices in [`NOTICE`](NOTICE).
+Butler is released under the [MIT License](LICENSE). The bundled fonts keep their own SIL Open Font License, and the parts adapted from other projects keep their notices in [`NOTICE`](NOTICE).

@@ -58,7 +58,7 @@ test.describe('assistant', () => {
     await expect(card).toHaveClass(/is-done/);
     await expect(card.locator('.chat-action-title')).toHaveText(/^Pause .* for 5 minutes$/);
     await expect(card).toContainText('Demo mode');
-    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-text')).toHaveText('Done.');
+    await expect(chat.locator('.chat-msg.bot').last().locator('.chat-text')).toHaveText('Taken care of.');
     await expect(chat.locator('.chat-msg.bot').last().locator('.chat-wcard')).toBeVisible(); // the widget it paused, live
 
     await chat.locator('.chat-input').fill('resume it');

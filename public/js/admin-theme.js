@@ -204,7 +204,7 @@ async function startUpload(file) {
     const mov = type === 'video/quicktime' || /\.mov$/i.test(file.name);
     status('error', { file, retry: false, text: mov
       ? 'QuickTime (.mov) videos, like the ones an iPhone makes, don\'t play in every browser. Save or export it as MP4 first.'
-      : 'HomeFrost can use JPEG, PNG, WebP, AVIF and GIF images, and MP4 or WebM videos.' });
+      : 'Butler can use JPEG, PNG, WebP, AVIF and GIF images, and MP4 or WebM videos.' });
     return;
   }
   const resizable = RESIZABLE.includes(type);
@@ -226,7 +226,7 @@ async function startUpload(file) {
   upload.xhr = xhr;
   xhr.open('POST', '/api/admin/wallpaper');
   xhr.setRequestHeader('Content-Type', 'application/octet-stream');
-  xhr.setRequestHeader('X-HomeFrost-Upload', '1');
+  xhr.setRequestHeader('X-Butler-Upload', '1');
   xhr.upload.onprogress = (e) => {
     if (!e.lengthComputable) return;
     const pct = (e.loaded / e.total) * 100;
@@ -251,7 +251,7 @@ async function startUpload(file) {
       fill();
     }
   };
-  xhr.onerror = () => { finish(); status('error', { text: 'The connection to HomeFrost was lost during the upload.' }); fill(); };
+  xhr.onerror = () => { finish(); status('error', { text: 'The connection to Butler was lost during the upload.' }); fill(); };
   xhr.onabort = () => { finish(); status('cancelled', { text: 'Cancelled. Nothing was changed.' }); fill(); };
   xhr.send(body);
 }

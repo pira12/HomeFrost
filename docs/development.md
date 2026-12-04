@@ -1,6 +1,6 @@
 # Development
 
-HomeFrost is deliberately simple: one Node.js server with **a single npm dependency** (the official Anthropic SDK, used only by the assistant and loaded only when it talks to Claude), and a frontend of plain HTML, CSS and ES modules with no build step. If you can read JavaScript, you can work on it.
+Butler is deliberately simple: one Node.js server with **a single npm dependency** (the official Anthropic SDK, used only by the assistant and loaded only when it talks to Claude), and a frontend of plain HTML, CSS and ES modules with no build step. If you can read JavaScript, you can work on it.
 
 - [Getting started](#getting-started)
 - [Project layout](#project-layout)
@@ -14,7 +14,7 @@ HomeFrost is deliberately simple: one Node.js server with **a single npm depende
 Requirements: **Node.js 22.4 or newer**. Docker is optional.
 
 ```sh
-git clone https://github.com/viperean/HomeFrost.git && cd HomeFrost
+git clone https://github.com/viperean/HomeFrost.git butler && cd butler
 npm run demo      # http://localhost:7575 with sample apps and widgets
 npm test          # the full test suite
 ```
@@ -93,7 +93,7 @@ docs/                    documentation and screenshots
 ```mermaid
 sequenceDiagram
   participant B as Browser
-  participant S as HomeFrost server
+  participant S as Butler server
   participant E as Widget engine
   participant X as Service (e.g. Sonarr)
   B->>S: GET /api/dashboard (apps, settings)
@@ -124,7 +124,7 @@ Tests use Node's built-in `node:test` runner. Widget tests replay recorded respo
 
 ### Browser tests
 
-`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts HomeFrost in demo mode with a fresh data folder on port 7599, and refuses every request that leaves HomeFrost, so it needs no network either. Playwright stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
+`e2e/` drives the dashboard and admin page in Chromium with [Playwright](https://playwright.dev): search, folders, pages, edit mode, signing in. It starts Butler in demo mode with a fresh data folder on port 7599, and refuses every request that leaves Butler, so it needs no network either. Playwright stays in `e2e/` with its own `package.json`: nothing there ends up in the image, and `npm run check` doesn't look at it.
 
 ```sh
 cd e2e
@@ -158,7 +158,7 @@ A widget type is two files, plus a test and a fixture. As an example, here is a 
 
 ### 1. The server half: `lib/widgets/types/example.js`
 
-The file name must match `id`. The registry checks the metadata at start-up and skips a broken type with a warning, so a mistake can never stop HomeFrost from starting.
+The file name must match `id`. The registry checks the metadata at start-up and skips a broken type with a warning, so a mistake can never stop Butler from starting.
 
 ```js
 import { joinUrl, WidgetError } from '../http.js';
@@ -234,7 +234,7 @@ export default {
 };
 ```
 
-Each action is `{ label, params?, describe(args), run(ctx, args) }`. `ctx` is the same as in `fetch()` (with the widget's `http` client, `config` and `secrets`), so an action signs in the same way. `describe` turns the checked args into the sentence on the approval card, and `run` returns a short line saying what happened. Params are whole numbers with a `min` and `max`; HomeFrost checks them before anything is shown, and drops anything else the model sends. After an action the widget refreshes, so the card shows the new state. Test what each action sends (see `test/types/actions.test.js`).
+Each action is `{ label, params?, describe(args), run(ctx, args) }`. `ctx` is the same as in `fetch()` (with the widget's `http` client, `config` and `secrets`), so an action signs in the same way. `describe` turns the checked args into the sentence on the approval card, and `run` returns a short line saying what happened. Params are whole numbers with a `min` and `max`; Butler checks them before anything is shown, and drops anything else the model sends. After an action the widget refreshes, so the card shows the new state. Test what each action sends (see `test/types/actions.test.js`).
 
 ### Search (optional)
 
@@ -256,11 +256,11 @@ export default {
 };
 ```
 
-HomeFrost asks every searchable service at once (once per server, even with several widgets on it), gives each five seconds, keeps the first six results and cleans them: plain text only, and `url` must be http or https. A poster from `ctx.image()` reaches the browser through HomeFrost, like the widgets' images, so the service's address and key stay on the server. A service that only lists everything (like the *arr apps) can use `libraryCache` and `filterLibrary` from the same file to keep the list for a few minutes and match it locally. Test what is asked and what comes back (see `test/types/search.test.js`).
+Butler asks every searchable service at once (once per server, even with several widgets on it), gives each five seconds, keeps the first six results and cleans them: plain text only, and `url` must be http or https. A poster from `ctx.image()` reaches the browser through Butler, like the widgets' images, so the service's address and key stay on the server. A service that only lists everything (like the *arr apps) can use `libraryCache` and `filterLibrary` from the same file to keep the list for a few minutes and match it locally. Test what is asked and what comes back (see `test/types/search.test.js`).
 
 ### Local widget types
 
-A type that shows HomeFrost's own data, like the notes widget, defines `local({ widgetId, view, config, services })` instead of `fetch()`. It runs on every read instead of on a timer and must be fast. Its renderer receives `{ id, canEdit }` in the third argument, so it can offer editing to a signed-in admin.
+A type that shows Butler's own data, like the notes widget, defines `local({ widgetId, view, config, services })` instead of `fetch()`. It runs on every read instead of on a timer and must be fast. Its renderer receives `{ id, canEdit }` in the third argument, so it can offer editing to a signed-in admin.
 
 ### 3. A test: `test/types/example.test.js`
 

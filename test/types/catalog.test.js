@@ -45,7 +45,7 @@ function sampleHttp(def, { status = 200 } = {}) {
   return { request, calls, get: (url, o) => request(url, { ...o, method: 'GET' }), post: (url, body, o) => request(url, { ...o, method: 'POST', body }) };
 }
 
-/** The config a person would fill in, split the way HomeFrost stores it. */
+/** The config a person would fill in, split the way Butler stores it. */
 function sampleConfig(type) {
   const values = { url: 'http://svc', key: 'sample-key', username: 'u', password: 'p', ...type.def.sampleOptions };
   const config = {}, secrets = {};

@@ -1,7 +1,7 @@
 {
-  "name": "homefrost-e2e",
+  "name": "butler-e2e",
   "private": true,
-  "description": "Browser tests for HomeFrost. Kept apart from the app, which has no npm dependencies: nothing here ends up in the image.",
+  "description": "Browser tests for Butler. Kept apart from the app, which has no npm dependencies: nothing here ends up in the image.",
   "type": "module",
   "scripts": {
     "test": "playwright test",

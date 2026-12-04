@@ -5,8 +5,8 @@
 //
 // Each of Valet's src/integrations/services/*.ts files has its TypeScript types stripped (Node's own
 // module.stripTypeScriptTypes, so no dependencies) and its imports pointed at lib/widgets/catalog/_service.js,
-// which runs the entries as HomeFrost widget types. Nothing else in the entries changes, so a later Valet
-// release can be pulled in by running this again. Entries for services HomeFrost already has a widget for are
+// which runs the entries as Butler widget types. Nothing else in the entries changes, so a later Valet
+// release can be pulled in by running this again. Entries for services Butler already has a widget for are
 // skipped by the registry, not here.
 import fs from 'node:fs';
 import path from 'node:path';
@@ -18,7 +18,7 @@ if (!root) { console.error('usage: node scripts/import-valet-catalog.js <path to
 const src = path.join(root, 'src/integrations/services');
 const out = path.join(path.dirname(fileURLToPath(import.meta.url)), '../lib/widgets/catalog');
 
-// Valet file -> HomeFrost widget category
+// Valet file -> Butler widget category
 const FILES = { apps: 'Other', downloads: 'Downloads', infra: 'Home & Monitoring', media: 'Media', network: 'Network' };
 
 let commit = '';

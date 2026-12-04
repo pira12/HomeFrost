@@ -82,7 +82,7 @@ test('it fires once after holding for long enough, and says when it is back to n
   assert.deepEqual(sent.at(-1), { event: 'rule-ok', title: 'Queue is long: back to normal', text: 'Sonarr: badge is 3 now', apps: [], at: 260_000 });
 });
 
-test('a rule already holding when HomeFrost starts is quiet; a new one tells at once; alerts off sends nothing', async () => {
+test('a rule already holding when Butler starts is quiet; a new one tells at once; alerts off sends nothing', async () => {
   const old = monitor({ rules: [rule({ createdAt: 0 })], value: () => 50, startedAt: 1000 });
   await old.m.check();
   assert.equal(old.sent.length, 0);

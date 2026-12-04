@@ -23,7 +23,7 @@ Widgets are small live panels on the dashboard: a clock, the weather, your serve
    ![The widget catalog](images/admin-catalog.webp)
 
 3. Fill in the fields. Each field has help text explaining where to find the value in that service.
-4. Press **Test**. HomeFrost makes a real request and shows what the widget would display, so you can fix a wrong URL or key before saving.
+4. Press **Test**. Butler makes a real request and shows what the widget would display, so you can fix a wrong URL or key before saving.
 
    ![Testing a Sonarr widget before saving](images/admin-widget-editor.webp)
 
@@ -44,11 +44,11 @@ Each widget has:
 
 Under **Admin → Dashboard → General** you can hide all widgets with **Show widgets** and choose **Units** (metric or imperial) for the weather.
 
-When widgets are hidden and none of them feeds a badge, HomeFrost stops polling your services altogether.
+When widgets are hidden and none of them feeds a badge, Butler stops polling your services altogether.
 
 ## Widget types
 
-"URL" is always the address of the service **as reachable from the HomeFrost container**, for example `http://192.168.1.5:8989`. Where to find each credential is also shown as help text under the field in the admin page.
+"URL" is always the address of the service **as reachable from the Butler container**, for example `http://192.168.1.5:8989`. Where to find each credential is also shown as help text under the field in the admin page.
 
 ### Built-in
 
@@ -56,14 +56,14 @@ When widgets are hidden and none of them feeds a badge, HomeFrost stops polling 
 |---|---|---|
 | Clock | Digital, Analog | Nothing (optional timezone) |
 | Weather | Now, 5-day forecast | Latitude/longitude (use **Find city**) |
-| System | Overview, Storage | Nothing: reads the host HomeFrost runs on |
+| System | Overview, Storage | Nothing: reads the host Butler runs on |
 | Calendar | Agenda, Month | iCal (.ics) addresses, and/or Sonarr, Radarr and Lidarr URLs with their API keys, see [below](#calendar-widget) |
 | RSS feeds | Latest | Up to 10 RSS, Atom or JSON Feed URLs |
 | Hacker News | Stories | Nothing: the front page, the newest or the best stories, from the public Algolia API |
 | Notes | To-do list, Note | Nothing: you write them on the dashboard, see [below](#notes-widget) |
 | Custom API | Values, List | Any JSON URL, see [below](#custom-api-widget) |
 
-Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city** looks the place up there; HomeFrost's server makes those requests, not your browser.
+Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city** looks the place up there; Butler's server makes those requests, not your browser.
 
 ### Media
 
@@ -136,9 +136,9 @@ Weather uses [Open-Meteo](https://open-meteo.com) (no key needed). **Find city**
 
 ## Service catalog
 
-Next to the hand-made widgets, HomeFrost has a catalog of **116 more services**, adapted from [Valet](https://github.com/askvalet/valet) (MIT licensed). Each one shows the handful of numbers that matter for that service (queue sizes, transfer rates, devices online, disk use, …) in one card: up to two numbers at the small size, four at medium and eight at large. They are in the same picker as the other widgets, under their category.
+Next to the hand-made widgets, Butler has a catalog of **116 more services**, adapted from [Valet](https://github.com/askvalet/valet) (MIT licensed). Each one shows the handful of numbers that matter for that service (queue sizes, transfer rates, devices online, disk use, …) in one card: up to two numbers at the small size, four at medium and eight at large. They are in the same picker as the other widgets, under their category.
 
-A share of a whole (disk, memory, CPU) is drawn as a ring gauge, a state (the WAN is *Up*, the array is *Started*) as a coloured label, and on medium and large cards each number gets a small line chart of how it moved over the last six hours. HomeFrost keeps that history in memory, so the charts start empty after a restart and fill in as the widget refreshes. **Proxmox Backup Server**, **Kopia** and **Duplicati** also have a **Backups** view: every backup job with when it last worked, failed jobs first, and jobs that missed their schedule (no success for twice their interval, or a day and a half) marked as overdue.
+A share of a whole (disk, memory, CPU) is drawn as a ring gauge, a state (the WAN is *Up*, the array is *Started*) as a coloured label, and on medium and large cards each number gets a small line chart of how it moved over the last six hours. Butler keeps that history in memory, so the charts start empty after a restart and fill in as the widget refreshes. **Proxmox Backup Server**, **Kopia** and **Duplicati** also have a **Backups** view: every backup job with when it last worked, failed jobs first, and jobs that missed their schedule (no success for twice their interval, or a day and a half) marked as overdue.
 
 **Media** (25): Atsumeru, Bazarr, BookLore, BookOrbit, Calibre-Web, Channels DVR, Dispatcharr, FileFlows, HDHomeRun, Jellystat, Maintainerr, Medusa, Mylar3, Ombi, PhotoPrism, Readarr, Sportarr, Stash, Suwayomi, Tdarr, Tracearr, Tube Archivist, Unmanic, xTeVe, Your Spotify
 
@@ -150,9 +150,9 @@ A share of a whole (disk, memory, CPU) is drawn as a ring gauge, a state (the WA
 
 **Other** (24): BookStack, CoinMarketCap, DeveLanCacheUI, Firefly III, Forgejo, FreshRSS, Ghostfolio, Gitea, GitLab, Homebox, Linkwarden, LubeLogger, Mastodon, MinIO, n8n, Outline, Plant-it, SparkyFitness, Stirling-PDF, Syncthing Relay, Trilium, Vaultwarden, Vikunja, Wallos
 
-What each one asks for follows from how the service signs in: an **API key** (sent the way that service expects it: a bearer token, a header or a URL parameter), a **username and password** (HomeFrost signs in once and keeps the session, signing in again when it runs out), or nothing. Where a service only sometimes has a login, the fields say *Only if sign-in is turned on*. Some have an extra setting or two, such as the UPS name for PeaNUT or the profile for NextDNS.
+What each one asks for follows from how the service signs in: an **API key** (sent the way that service expects it: a bearer token, a header or a URL parameter), a **username and password** (Butler signs in once and keeps the session, signing in again when it runs out), or nothing. Where a service only sometimes has a login, the fields say *Only if sign-in is turned on*. Some have an extra setting or two, such as the UPS name for PeaNUT or the profile for NextDNS.
 
-The labels on these cards are the service's own terms and stay in English when the dashboard is in Dutch or German. Where HomeFrost has a hand-made widget for a service (Plex, SABnzbd, Transmission, AdGuard Home, Portainer, Frigate, …), that one is used instead of the catalog's.
+The labels on these cards are the service's own terms and stay in English when the dashboard is in Dutch or German. Where Butler has a hand-made widget for a service (Plex, SABnzbd, Transmission, AdGuard Home, Portainer, Frigate, …), that one is used instead of the catalog's.
 
 ## Calendar widget
 
@@ -165,7 +165,7 @@ Each source gets its own colour. Recurring events (daily, weekly on chosen days,
 
 ## Notes widget
 
-A **to-do list** or a free-text **note**, stored in HomeFrost itself. Everyone who can see the dashboard can read it; when you're signed in as admin you edit it right on the dashboard:
+A **to-do list** or a free-text **note**, stored in Butler itself. Everyone who can see the dashboard can read it; when you're signed in as admin you edit it right on the dashboard:
 
 - To-do list: tick items off, add one with the field at the bottom, remove one with ×. The badge is the number of open to-dos.
 - Note: type in the box; it saves when you click elsewhere.
@@ -205,7 +205,7 @@ Point it at any URL that returns JSON and pick the values to show. It can send a
 
 ## How widgets keep your credentials safe
 
-- Every request is made **by the HomeFrost server**. Your browser never contacts your services and never sees a URL's credentials.
+- Every request is made **by the Butler server**. Your browser never contacts your services and never sees a URL's credentials.
 - Keys, tokens, passwords and header values are stored in `/data` (file mode 600), are write-only in the admin page and are never sent to the browser.
 - A username or password inside a URL field is rejected; use the separate fields so they are stored as secrets.
 - Posters and other images are fetched by the server and handed to the browser through short-lived, random tokens, so the real image URL and its credentials stay hidden.
@@ -215,7 +215,7 @@ Point it at any URL that returns JSON and pick the values to show. It can send a
 
 | Symptom | Likely cause |
 |---|---|
-| *Could not connect* / timeout | The URL is reachable from your browser but not from the HomeFrost container. Use the server's LAN IP rather than `localhost`. |
+| *Could not connect* / timeout | The URL is reachable from your browser but not from the Butler container. Use the server's LAN IP rather than `localhost`. |
 | *Certificate* error | The service uses a self-signed certificate. Turn off **Verify certificate** for that widget. |
 | *401* / *403* | Wrong key or password, or the key lacks a permission (see the **Needs** column above). |
 | Redirect error | The service redirected to another origin, for example a login page or HTTPS on another host. Use the final URL directly. |

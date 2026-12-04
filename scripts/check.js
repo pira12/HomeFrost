@@ -1,5 +1,5 @@
 // Pre-push check (CI runs it too):
-//   1. HomeFrost has one npm dependency, the official Anthropic SDK, used only by the assistant (lib/assistant.js).
+//   1. Butler has one npm dependency, the official Anthropic SDK, used only by the assistant (lib/assistant.js).
 //      package.json may list nothing else, and other code may only import Node's built-in modules (node:*) and its own files.
 //   2. Every JavaScript file must parse.
 // `npm run check` runs this and then the test suite.
@@ -20,16 +20,16 @@ for (const key of ['dependencies', 'devDependencies', 'optionalDependencies', 'p
   if (!list) continue;
   const names = Array.isArray(list) ? list : Object.keys(list);
   const extra = key === 'dependencies' ? names.filter((n) => n !== ALLOWED.name) : names;
-  if (extra.length) fail(`package.json lists ${key}: ${extra.join(', ')}. HomeFrost's only npm dependency is ${ALLOWED.name}; see CONTRIBUTING.md.`);
+  if (extra.length) fail(`package.json lists ${key}: ${extra.join(', ')}. Butler's only npm dependency is ${ALLOWED.name}; see CONTRIBUTING.md.`);
 }
 const pinned = pkg.dependencies?.[ALLOWED.name];
 if (pinned && !/^\d+\.\d+\.\d+$/.test(pinned)) fail(`package.json must pin ${ALLOWED.name} to an exact version (it says "${pinned}")`);
 if (pinned && !fs.existsSync('package-lock.json')) fail('package-lock.json is missing: run npm install and commit it');
 if (fs.existsSync('package-lock.json')) {
   const lock = JSON.parse(fs.readFileSync('package-lock.json', 'utf8'));
-  // packages the SDK itself pulls in are fine; a second package of HomeFrost's own is not
+  // packages the SDK itself pulls in are fine; a second package of Butler's own is not
   const direct = Object.keys(lock.packages?.['']?.dependencies || {}).filter((n) => n !== ALLOWED.name);
-  if (direct.length) fail(`package-lock.json lists ${direct.join(', ')}. HomeFrost's only npm dependency is ${ALLOWED.name}.`);
+  if (direct.length) fail(`package-lock.json lists ${direct.join(', ')}. Butler's only npm dependency is ${ALLOWED.name}.`);
 }
 
 const roots = ['server.js', 'lib', 'public/js', 'scripts', 'test'];
@@ -50,7 +50,7 @@ for (const f of files) {
     const spec = m[1];
     if (spec.startsWith('node:') || spec.startsWith('.') || spec.startsWith('/')) continue;
     if (spec === ALLOWED.name && f === ALLOWED.in) continue;
-    fail(`${f} imports "${spec}", which is not a Node built-in (use the node: prefix) or a HomeFrost file`);
+    fail(`${f} imports "${spec}", which is not a Node built-in (use the node: prefix) or a Butler file`);
   }
 }
 

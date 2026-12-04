@@ -1,6 +1,6 @@
 # Configuration
 
-Everything in HomeFrost is configured from the admin page at `/admin`, or right on the dashboard for the layout. There is no config file to edit. Settings are stored in `DATA_DIR` (`/data` in the container).
+Everything in Butler is configured from the admin page at `/admin`, or right on the dashboard for the layout. There is no config file to edit. Settings are stored in `DATA_DIR` (`/data` in the container).
 
 - [The admin page](#the-admin-page)
 - [Discovery](#discovery)
@@ -38,11 +38,11 @@ Each tab starts with a line saying what it's for. A card with a switch in its he
 
 ## Discovery
 
-HomeFrost runs its discovery providers every 15 seconds (reverse proxies and Kubernetes every minute).
+Butler runs its discovery providers every 15 seconds (reverse proxies and Kubernetes every minute).
 
 ### Docker and Podman
 
-Every container with a **published port** becomes a tile. HomeFrost:
+Every container with a **published port** becomes a tile. Butler:
 
 - merges containers of the same **compose stack** into one tile,
 - skips databases and other containers without a published port,
@@ -55,32 +55,32 @@ The included compose file connects it through [docker-socket-proxy](https://gith
 
 ### TrueNAS SCALE (optional)
 
-With an API key, HomeFrost also asks TrueNAS for its apps and adds official names, icons, versions and **Update** badges. Create a key in TrueNAS (top-right user menu → **API Keys**) and paste it under **Connections → TrueNAS** together with the TrueNAS address.
+With an API key, Butler also asks TrueNAS for its apps and adds official names, icons, versions and **Update** badges. Create a key in TrueNAS (top-right user menu → **API Keys**) and paste it under **Connections → TrueNAS** together with the TrueNAS address.
 
 The key is always sent over `wss://`, because TrueNAS revokes keys used over plain HTTP. If your TrueNAS uses its self-signed certificate, turn off certificate verification for that connection.
 
 ### Traefik, Nginx Proxy Manager and Kubernetes (optional)
 
-If you publish apps through a reverse proxy, HomeFrost can read its configuration:
+If you publish apps through a reverse proxy, Butler can read its configuration:
 
 | Source | What it reads | What it needs |
 |---|---|---|
 | **Traefik** | Every HTTP router's `Host(…)` rule (and `PathPrefix`) | The API URL, e.g. `http://traefik:8080` with `api.insecure=true`, or a router to `api@internal`. Basic-auth credentials if you protect it. Optionally a list of entrypoints to include. |
 | **Nginx Proxy Manager** | Every enabled proxy host | The URL (port 81) and the email and password of a user with at least view access to proxy hosts. |
-| **Kubernetes** | Every Ingress host | Nothing when HomeFrost runs in the cluster: its service account is used. It needs `list` on `ingresses` in the `networking.k8s.io` API group. From outside, an API URL and a token. |
+| **Kubernetes** | Every Ingress host | Nothing when Butler runs in the cluster: its service account is used. It needs `list` on `ingresses` in the `networking.k8s.io` API group. From outside, an API URL and a token. |
 
-When a proxied site belongs to a container HomeFrost already found (matched by name), the container's tile **keeps its live state but links to the proxy address**, so you get `https://jellyfin.example.com` instead of `http://192.168.1.5:8096`. Sites that match no container get their own tile. A container with a `homefrost.url` label keeps that URL.
+When a proxied site belongs to a container Butler already found (matched by name), the container's tile **keeps its live state but links to the proxy address**, so you get `https://jellyfin.example.com` instead of `http://192.168.1.5:8096`. Sites that match no container get their own tile. A container with a `butler.url` label keeps that URL.
 
-For Kubernetes, annotations fine-tune each Ingress. Both `homefrost.io/` and Homepage's `gethomepage.dev/` prefixes work:
+For Kubernetes, annotations fine-tune each Ingress. Both `butler.io/` and Homepage's `gethomepage.dev/` prefixes work (and `homefrost.io/`, from before the rename):
 
 ```yaml
 metadata:
   annotations:
-    homefrost.io/name: Grafana
-    homefrost.io/group: Monitoring
-    homefrost.io/icon: grafana
-    homefrost.io/description: Dashboards
-    homefrost.io/hide: "false"
+    butler.io/name: Grafana
+    butler.io/group: Monitoring
+    butler.io/icon: grafana
+    butler.io/description: Dashboards
+    butler.io/hide: "false"
 ```
 
 A minimal RBAC setup for in-cluster discovery:
@@ -88,7 +88,7 @@ A minimal RBAC setup for in-cluster discovery:
 ```yaml
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRole
-metadata: { name: homefrost }
+metadata: { name: butler }
 rules:
   - apiGroups: ["networking.k8s.io"]
     resources: ["ingresses"]
@@ -96,10 +96,10 @@ rules:
 ---
 apiVersion: rbac.authorization.k8s.io/v1
 kind: ClusterRoleBinding
-metadata: { name: homefrost }
-roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: homefrost }
+metadata: { name: butler }
+roleRef: { apiGroup: rbac.authorization.k8s.io, kind: ClusterRole, name: butler }
 subjects:
-  - { kind: ServiceAccount, name: homefrost, namespace: homefrost }
+  - { kind: ServiceAccount, name: butler, namespace: butler }
 ```
 
 ### App links and the host name
@@ -110,16 +110,18 @@ Discovered Docker apps link to `http://{host}:<port>`. `{host}` is replaced with
 
 Most changes are easiest in the admin page: click the pencil next to an app. Fields you leave empty fall back to what was detected, and **Reset to detected** undoes all your changes for that app.
 
-If you prefer to keep this with your containers, HomeFrost reads labels too, both its own and [Homepage](https://gethomepage.dev)'s:
+If you prefer to keep this with your containers, Butler reads labels too, both its own and [Homepage](https://gethomepage.dev)'s:
 
 | Label | Example |
 |---|---|
-| `homefrost.name` / `homepage.name` | `Media Server` |
-| `homefrost.url` / `homepage.href` | `https://jellyfin.example.com` |
-| `homefrost.icon` / `homepage.icon` | `jellyfin` or an image URL |
-| `homefrost.group` / `homepage.group` | `Media` |
-| `homefrost.description` / `homepage.description` | `Movies & TV` |
-| `homefrost.hide` | `true` |
+| `butler.name` / `homepage.name` | `Media Server` |
+| `butler.url` / `homepage.href` | `https://jellyfin.example.com` |
+| `butler.icon` / `homepage.icon` | `jellyfin` or an image URL |
+| `butler.group` / `homepage.group` | `Media` |
+| `butler.description` / `homepage.description` | `Movies & TV` |
+| `butler.hide` | `true` |
+
+Labels from before the rename (`homefrost.*`, and `glassboard.*` before that) still work.
 
 For example, in a compose file:
 
@@ -130,17 +132,17 @@ services:
     ports:
       - "8096:8096"
     labels:
-      homefrost.name: Jellyfin
-      homefrost.group: Media
-      homefrost.description: Movies & TV
-      homefrost.url: https://jellyfin.example.com
+      butler.name: Jellyfin
+      butler.group: Media
+      butler.description: Movies & TV
+      butler.url: https://jellyfin.example.com
 ```
 
 Only `http(s)` URLs are accepted, from labels as from anywhere else.
 
 ## Status checks
 
-Status checks are **off** until you turn on **Status & alerts → Status checks**. Then HomeFrost asks each app's address once a minute, while someone has the dashboard open:
+Status checks are **off** until you turn on **Status & alerts → Status checks**. Then Butler asks each app's address once a minute, while someone has the dashboard open:
 
 - Any HTTP answer below 500 counts as **up**, so a login page answering 401 is up. The tile's tooltip shows the response time.
 - No answer, a refused connection, a timeout or a 5xx error counts as **down**: the tile gets a red dot, and its tooltip says why (for example "Down: Host not found"). The subtitle stays as it is.
@@ -151,7 +153,7 @@ Checks send no credentials and don't verify certificates: they only ask "does it
 
 ### Uptime
 
-HomeFrost remembers how each address answered, per hour, for a week. A tile's tooltip shows its uptime over the last 24 hours when it was less than 100%, and **Admin → Apps** shows a bar for each checked app: one segment per hour, green when every check was answered, yellow from 95%, red below that, grey for hours nobody had the dashboard open (or alerts off). The history is kept in `status-history.json` in the data folder, so it survives updates. It isn't part of backups.
+Butler remembers how each address answered, per hour, for a week. A tile's tooltip shows its uptime over the last 24 hours when it was less than 100%, and **Admin → Apps** shows a bar for each checked app: one segment per hour, green when every check was answered, yellow from 95%, red below that, grey for hours nobody had the dashboard open (or alerts off). The history is kept in `status-history.json` in the data folder, so it survives updates. It isn't part of backups.
 
 ## Alerts
 
@@ -163,28 +165,28 @@ HomeFrost remembers how each address answered, per hour, for a week. A tile's to
 | **Gotify** | Your Gotify server, e.g. `http://192.168.1.2:8070`. | Gotify → Apps → create an application, copy its token. |
 | **Discord** | A channel webhook: channel settings → Integrations → Webhooks. | — |
 | **Telegram** | The Bot API address, `https://api.telegram.org` (or your own Bot API server), plus the **chat id**: your user id (message @userinfobot to see it), a group's id (starts with `-100`, add the bot to the group first) or a `@channelname`. Send your bot a message first, or it can't write to you. | The bot token: message @BotFather, send `/newbot`. |
-| **Webhook (JSON)** | Any URL. HomeFrost POSTs `{ event, title, text, apps, at }` where `event` is `down`, `up`, `rule`, `rule-ok` or `test`. Works with Home Assistant webhooks, n8n, Node-RED and others. | Optional, sent as `Authorization: Bearer …`. |
+| **Webhook (JSON)** | Any URL. Butler POSTs `{ event, title, text, apps, at }` where `event` is `down`, `up`, `rule`, `rule-ok` or `test`. Works with Home Assistant webhooks, n8n, Node-RED and others. | Optional, sent as `Authorization: Bearer …`. |
 
 **Send a test** sends a message with what the form holds, before you save it.
 
 How it decides:
 
-- An app is **down** when its dot is red: a stopped or unhealthy container, or a link (or proxy app) whose status check fails. A running container whose check fails keeps its green dot and doesn't alert, because HomeFrost often can't reach a container's address from inside its own container. Turn on status checks for links to be alerted about them.
+- An app is **down** when its dot is red: a stopped or unhealthy container, or a link (or proxy app) whose status check fails. A running container whose check fails keeps its green dot and doesn't alert, because Butler often can't reach a container's address from inside its own container. Turn on status checks for links to be alerted about them.
 - It must stay down for the **wait** you pick (3 minutes by default), so a restart or an update doesn't wake anyone.
-- Apps that are already down when alerts are turned on, or when HomeFrost starts, are where things stand rather than news: they don't alert until they have been up again.
+- Apps that are already down when alerts are turned on, or when Butler starts, are where things stand rather than news: they don't alert until they have been up again.
 - When more than five apps go down at once, for example when a host reboots, you get one message listing them.
 - While alerts are on, status checks keep running even when nobody has the dashboard open.
 
 If a message can't be sent, the Alerts card shows why. The token is stored like other secrets: write-only, and left out of backups unless you include secrets.
 
-### Ask the assistant from Telegram
+### Ask Butler from Telegram
 
 With alerts going to Telegram, **Answer questions in this chat** lets you ask the [assistant](#assistant) from that chat: "is anything down?", "what's downloading?", "how full is the NAS?". It needs the assistant set up under Dashboard → Assistant.
 
 - It answers that one chat only, and ignores every other chat that finds your bot.
 - It only looks things up. Pausing, adding widgets and rules need an approval in the dashboard, so they aren't offered there.
 - It remembers the last few messages for half an hour; `/new` starts afresh, `/help` says what it can do. Up to 30 questions per 10 minutes.
-- HomeFrost asks Telegram for new messages (long polling), so nothing needs to reach HomeFrost from the internet. A bot can have only one program asking for its messages: give HomeFrost a bot of its own.
+- Butler asks Telegram for new messages (long polling), so nothing needs to reach Butler from the internet. A bot can have only one program asking for its messages: give Butler a bot of its own.
 
 ### Rules
 
@@ -192,7 +194,7 @@ Rules send a message through the same channel when something *in a widget* cross
 
 - A rule fires once when it has held for its time, and once more when it is back to normal (if **Also tell me when it's back up** is on).
 - A widget that a rule watches keeps refreshing even when nobody has the dashboard open.
-- A rule that already holds when HomeFrost starts is where things stand, not news: it fires only after it has been back to normal once.
+- A rule that already holds when Butler starts is where things stand, not news: it fires only after it has been back to normal once.
 - **Status & alerts → Rules** lists every rule with its value now, and whether it is firing. Turn one off or remove it there, or ask the assistant to remove it. Rules are in backups, and go when their widget goes.
 
 ## Pages
@@ -249,7 +251,7 @@ In edit mode a tap or click on a tile never opens the app, so you can grab tiles
 
 ### Groups and folders
 
-HomeFrost sorts discovered apps into groups by what they do (Media, Network, Monitoring…). You decide the rest:
+Butler sorts discovered apps into groups by what they do (Media, Network, Monitoring…). You decide the rest:
 
 - **Add a group** with **+ Add group** at the end of the groups in edit mode, or under **Admin → Apps → Groups**. A new group stays, even while it's empty, so you can drag apps into it.
 - **Remove a group** with **Remove** next to its name. Its apps move to **Apps**, and so do apps discovered for it later.
@@ -265,19 +267,19 @@ HomeFrost sorts discovered apps into groups by what they do (Media, Network, Mon
 
 Typing filters apps and bookmarks as you go. When nothing matches, `Enter` searches the web with the engine chosen under **Dashboard → Search**: DuckDuckGo, Google, Bing, Brave Search, Startpage, Kagi, or any engine with a URL like `https://searx.example.com/search?q=%s` (SearXNG, Whoogle…). Typing an address such as `router.lan` or `192.168.1.1:8080` opens it. Set the engine to **Off** to search only your apps.
 
-**Suggestions** (off by default) show search suggestions under the search bar. HomeFrost's server fetches them, so the engine sees HomeFrost's address rather than your browser, but it does see what you type.
+**Suggestions** (off by default) show search suggestions under the search bar. Butler's server fetches them, so the engine sees Butler's address rather than your browser, but it does see what you type.
 
 ## Icons
 
-HomeFrost has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com).
+Butler has a built-in icon library for ~2000 well-known self-hosted apps, from [dashboard-icons](https://dashboardicons.com).
 
-Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If the library has no icon for an app, HomeFrost uses the **icon of the app's own website** (the one your browser shows in its tab, e.g. for `https://www.miruro.to/`). Only if that fails too, a coloured letter tile is shown.
+Icons are matched automatically from the container, compose-service and image names, including common variants (`pihole` → `pi-hole`, `immich-server` → `immich`, `homeassistant` → `home-assistant`) and the library's own aliases. To pick one yourself, enter an icon name from dashboardicons.com (e.g. `jellyfin` or `jellyfin.png`) or any image URL. If the library has no icon for an app, Butler uses the **icon of the app's own website** (the one your browser shows in its tab, e.g. for `https://www.miruro.to/`). Only if that fails too, a coloured letter tile is shown.
 
-The server downloads the library index once a week and each icon the first time it is shown, and keeps them in `/data/icons`. Your browser only talks to HomeFrost, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
+The server downloads the library index once a week and each icon the first time it is shown, and keeps them in `/data/icons`. Your browser only talks to Butler, so no third party learns which apps you run, and icons you've already seen keep working when the internet is down.
 
 ## Language
 
-**Dashboard → General → Language** shows the dashboard and its widgets in English, Dutch (Nederlands) or German (Deutsch). **Automatic** uses the first of your browser's languages that HomeFrost has, and English otherwise. Dates, times and numbers follow the chosen language. The admin page, and messages that come from the server (such as a widget's error), stay in English. Want another language? See [Translations](development.md#translations); it's one file.
+**Dashboard → General → Language** shows the dashboard and its widgets in English, Dutch (Nederlands) or German (Deutsch). **Automatic** uses the first of your browser's languages that Butler has, and English otherwise. Dates, times and numbers follow the chosen language. The admin page, and messages that come from the server (such as a widget's error), stay in English. Want another language? See [Translations](development.md#translations); it's one file.
 
 ## Appearance
 
@@ -293,7 +295,7 @@ Everything about the look is under **Look → Theme**. Every change shows on the
 | **Text font** | The same choice for everything else: tiles, widgets, the admin page. |
 | **Time format** | *Automatic* follows your language; *12-hour* shows AM/PM (drawn smaller next to the big clock); *24-hour* shows 13:45. Applies to the clock, the calendar, upcoming episodes and the clock widget (unless that widget has its own format). **Show seconds** adds seconds to the big clock. |
 | **Wallpaper** | Eight built-in gradients, **Your colours** (pick a background and four glow colours, or press **Shuffle** for a random palette that goes together), or **Image**. |
-| **Your own** | Drop a file on the panel or choose one: a photo (JPEG, PNG, WebP or AVIF), an **animated GIF or WebP**, or a **video loop** (MP4 or WebM). Photos and GIFs can be 25 MB (big photos are made smaller in your browser first; GIF and WebP are never re-encoded, so they keep moving), videos 100 MB. A video plays muted and looping behind the dashboard, pauses while the tab is hidden, and stays on its first frame if your device is set to reduce motion. You see the file's name and size, a progress bar you can cancel, then **Done** with a preview, or what went wrong (with **Try again** when it was the connection). iPhone videos are QuickTime (.mov): export them as MP4 first. Uploads are stored in `/data/wallpapers` and served by HomeFrost. You can also enter the address of an image instead. |
+| **Your own** | Drop a file on the panel or choose one: a photo (JPEG, PNG, WebP or AVIF), an **animated GIF or WebP**, or a **video loop** (MP4 or WebM). Photos and GIFs can be 25 MB (big photos are made smaller in your browser first; GIF and WebP are never re-encoded, so they keep moving), videos 100 MB. A video plays muted and looping behind the dashboard, pauses while the tab is hidden, and stays on its first frame if your device is set to reduce motion. You see the file's name and size, a progress bar you can cancel, then **Done** with a preview, or what went wrong (with **Try again** when it was the connection). iPhone videos are QuickTime (.mov): export them as MP4 first. Uploads are stored in `/data/wallpapers` and served by Butler. You can also enter the address of an image instead. |
 | **Wallpaper blur / brightness** | Soften or darken a busy photo so tiles stay readable. |
 | **Animation** | What moves over the wallpaper, in its own colours: **Still**, **Drifting glow** (the coloured light drifts slowly), **Aurora** (curtains of light), **Starfield** (twinkling stars and the odd shooting star), **Waves** or **Floating lights**. Animations run at most 30 frames a second, pause while the tab is hidden, and stay still if your device is set to reduce motion. The quick themes **Night sky**, **Northern lights**, **Lagoon** and **Lanterns** each come with one. |
 | **Accent colour** | Eight suggestions or any colour you like: buttons, the active page, focus rings, today in the calendar. |
@@ -307,17 +309,17 @@ The same dashboard with frosted glass (left) and smoked glass (right):
 
 ![Frosted and smoked glass](images/glass-styles.webp)
 
-The theme is applied before the page draws, so the dashboard never flashes the default look first. All fonts except System are bundled with HomeFrost (open-source, SIL Open Font License) and served by your server: nothing is loaded from Google Fonts or any other site, and a page only downloads the fonts it uses.
+The theme is applied before the page draws, so the dashboard never flashes the default look first. All fonts except System are bundled with Butler (open-source, SIL Open Font License) and served by your server: nothing is loaded from Google Fonts or any other site, and a page only downloads the fonts it uses.
 
 ![Choosing the clock font, weight and time format](images/admin-fonts.webp)
 
 Under **Dashboard → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, where **widgets** go (above the apps, or in a column left or right of them on wide screens), the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
 
-**Show server info** fills the status pill at the top right with ring gauges for the CPU, memory and storage use of the machine HomeFrost runs on (storage is the disk holding `/data`; memory counts the ZFS cache as free). Apps that are down and how many apps are up appear in the same pill whenever status checks or containers say so, even with server info off. The pill also picks up the widgets on your dashboard: a Plex, Jellyfin, Emby or Tautulli widget adds what's playing, a download client widget adds the download speed, a weather widget the temperature and a calendar widget the next event. Hover or tap any of them for the details.
+**Show server info** fills the status pill at the top right with ring gauges for the CPU, memory and storage use of the machine Butler runs on (storage is the disk holding `/data`; memory counts the ZFS cache as free). Apps that are down and how many apps are up appear in the same pill whenever status checks or containers say so, even with server info off. The pill also picks up the widgets on your dashboard: a Plex, Jellyfin, Emby or Tautulli widget adds what's playing, a download client widget adds the download speed, a weather widget the temperature and a calendar widget the next event. Hover or tap any of them for the details.
 
 ### Custom CSS
 
-For anything the theme editor doesn't cover, **Look → Custom CSS** is loaded after HomeFrost's own styles on the dashboard and the admin page (up to 20,000 characters). The design uses CSS variables you can override, for example:
+For anything the theme editor doesn't cover, **Look → Custom CSS** is loaded after Butler's own styles on the dashboard and the admin page (up to 20,000 characters). The design uses CSS variables you can override, for example:
 
 ```css
 :root { --radius-l: 14px; }                  /* tiles only */
@@ -329,7 +331,7 @@ Useful variables: `--accent`, `--text`, `--text-2`, `--glass`, `--blur`, `--radi
 
 ## Installing as an app
 
-HomeFrost is a Progressive Web App. In Chrome or Edge use **Install app** in the address bar; in Safari on iPhone or iPad use **Share → Add to Home Screen**. It then opens in its own window without browser controls, on the page chosen under **Dashboard → Pages → Installed app opens on**.
+Butler is a Progressive Web App. In Chrome or Edge use **Install app** in the address bar; in Safari on iPhone or iPad use **Share → Add to Home Screen**. It then opens in its own window without browser controls, on the page chosen under **Dashboard → Pages → Installed app opens on**.
 
 ## Backup and restore
 
@@ -340,13 +342,13 @@ Under **Security → Backup**, **Download backup** saves all settings, apps, ove
 - Widgets whose type no longer exists are skipped, and the restore reports what it skipped.
 - An uploaded wallpaper (photo, GIF or video) is a file on the server, not part of the backup: copy `/data/wallpapers` along if you move servers, or upload it again.
 
-The file is also a convenient way to move HomeFrost to another server.
+The file is also a convenient way to move Butler to another server.
 
 ## Assistant
 
-A chat on the dashboard that answers questions about your homelab: "is anything down?", "what's downloading?", "how full is the NAS?", "when is the next episode of Severance?". Open it with the ✦ button at the top right, or press `Ctrl+K` / `⌘K`, type a question and pick **Ask "…"**.
+Butler is also your assistant: a chat on the dashboard that answers questions about your homelab: "is anything down?", "what's downloading?", "how full is the NAS?", "when is the next episode of Severance?". Open it with the bow-tie button at the top right, or press `Ctrl+K` / `⌘K`, type a question and pick **Ask "…"**.
 
-It mostly **looks**. It reads what HomeFrost already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget"). When it reads a widget or checks the apps, the answer also shows that **widget's live card** or the apps that are down, and they keep updating while the chat is open. Under each answer: copy, ask again (for the last one) and how long it took, and a few questions to ask next. On a wide screen the chat opens as a large panel in the middle of the dashboard; on a phone it takes the whole screen.
+It mostly **looks**. It reads what Butler already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget"). When it reads a widget or checks the apps, the answer also shows that **widget's live card** or the apps that are down, and they keep updating while the chat is open. Under each answer: copy, ask again (for the last one) and how long it took, and a few questions to ask next. On a wide screen the chat opens as a large panel in the middle of the dashboard; on a phone it takes the whole screen.
 
 <p align="center">
   <img src="images/assistant-chat.webp" alt="The assistant answering what is playing, with Emby's live card and follow-up questions" width="68%">
@@ -362,7 +364,7 @@ It mostly **looks**. It reads what HomeFrost already knows: your apps and whethe
 | "Add a weather card for Amsterdam" | Adds a widget card, with its settings, to the page you name. |
 | "Tell me when the Sonarr queue is over 10" | Sets up a [rule](#rules): a message through your alert channel when it happens. |
 
-Nothing changes until you approve it. The chat shows a card with exactly what will happen, written by HomeFrost (not by the model), with a button that says what it does (**Pause**, **Resume**, **Add**, **Set up**, **Remove**) and **Not now**; the change runs only after you press it, and the card then says whether it worked. Not now, pressing Stop, closing the chat or not answering within three minutes leaves everything as it was. Visitors who aren't signed in never get these tools, so the assistant can only look for them.
+Nothing changes until you approve it. The chat shows a card with exactly what will happen, written by Butler (not by the model), with a button that says what it does (**Pause**, **Resume**, **Add**, **Set up**, **Remove**) and **Not now**; the change runs only after you press it, and the card then says whether it worked. Not now, pressing Stop, closing the chat or not answering within three minutes leaves everything as it was. Visitors who aren't signed in never get these tools, so the assistant can only look for them.
 
 It can't restart or delete anything, and it never enters keys or passwords: for a widget that needs an API key it tells you to add it under **Admin → Widgets**. Actions use the widget's own address and login, so a service needs a widget on the dashboard before the assistant can pause it.
 
@@ -403,15 +405,15 @@ Open `/wall` on a wall tablet or a spare monitor for a page made to be read from
 
 Like the dashboard, the wall hears about changes at once (an app going down, a widget's new numbers) rather than on its next refresh. On the wall nothing navigates away: links in widgets don't open, and tapping a gauge shows its details. A touch holds the current page for two minutes and brightens a dimmed screen for one; swipe sideways (or use the arrow keys) to turn the page, or tap the dots at the bottom. The pointer hides after a few seconds, and the × in the corner (shown when you move the mouse, or `Esc`) goes back to the dashboard. The wall asks the browser to keep the screen on; browsers only allow that over https or on localhost, so over plain http set the tablet's own screen timeout instead.
 
-With **Require sign-in** on, sign in once on the tablet; it comes back to the wall afterwards. For a kiosk: Fully Kiosk Browser on Android, **Add to Home Screen** plus Guided Access on an iPad, or `chromium --kiosk https://homefrost.example.com/wall` on a Linux box.
+With **Require sign-in** on, sign in once on the tablet; it comes back to the wall afterwards. For a kiosk: Fully Kiosk Browser on Android, **Add to Home Screen** plus Guided Access on an iPad, or `chromium --kiosk https://butler.example.com/wall` on a Linux box.
 
 ## Importing from another dashboard
 
-Under **Security → Import from another dashboard**, pick **Homepage**, **Dashy**, **Heimdall** or **Homarr** and choose its config file: Homepage's `services.yaml` (and optionally `bookmarks.yaml`), Dashy's `conf.yml`, Heimdall's JSON export or a Homarr board's JSON. HomeFrost shows what it found before anything changes:
+Under **Security → Import from another dashboard**, pick **Homepage**, **Dashy**, **Heimdall** or **Homarr** and choose its config file: Homepage's `services.yaml` (and optionally `bookmarks.yaml`), Dashy's `conf.yml`, Heimdall's JSON export or a Homarr board's JSON. Butler shows what it found before anything changes:
 
 - Every link with an http(s) address becomes an app, in a group of the same name. Icons that name a [dashboard-icons](https://dashboardicons.com) icon (`plex.png`, `hl-plex`) or an image address come along; icon-font names don't, and those apps get their icon the usual way.
 - Homepage's bookmarks become bookmark groups.
-- Widgets don't come across, and neither do their keys: the summary lists the services that had one, so you can add the matching HomeFrost widget. A password or key inside an address is taken out of it.
+- Widgets don't come across, and neither do their keys: the summary lists the services that had one, so you can add the matching Butler widget. A password or key inside an address is taken out of it.
 - Addresses already on your dashboard are skipped, so importing twice adds nothing twice.
 
 ## Using the dashboard

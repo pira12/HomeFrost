@@ -371,10 +371,9 @@ export default {
   "Add widgets to this page in the admin page, and they show here.": "Voeg op de beheerpagina widgets toe aan deze pagina, dan verschijnen ze hier.",
   "Back to the dashboard": "Terug naar het dashboard",
   // ---- assistant ----
-  "Ask the assistant": "Vraag het de assistent",
+  "Ask Butler": "Vraag het Butler",
   "Questions about your apps and services": "Vragen over je apps en diensten",
   "Ask “{question}”": "Vraag: “{question}”",
-  "Assistant": "Assistent",
   "New chat": "Nieuw gesprek",
   "Ask anything about your homelab": "Vraag iets over je homelab",
   "Ask about your apps and services. I can look, not change anything.": "Vraag iets over je apps en diensten. Ik kan kijken, maar niets veranderen.",
@@ -446,4 +445,5 @@ export default {
   "Worked for {s} s": "Bezig geweest: {s} s",
   "Thinking": "Aan het denken",
   "Why is {app} down?": "Waarom is {app} offline?",
+  "{greeting}. How may I help?": "{greeting}. Waarmee kan ik helpen?",
 };

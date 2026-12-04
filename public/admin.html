@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="robots" content="noindex">
-  <title>Admin · HomeFrost</title>
+  <title>Admin · Butler</title>
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="stylesheet" href="/css/fonts.css">
   <link rel="stylesheet" href="/css/glass.css">
@@ -25,7 +25,7 @@
       <p id="auth-sub" class="muted">Enter your admin password.</p>
       <label class="field hidden" id="code-field"><span>Setup code</span>
         <input class="input" id="code" name="code" autocomplete="one-time-code" placeholder="XXXX-XXXX" spellcheck="false">
-        <small>Printed in the container log when HomeFrost starts.</small>
+        <small>Printed in the container log when Butler starts.</small>
       </label>
       <input type="text" name="username" value="admin" autocomplete="username" class="hidden" readonly>
       <label class="field"><span id="pw-label">Password</span>
@@ -232,7 +232,7 @@
 
       <form class="card glass" id="css-form">
         <h2>Custom CSS</h2>
-        <p class="muted">Loaded after HomeFrost's own styles on the dashboard and this page. For example <code>.tile .sub { display: none; }</code> or <code>:root { --radius-l: 12px; }</code>.</p>
+        <p class="muted">Loaded after Butler's own styles on the dashboard and this page. For example <code>.tile .sub { display: none; }</code> or <code>:root { --radius-l: 12px; }</code>.</p>
         <label class="field"><span class="sr-only">Custom CSS</span><textarea class="input code" name="customCss" spellcheck="false" rows="8" maxlength="20000"></textarea></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
@@ -295,13 +295,13 @@
         <div id="page-rows" class="page-rows"></div>
         <div class="actions"><button class="btn ghost" type="button" id="add-page">+ Add page</button><button class="btn ghost" type="button" id="pages-from-groups">Make a page per group</button><span class="spacer"></span></div>
         <label class="field narrow"><span>Installed app opens on</span><select class="input" name="startPage"><option value="">First page</option></select>
-          <small>When HomeFrost is installed on a phone or desktop (Add to Home Screen).</small></label>
+          <small>When Butler is installed on a phone or desktop (Add to Home Screen).</small></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
 
       <form class="card glass" id="assistant-form">
         <div class="card-head">
-          <div><h2>Assistant</h2><p class="muted">A chat on the dashboard (the ✦ button, or <kbd>Ctrl</kbd>+<kbd>K</kbd> and type a question) that answers questions like “is anything down?” or “what's downloading?”. It looks at your apps, the widgets' latest data and the server, and never sees your keys or passwords. Signed in, you can also ask it to pause or resume a service, add a widget or set up a rule; it only does that after you approve the exact change. What you ask, and what it looks up, goes to the model server you pick here.</p></div>
+          <div><h2>Assistant</h2><p class="muted">Butler, your assistant: a chat on the dashboard (the bow-tie button, or <kbd>Ctrl</kbd>+<kbd>K</kbd> and type a question) that answers questions like “is anything down?” or “what's downloading?”. It looks at your apps, the widgets' latest data and the server, and never sees your keys or passwords. Signed in, you can also ask it to pause or resume a service, add a widget or set up a rule; it only does that after you approve the exact change. What you ask, and what it looks up, goes to the model server you pick here.</p></div>
           <input type="checkbox" class="switch" name="enabled" aria-label="Turn on the assistant">
         </div>
         <div class="two">
@@ -364,14 +364,14 @@
             <option value="custom">Custom…</option><option value="off">Off (apps only)</option>
           </select></label>
         <label class="field" id="search-custom"><span>Search URL</span><input class="input" name="customUrl" placeholder="https://search.example.com/?q=%s" spellcheck="false"><small>Use %s where the search terms go, for example a SearXNG instance.</small></label>
-        <label class="row-toggle"><span>Show suggestions<small>HomeFrost's server asks the search engine for suggestions while you type, so what you type is sent to it.</small></span><input type="checkbox" class="switch" name="suggestions"></label>
+        <label class="row-toggle"><span>Show suggestions<small>Butler's server asks the search engine for suggestions while you type, so what you type is sent to it.</small></span><input type="checkbox" class="switch" name="suggestions"></label>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
       </form>
     </section>
 
     <!-- CONNECTIONS -->
     <section class="tab hidden" data-tab="connections">
-      <p class="tab-intro">Where HomeFrost finds your apps. Turn on what you use; each source adds the apps it knows about.</p>
+      <p class="tab-intro">Where Butler finds your apps. Turn on what you use; each source adds the apps it knows about.</p>
       <form class="card glass" id="docker-form">
         <div class="card-head">
           <div><h2>Docker</h2><p class="muted">Finds containers with published ports on this host.</p></div>
@@ -446,11 +446,11 @@
 
       <form class="card glass" id="kubernetes-form">
         <div class="card-head">
-          <div><h2>Kubernetes</h2><p class="muted">Adds every Ingress host. Set <code>homefrost.io/name</code>, <code>/group</code>, <code>/icon</code> or <code>/hide</code> annotations to fine-tune.</p></div>
+          <div><h2>Kubernetes</h2><p class="muted">Adds every Ingress host. Set <code>butler.io/name</code>, <code>/group</code>, <code>/icon</code> or <code>/hide</code> annotations to fine-tune.</p></div>
           <input type="checkbox" class="switch" name="enabled" aria-label="Enable Kubernetes discovery">
         </div>
         <div class="status" id="kubernetes-status"></div>
-        <label class="field"><span>API URL</span><input class="input" name="apiUrl" placeholder="Empty when HomeFrost runs inside the cluster" spellcheck="false"></label>
+        <label class="field"><span>API URL</span><input class="input" name="apiUrl" placeholder="Empty when Butler runs inside the cluster" spellcheck="false"></label>
         <label class="field"><span>Service account token</span><input class="input" name="token" type="password" autocomplete="off"><small>Empty inside the cluster: the pod's own service account is used. It needs list access to ingresses.</small></label>
         <label class="row-toggle"><span>Verify certificate</span><input type="checkbox" class="switch" name="verifyTls"></label>
         <div class="actions"><button class="btn ghost hidden" type="button" data-clear="token">Remove token</button><button class="btn" type="submit">Save</button></div>
@@ -472,7 +472,7 @@
       <p class="tab-intro">Whether your apps answer, and a message when one goes down.</p>
       <form class="card glass" id="status-form">
         <div class="card-head">
-          <div><h2>Status checks</h2><p class="muted">HomeFrost asks each app's address once a minute and marks apps that don't answer, with their uptime over the last week. Docker apps are only checked when <b>Links to your apps</b> (under Connections) has an address, or when they have their own check URL.</p></div>
+          <div><h2>Status checks</h2><p class="muted">Butler asks each app's address once a minute and marks apps that don't answer, with their uptime over the last week. Docker apps are only checked when <b>Links to your apps</b> (under Connections) has an address, or when they have their own check URL.</p></div>
           <input type="checkbox" class="switch" name="statusChecks" aria-label="Check whether apps are up">
         </div>
         <div class="actions"><button class="btn" type="submit">Save</button></div>
@@ -510,7 +510,7 @@
         <label class="field" id="alerts-token-field"><span id="alerts-token-label">Access token</span><input class="input" name="token" type="password" autocomplete="off"><small id="alerts-token-help"></small></label>
         <div id="alerts-telegram" class="hidden">
           <label class="field"><span>Chat id</span><input class="input" name="chatId" spellcheck="false" placeholder="123456789"><small>Send your bot a message (or add it to a group), then Send a test with your chat id. To find the id, message @userinfobot; a group's id starts with -100. A channel can be @channelname.</small></label>
-          <label class="row-toggle"><span>Answer questions in this chat<small>Ask the assistant from Telegram: “is anything down?”, “what's downloading?”. It only answers this chat, and only looks things up: changes are made in the dashboard. Needs the assistant set up under Dashboard → Assistant.</small></span><input type="checkbox" class="switch" name="chat"></label>
+          <label class="row-toggle"><span>Answer questions in this chat<small>Ask Butler from Telegram: “is anything down?”, “what's downloading?”. It only answers this chat, and only looks things up: changes are made in the dashboard. Needs the assistant set up under Dashboard → Assistant.</small></span><input type="checkbox" class="switch" name="chat"></label>
         </div>
         <label class="row-toggle"><span>Also tell me when it's back up</span><input type="checkbox" class="switch" name="recovery"></label>
         <div class="actions">
@@ -550,7 +550,7 @@
           <input type="checkbox" class="switch" name="enabled" aria-label="Enable single sign-on">
         </div>
         <label class="field"><span>Redirect URI</span><input class="input" id="oidc-redirect" readonly><small>Register this exact address with your provider. Open this page through the address people will use.</small></label>
-        <label class="field"><span>Issuer URL</span><input class="input" name="issuer" placeholder="https://auth.example.com/application/o/homefrost/" spellcheck="false"></label>
+        <label class="field"><span>Issuer URL</span><input class="input" name="issuer" placeholder="https://auth.example.com/application/o/butler/" spellcheck="false"></label>
         <div class="two">
           <label class="field"><span>Client ID</span><input class="input" name="clientId" autocomplete="off" spellcheck="false"></label>
           <label class="field"><span>Client secret</span><input class="input" name="clientSecret" type="password" autocomplete="off"><small>Empty for a public client.</small></label>

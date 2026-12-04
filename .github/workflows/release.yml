@@ -23,7 +23,7 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
         env:
-          HOMEFROST_NO_ICON_FETCH: '1'
+          BUTLER_NO_ICON_FETCH: '1'
 
   image:
     needs: test
@@ -52,7 +52,10 @@ jobs:
       - id: meta
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
-          images: ghcr.io/${{ github.repository_owner }}/homefrost
+          # also published under the old name, so installs that pull ghcr.io/…/homefrost keep getting updates
+          images: |
+            ghcr.io/${{ github.repository_owner }}/butler
+            ghcr.io/${{ github.repository_owner }}/homefrost
           tags: |
             type=semver,pattern={{version}}
             type=semver,pattern={{major}}.{{minor}}
@@ -61,7 +64,7 @@ jobs:
           # :latest only for releases, never for main.
           flavor: latest=${{ startsWith(github.ref, 'refs/tags/') }}
           labels: |
-            org.opencontainers.image.title=HomeFrost
+            org.opencontainers.image.title=Butler
             org.opencontainers.image.description=A self-hosted start page for your homelab, with a liquid-glass look.
 
       - uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -91,7 +94,7 @@ jobs:
             on && !/^\[[^]]*\]: / { print }
           ' CHANGELOG.md > notes.md
           [ -s notes.md ] || { echo "No section for $v in CHANGELOG.md"; exit 1; }
-          printf '\n**Image:** `ghcr.io/%s/homefrost:%s`\n' "${GITHUB_REPOSITORY_OWNER,,}" "$v" >> notes.md
-      - run: gh release create "$GITHUB_REF_NAME" --title "HomeFrost $GITHUB_REF_NAME" --notes-file notes.md
+          printf '\n**Image:** `ghcr.io/%s/butler:%s`\n' "${GITHUB_REPOSITORY_OWNER,,}" "$v" >> notes.md
+      - run: gh release create "$GITHUB_REF_NAME" --title "Butler $GITHUB_REF_NAME" --notes-file notes.md
         env:
           GH_TOKEN: ${{ github.token }}

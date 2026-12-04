@@ -49,7 +49,7 @@ async function boot() {
 function showAuth(setup) {
   $('panel').classList.add('hidden');
   $('auth').classList.remove('hidden');
-  $('auth-title').textContent = setup ? 'Welcome to HomeFrost' : 'Sign in';
+  $('auth-title').textContent = setup ? 'Welcome to Butler' : 'Sign in';
   $('auth-sub').textContent = setup ? 'Create the admin password. You\'ll only do this once.' : 'Enter your admin password.';
   $('code-field').classList.toggle('hidden', !setup);
   $('confirm-field').classList.toggle('hidden', !setup);
@@ -217,7 +217,7 @@ function renderApps() {
     else if (isDown(app)) {
       const why = app.status && !app.status.up && app.status.error ? app.status.error : '';
       const chip = el('span', 'chip down', app.state === 'stopped' ? 'Stopped' : why ? `Not responding: ${why}` : 'Not responding');
-      if (app.status) chip.title = `HomeFrost checks ${app.checkUrl || app.url} from its own container. Set a Check URL in the app's settings if that address only works from your browser.`;
+      if (app.status) chip.title = `Butler checks ${app.checkUrl || app.url} from its own container. Set a Check URL in the app's settings if that address only works from your browser.`;
       title.append(chip);
     }
     info.append(title, el('div', 'url', resolveUrl(app.url, st.settings.publicHost) || 'No link'));
@@ -502,7 +502,7 @@ function fillForms() {
     const xf = $('header-form').elements;
     xf.enabled.checked = s.headerAuth.enabled; xf.header.value = s.headerAuth.header; xf.allowedUsers.value = s.headerAuth.allowedUsers.join('\n');
   }
-  $('header-warning').textContent = st.trustProxy ? '' : 'HomeFrost must run with TRUST_PROXY=1 for this to work, and must only be reachable through the proxy.';
+  $('header-warning').textContent = st.trustProxy ? '' : 'Butler must run with TRUST_PROXY=1 for this to work, and must only be reachable through the proxy.';
   $('header-warning').classList.toggle('hidden', !!st.trustProxy);
 
   if (fillable('search-form')) {
@@ -582,7 +582,7 @@ const ALERT_HELP = {
   gotify: { placeholder: 'http://192.168.1.2:8070', url: 'Your Gotify server.', token: 'Gotify → Apps → create an application and copy its token.', label: 'App token' },
   discord: { placeholder: 'https://discord.com/api/webhooks/…', url: 'Channel settings → Integrations → Webhooks → New webhook → Copy webhook URL.', token: '', label: '' },
   telegram: { placeholder: 'https://api.telegram.org', url: 'The Bot API address. Keep it as it is unless you run your own Bot API server.', token: 'Message @BotFather, send /newbot and paste the token it gives you.', label: 'Bot token' },
-  webhook: { placeholder: 'https://example.com/hooks/homefrost', url: 'HomeFrost POSTs JSON: { event, title, text, apps, at }. Works with Home Assistant webhooks, n8n, Node-RED and others.', token: 'Optional: sent as "Authorization: Bearer …".', label: 'Bearer token' },
+  webhook: { placeholder: 'https://example.com/hooks/butler', url: 'Butler POSTs JSON: { event, title, text, apps, at }. Works with Home Assistant webhooks, n8n, Node-RED and others.', token: 'Optional: sent as "Authorization: Bearer …".', label: 'Bearer token' },
 };
 function alertHelp(kind) {
   const h = ALERT_HELP[kind] || ALERT_HELP.webhook;

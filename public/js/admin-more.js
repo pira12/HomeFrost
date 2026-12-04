@@ -193,7 +193,7 @@ function fillStartPage() {
 // ---------------- backup ----------------
 async function restore(file) {
   let backup;
-  try { backup = JSON.parse(await file.text()); } catch { toast('That file is not a HomeFrost backup', true); return; }
+  try { backup = JSON.parse(await file.text()); } catch { toast('That file is not a Butler backup', true); return; }
   if (!confirm('Restore this backup? It replaces all settings, apps, widgets, bookmarks and notes. The admin password stays the same.')) return;
   try {
     const r = await api('/api/admin/restore', { method: 'POST', body: backup });

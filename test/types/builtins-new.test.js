@@ -146,7 +146,7 @@ test('calendar widget: iCal plus Sonarr/Radarr, keys per source, failures report
 });
 
 // ---------- notes ----------
-test('notes: local data from HomeFrost, open to-dos as badge', () => {
+test('notes: local data from Butler, open to-dos as badge', () => {
   const services = { notes: (id) => (id === 'w1' ? { text: 'hello', items: [{ id: 'a', text: 'x', done: false }, { id: 'b', text: 'y', done: true }] } : null) };
   assert.deepEqual(notes.local({ widgetId: 'w1', view: 'todo', services }), { data: { items: [{ id: 'a', text: 'x', done: false }, { id: 'b', text: 'y', done: true }], view: 'todo' }, badge: 1 });
   assert.deepEqual(notes.local({ widgetId: 'w1', view: 'note', services }).data, { text: 'hello', view: 'note' });

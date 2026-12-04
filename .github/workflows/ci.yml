@@ -22,10 +22,10 @@ jobs:
       - run: npm ci --ignore-scripts
       - run: npm run check
         env:
-          HOMEFROST_NO_ICON_FETCH: '1'
+          BUTLER_NO_ICON_FETCH: '1'
 
   e2e:
-    # Browser tests: HomeFrost in demo mode, driven by Playwright in Chromium. Playwright lives in e2e/
+    # Browser tests: Butler in demo mode, driven by Playwright in Chromium. Playwright lives in e2e/
     # with its own package.json; demo mode doesn't need the app's one package (the Anthropic SDK), so it isn't installed.
     runs-on: ubuntu-latest
     defaults:
@@ -60,11 +60,11 @@ jobs:
         # Lock the files down first, as on NAS datasets, so the image must not depend on them being world-readable.
         run: |
           chmod -R go-rwx .
-          docker build -t homefrost:ci .
+          docker build -t butler:ci .
       - name: Check compose.yaml
         run: docker compose config --quiet
       - name: Smoke test
         run: |
-          docker run -d --name hf -p 7575:7575 -e DEMO=1 homefrost:ci
+          docker run -d --name hf -p 7575:7575 -e DEMO=1 butler:ci
           for i in $(seq 1 20); do curl -fs http://localhost:7575/healthz && exit 0; sleep 1; done
           docker logs hf; exit 1

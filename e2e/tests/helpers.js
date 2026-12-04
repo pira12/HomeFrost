@@ -13,7 +13,7 @@ export async function saveSettings(page, body) {
   return r.json();
 }
 
-// Everything the browser tries to open outside HomeFrost (app links, web searches) is recorded and refused,
+// Everything the browser tries to open outside Butler (app links, web searches) is recorded and refused,
 // so tests never touch the network. Returns the list of URLs, newest last.
 export async function trapOutsideNavigation(page) {
   const seen = [];

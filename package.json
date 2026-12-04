@@ -1,5 +1,5 @@
 {
-  "name": "homefrost",
+  "name": "butler",
   "version": "1.1.0",
   "description": "A self-hosted, auto-discovering app dashboard with a liquid-glass look.",
   "type": "module",

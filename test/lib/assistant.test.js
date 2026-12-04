@@ -47,7 +47,7 @@ test('history from the browser is checked: plain text, alternating, ending with 
   assert.equal(cleanHistory([{ role: 'user', content: 'x'.repeat(9000) }])[0].content.length, 4000);
 });
 
-test('tools read HomeFrost and answer unknown or broken calls with an error', () => {
+test('tools read Butler and answer unknown or broken calls with an error', () => {
   assert.deepEqual(JSON.parse(runTool(hf, 'list_apps', { search: 'sonarr' }).result).apps.map((a) => a.name), ['Sonarr']);
   assert.equal(JSON.parse(runTool(hf, 'read_widget', '{"id":"w1"}').result).data.downloading, 2);
   assert.match(JSON.parse(runTool(hf, 'read_widget', { id: 'nope' }).result).error, /No widget/);
@@ -260,6 +260,8 @@ test('without someone to approve (not an admin), the change tools are not offere
   assert.match(f.calls[1].body.messages.at(-1).content, /no tool called run_action/);
   assert.match(systemPrompt({ canAct: false }), /only look/);
   assert.match(systemPrompt({ canAct: true }), /approve it on screen/);
+  assert.match(systemPrompt({}), /You are Butler/);
+  assert.match(systemPrompt({}), /like a good butler/);
 });
 
 test('demo mode walks through an approval with the real plan', async () => {
@@ -268,7 +270,7 @@ test('demo mode walks through an approval with the real plan', async () => {
   const demoHf = { ...acting(log), widgets: () => [{ id: 'w1', title: 'Pi-hole', actions: [{ id: 'pause' }] }] };
   await demoAnswer({ history: [{ role: 'user', content: 'Pause ads for 5 min' }], hf: demoHf, emit, confirm: async () => ({ ok: true, id: 'd1' }) });
   assert.deepEqual(log, [['run', 'w1', 'pause', { minutes: 5 }]]);
-  assert.equal(emit.text(), 'Done.');
+  assert.equal(emit.text(), 'Taken care of.');
 });
 
 test('cardsFor: a widget it read shows live, so does the list of apps; errors and searches show nothing', () => {

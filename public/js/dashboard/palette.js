@@ -58,7 +58,7 @@ function entries() {
   for (const g of d.bookmarks || []) {
     for (const b of g.links || []) if (b.url) out.push({ kind: g.name, title: b.title || b.url, sub: b.url, run: () => open(b.url) });
   }
-  if (assistantOn()) out.push({ kind: t('Action'), title: t('Ask the assistant'), sub: t('Questions about your apps and services'), run: () => openAssistant(true) });
+  if (assistantOn()) out.push({ kind: t('Action'), title: t('Ask Butler'), sub: t('Questions about your apps and services'), run: () => openAssistant(true) });
   out.push({ kind: t('Action'), title: t('Wall display'), sub: t('A full-screen page for a tablet or a spare monitor'), run: () => { location.href = '/wall'; } });
   if (d.admin) {
     out.push({ kind: t('Action'), title: t('Edit layout'), run: () => $('edit').click() });
@@ -91,7 +91,7 @@ function searchServices(term) {
   }, 250);
 }
 
-// A poster or cover from the service (through HomeFrost's image route); the service's icon if it doesn't load.
+// A poster or cover from the service (through Butler's image route); the service's icon if it doesn't load.
 function poster(token, app) {
   const img = new Image();
   img.alt = '';
@@ -125,7 +125,7 @@ function draw() {
     items.push({ kind: t('Web'), title: t('Search {engine} for “{term}”', { engine: engine.name, term: term.trim() }), run: () => open(engine.url.replace('%s', encodeURIComponent(term.trim()))) });
   }
   if (term.trim() && assistantOn()) {
-    items.push({ kind: t('Assistant'), title: t('Ask “{question}”', { question: term.trim() }), run: () => openAssistant(true, term.trim()) });
+    items.push({ kind: 'Butler', title: t('Ask “{question}”', { question: term.trim() }), run: () => openAssistant(true, term.trim()) });
   }
   const again = keep ? items.findIndex((it) => `${it.kind}\n${it.title}` === keep) : -1;
   index = again >= 0 ? again : Math.min(index, Math.max(0, items.length - 1));

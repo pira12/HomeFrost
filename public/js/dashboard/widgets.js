@@ -83,4 +83,4 @@ export async function loadWidgets() {
 export function forgetWidgets() { widgetsJson = ''; st.shownWidgetsKey = ''; }
 export function resetRetries() { retries = 0; }
 
-window.addEventListener('homefrost:widgets-changed', () => { widgetsJson = ''; loadWidgets(); });
+window.addEventListener('butler:widgets-changed', () => { widgetsJson = ''; loadWidgets(); });

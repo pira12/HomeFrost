@@ -12,7 +12,7 @@ test.describe('status checks and uptime', () => {
   let linkId;
   test.beforeEach(async ({ page }) => {
     await signIn(page);
-    // A link to HomeFrost itself, so the check has something real to reach.
+    // A link to Butler itself, so the check has something real to reach.
     const r = await page.request.post('/api/admin/apps', { data: { title: 'Self', url: `${BASE_URL}/healthz`, group: 'Checks' } });
     linkId = (await r.json()).id;
     await saveSettings(page, { statusChecks: true });
@@ -79,7 +79,7 @@ test.describe('alerts', () => {
     await form.locator('input[name=token]').fill('e2e-token');
     await form.locator('#alerts-test').click();
     await expect(page.getByText('Test alert sent')).toBeVisible();
-    expect(received.at(-1)).toMatchObject({ path: '/hook', auth: 'Bearer e2e-token', body: { event: 'test', title: 'HomeFrost test alert' } });
+    expect(received.at(-1)).toMatchObject({ path: '/hook', auth: 'Bearer e2e-token', body: { event: 'test', title: 'Butler test alert' } });
 
     await form.locator('select[name=graceMinutes]').selectOption('5');
     const saved = page.waitForResponse((r) => r.url().endsWith('/api/admin/settings') && r.request().method() === 'PUT');
@@ -111,7 +111,7 @@ test.describe('alerts', () => {
     await form.locator('input[name=chatId]').fill('42');
     await form.locator('#alerts-test').click();
     await expect(page.getByText('Test alert sent')).toBeVisible();
-    expect(received.at(-1)).toMatchObject({ path: '/bot123:e2e/sendMessage', body: { chat_id: '42', text: '🔔 HomeFrost test alert\nAlerts work. You will hear from HomeFrost when an app goes down.' } });
+    expect(received.at(-1)).toMatchObject({ path: '/bot123:e2e/sendMessage', body: { chat_id: '42', text: '🔔 Butler test alert\nAlerts work. You will hear from Butler when an app goes down.' } });
     await form.locator('input[name=chatId]').fill('not a chat');
     await form.getByRole('button', { name: 'Save' }).click();
     await expect(page.getByText(/chat id is a number/)).toBeVisible();

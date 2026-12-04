@@ -371,10 +371,9 @@ export default {
   "Add widgets to this page in the admin page, and they show here.": "Füge auf der Admin-Seite Widgets zu dieser Seite hinzu, dann erscheinen sie hier.",
   "Back to the dashboard": "Zurück zum Dashboard",
   // ---- assistant ----
-  "Ask the assistant": "Den Assistenten fragen",
+  "Ask Butler": "Butler fragen",
   "Questions about your apps and services": "Fragen zu deinen Apps und Diensten",
   "Ask “{question}”": "Fragen: „{question}“",
-  "Assistant": "Assistent",
   "New chat": "Neuer Chat",
   "Ask anything about your homelab": "Frag etwas über dein Homelab",
   "Ask about your apps and services. I can look, not change anything.": "Frag nach deinen Apps und Diensten. Ich kann nachsehen, aber nichts ändern.",
@@ -446,4 +445,5 @@ export default {
   "Worked for {s} s": "Gearbeitet: {s} s",
   "Thinking": "Denkt nach",
   "Why is {app} down?": "Warum ist {app} offline?",
+  "{greeting}. How may I help?": "{greeting}. Womit kann ich helfen?",
 };

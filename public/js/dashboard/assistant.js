@@ -78,7 +78,7 @@ export function markdown(text) {
   return box;
 }
 
-// ---- approval: a change the assistant wants to make, in HomeFrost's words, run only after you say so ----
+// ---- approval: a change the assistant wants to make, in Butler's words, run only after you say so ----
 const stateText = (s) => ({ approved: t('Approved'), declined: t('Declined'), expired: t('Not approved in time'), done: t('Done'), failed: t('Failed') })[s] || s;
 const widgetById = (id) => (st.widgetList || []).find((w) => w.id === id) || null;
 
@@ -267,7 +267,12 @@ function chips(list, cls = 'chat-chips') {
 
 function suggestions() {
   const box = el('div', 'chat-intro');
-  box.append(el('div', 'chat-intro-spark', '✦'));
+  const mark = el('img', 'chat-intro-mark');
+  mark.src = '/favicon.svg';
+  mark.alt = '';
+  const h = new Date().getHours();
+  const hello = h < 5 ? t('Good night') : h < 12 ? t('Good morning') : h < 18 ? t('Good afternoon') : t('Good evening');
+  box.append(mark, el('p', 'chat-greet', t('{greeting}. How may I help?', { greeting: hello })));
   box.append(el('p', 'chat-hello', st.data?.admin
     ? t('Ask about your apps and services, or ask me to pause one. I only change something after you approve it.')
     : t('Ask about your apps and services. I can look, not change anything.')));
@@ -421,9 +426,9 @@ function grow() { input.style.height = 'auto'; input.style.height = `${Math.min(
 function build() {
   panel = el('aside', 'chat glass hidden');
   panel.id = 'chat';
-  panel.setAttribute('aria-label', t('Assistant'));
+  panel.setAttribute('aria-label', 'Butler');
   const head = el('div', 'chat-top');
-  head.append(el('h2', 'chat-title', t('Assistant')));
+  head.append(el('h2', 'chat-title', 'Butler'));
   const clear = el('button', 'btn ghost small chat-new', t('New chat'));
   clear.type = 'button';
   clear.title = t('New chat');

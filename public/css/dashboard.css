@@ -421,7 +421,8 @@ a.chat-apps-row:hover { background: var(--glass-hover); }
 .chat-apps-more { font-size: 13px; color: var(--text-3); }
 
 .chat-intro { margin: auto; max-width: 520px; text-align: center; color: var(--text-2); }
-.chat-intro-spark { font-size: 34px; color: var(--accent); margin-bottom: 8px; }
+.chat-intro-mark { width: 56px; height: 56px; margin-bottom: 10px; filter: drop-shadow(0 8px 18px rgba(0, 0, 0, 0.25)); }
+.chat-greet { margin: 0 0 6px; font-size: 22px; font-weight: 650; color: var(--text); }
 .chat-hello { margin: 0 0 14px; }
 .chat-chips { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .chat-chips.chat-follow { justify-content: flex-start; margin-top: -6px; }
@@ -454,7 +455,7 @@ a.chat-apps-row:hover { background: var(--glass-hover); }
 .chat-speak[aria-pressed="true"] { color: var(--accent); }
 .chat-speak:not(.on) .wave { opacity: 0.25; }
 .chat-speak:hover, .chat-speak[aria-pressed="true"] { background: var(--glass-hover); }
-.chat-tip { margin: 8px 0 0; font-size: 13px; color: var(--text-3); }
+.chat-tip { margin: 8px 0 16px; font-size: 13px; color: var(--text-3); }
 @media (max-width: 560px) {
   .chat-top { padding: 10px 10px 8px 16px; }
   .chat-log { padding: 16px; }

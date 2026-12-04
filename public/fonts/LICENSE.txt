@@ -1,4 +1,4 @@
-Fonts bundled with HomeFrost (variable, Latin and Latin Extended subsets, from Fontsource):
+Fonts bundled with Butler (variable, Latin and Latin Extended subsets, from Fontsource):
 
 Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter) Inter-Italic[opsz,wght].ttf: Copyright 2016 The Inter Project Authors (https://github.com/rsms/inter)
 

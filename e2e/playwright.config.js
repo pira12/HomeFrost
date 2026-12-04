@@ -1,4 +1,4 @@
-// Runs HomeFrost in demo mode with a fresh data folder and drives it in Chromium.
+// Runs Butler in demo mode with a fresh data folder and drives it in Chromium.
 // From this folder: npm ci && npx playwright install chromium && npm test
 import { defineConfig, devices } from '@playwright/test';
 import fs from 'node:fs';
@@ -6,7 +6,7 @@ import os from 'node:os';
 import path from 'node:path';
 
 const PORT = Number(process.env.E2E_PORT || 7599);
-const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'homefrost-e2e-'));
+const dataDir = fs.mkdtempSync(path.join(os.tmpdir(), 'butler-e2e-'));
 export const ADMIN_PASSWORD = 'e2e-password-123';
 export const BASE_URL = `http://127.0.0.1:${PORT}`;
 
@@ -33,7 +33,7 @@ export default defineConfig({
       DEMO: '1',
       DATA_DIR: dataDir,
       ADMIN_PASSWORD,
-      HOMEFROST_NO_ICON_FETCH: '1',
+      BUTLER_NO_ICON_FETCH: '1',
     },
   },
 });

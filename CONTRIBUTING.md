@@ -1,10 +1,10 @@
-# Contributing to HomeFrost
+# Contributing to Butler
 
-Thanks for wanting to help! HomeFrost is a small project and every contribution counts: a clear bug report is as valuable as a pull request.
+Thanks for wanting to help! Butler is a small project and every contribution counts: a clear bug report is as valuable as a pull request.
 
 ## Ways to contribute
 
-- **Report a bug**: open a [bug report](https://github.com/viperean/HomeFrost/issues/new?template=bug_report.yml). Include your HomeFrost version, how you run it, and the container log.
+- **Report a bug**: open a [bug report](https://github.com/viperean/HomeFrost/issues/new?template=bug_report.yml). Include your Butler version, how you run it, and the container log.
 - **Request a widget**: open a [widget request](https://github.com/viperean/HomeFrost/issues/new?template=widget_request.yml) with a link to the service's API docs.
 - **Suggest a feature**: open a [feature request](https://github.com/viperean/HomeFrost/issues/new?template=feature_request.yml). Explain the problem before the solution.
 - **Improve the docs**: typos, unclear steps and missing screenshots are all fair game.
@@ -15,12 +15,12 @@ Found a security issue? Please follow [SECURITY.md](SECURITY.md) instead of open
 ## Development setup
 
 ```sh
-git clone https://github.com/viperean/HomeFrost.git && cd HomeFrost
+git clone https://github.com/viperean/HomeFrost.git butler && cd butler
 npm run demo     # http://localhost:7575, no Docker needed
 npm test
 ```
 
-You need Node.js 22.4 or newer. There is no build step. `npm run demo` and the tests work straight from a checkout; run `npm ci` once to install HomeFrost's one package (the Anthropic SDK), which only the assistant's Claude connection uses. The [development guide](docs/development.md) explains the project layout and architecture.
+You need Node.js 22.4 or newer. There is no build step. `npm run demo` and the tests work straight from a checkout; run `npm ci` once to install Butler's one package (the Anthropic SDK), which only the assistant's Claude connection uses. The [development guide](docs/development.md) explains the project layout and architecture.
 
 ## Pull requests
 
@@ -35,7 +35,7 @@ For larger changes, open an issue first so we can agree on the approach before y
 
 ## Guidelines
 
-- **One npm dependency, and no more.** A short dependency list is a feature: it keeps the image small and the supply chain short. The only package is the official Anthropic SDK (`@anthropic-ai/sdk`, pinned to an exact version), and only `lib/assistant.js` may import it. `npm run check` enforces this: `package.json` may list nothing else, and all other code may only import Node's built-in modules (always with the `node:` prefix) and HomeFrost's own files. Please don't add packages; if you think something needs one, ask in an issue first.
+- **One npm dependency, and no more.** A short dependency list is a feature: it keeps the image small and the supply chain short. The only package is the official Anthropic SDK (`@anthropic-ai/sdk`, pinned to an exact version), and only `lib/assistant.js` may import it. `npm run check` enforces this: `package.json` may list nothing else, and all other code may only import Node's built-in modules (always with the `node:` prefix) and Butler's own files. Please don't add packages; if you think something needs one, ask in an issue first.
 - **Secrets stay on the server.** Anything that is a key, token or password must be a `secret` field and must never reach the browser.
 - **Plain language.** Help text and error messages should tell the user what to do next.
 - **Accessible UI.** Use real buttons and labels, keep focus visible, and check both light and dark mode.

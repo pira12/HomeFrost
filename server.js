@@ -1,4 +1,4 @@
-// HomeFrost — self-hosted, auto-discovering dashboard. Zero dependencies (Node 22.4+).
+// Butler — self-hosted, auto-discovering dashboard. Zero dependencies (Node 22.4+).
 import http from 'node:http';
 import fs from 'node:fs';
 import path from 'node:path';
@@ -49,20 +49,20 @@ const persist = () => store.save(state);
 // ---------- first-run admin ----------
 if (process.env.RESET_ADMIN === '1' && state.admin) {
   state.admin = null; persist();
-  console.log('[homefrost] RESET_ADMIN=1: admin password cleared. Remove the variable after setting a new one.');
+  console.log('[butler] RESET_ADMIN=1: admin password cleared. Remove the variable after setting a new one.');
 }
 if (!state.admin && process.env.ADMIN_PASSWORD) {
   if (process.env.ADMIN_PASSWORD.length < auth.MIN_PASSWORD) {
-    console.error(`[homefrost] ADMIN_PASSWORD must be at least ${auth.MIN_PASSWORD} characters; ignoring it.`);
+    console.error(`[butler] ADMIN_PASSWORD must be at least ${auth.MIN_PASSWORD} characters; ignoring it.`);
   } else {
     state.admin = await auth.hashPassword(process.env.ADMIN_PASSWORD); persist();
-    console.log('[homefrost] Admin password set from ADMIN_PASSWORD. You can remove the variable now.');
+    console.log('[butler] Admin password set from ADMIN_PASSWORD. You can remove the variable now.');
   }
 }
 const setupCode = state.admin ? null : auth.makeSetupCode();
 if (setupCode) {
   console.log('\n  ┌───────────────────────────────────────────┐');
-  console.log(`  │  HomeFrost setup code:  ${setupCode}        │`);
+  console.log(`  │  Butler setup code:  ${setupCode}        │`);
   console.log('  │  Open /admin and enter it to create the   │');
   console.log('  │  admin password.                          │');
   console.log('  └───────────────────────────────────────────┘\n');
@@ -169,11 +169,11 @@ function readJson(req, limit = 64 * 1024) {
 }
 
 // Blocks cross-site requests: state-changing calls must be same-origin JSON. A wallpaper upload sends the file
-// itself instead, with a header of HomeFrost's own: a browser won't add one to a request from another site
-// without a CORS preflight, which HomeFrost never answers.
+// itself instead, with a header of Butler's own: a browser won't add one to a request from another site
+// without a CORS preflight, which Butler never answers.
 function sameOrigin(req, path) {
   const type = req.headers['content-type'] || '';
-  const upload = path === '/api/admin/wallpaper' && type === 'application/octet-stream' && req.headers['x-homefrost-upload'] === '1';
+  const upload = path === '/api/admin/wallpaper' && type === 'application/octet-stream' && req.headers['x-butler-upload'] === '1';
   if (!type.startsWith('application/json') && !upload) return false;
   const origin = req.headers.origin;
   if (!origin) return true; // same-origin fetches from older browsers; SameSite=Strict still applies
@@ -219,7 +219,7 @@ statusChecker.start();
 // Uptime history survives restarts: saved next to the settings every few minutes and on shutdown.
 const HISTORY_FILE = path.join(store.DATA_DIR, 'status-history.json');
 try { statusChecker.importHistory(JSON.parse(fs.readFileSync(HISTORY_FILE, 'utf8'))); }
-catch (e) { if (e.code !== 'ENOENT') console.warn(`[homefrost] uptime history not loaded: ${e.message}`); }
+catch (e) { if (e.code !== 'ENOENT') console.warn(`[butler] uptime history not loaded: ${e.message}`); }
 function saveHistory() {
   if (!statusChecker.changed) return;
   try {
@@ -227,7 +227,7 @@ function saveHistory() {
     const tmp = `${HISTORY_FILE}.${process.pid}.tmp`;
     fs.writeFileSync(tmp, JSON.stringify(statusChecker.exportHistory()), { mode: 0o600 });
     fs.renameSync(tmp, HISTORY_FILE);
-  } catch (e) { console.warn(`[homefrost] uptime history not saved: ${e.message}`); }
+  } catch (e) { console.warn(`[butler] uptime history not saved: ${e.message}`); }
 }
 setInterval(saveHistory, 5 * 60 * 1000).unref();
 
@@ -242,7 +242,7 @@ function alertApps() {
     error: a.state === 'stopped' ? 'Stopped' : a.status && !a.status.up ? a.status.error || 'Not responding' : a.state === 'error' ? 'Unhealthy' : '',
   }));
 }
-setInterval(() => { alertMonitor.observe(alertsOn() ? alertApps() : []).catch((e) => console.warn(`[homefrost] alerts: ${e.message}`)); }, 30 * 1000).unref();
+setInterval(() => { alertMonitor.observe(alertsOn() ? alertApps() : []).catch((e) => console.warn(`[butler] alerts: ${e.message}`)); }, 30 * 1000).unref();
 
 // Rules ("tell me when the Sonarr queue is over 10"): checked twice a minute, sent through the alert channel.
 const widgetName = (id) => { const w = engine.widgets().find((x) => x.id === id); const type = w && registry.getType(w.type); return w ? w.title || type?.name || w.type : 'A removed widget'; };
@@ -254,7 +254,7 @@ function activeRules() {
 const ruleMonitor = new RuleMonitor({
   getRules: () => activeRules(), getResult: (id) => engine.results().get(id), getConfig: () => state.settings.alerts, widgetName, send: sendAlert,
 });
-setInterval(() => { ruleMonitor.check().catch((e) => console.warn(`[homefrost] rules: ${e.message}`)); }, 30 * 1000).unref();
+setInterval(() => { ruleMonitor.check().catch((e) => console.warn(`[butler] rules: ${e.message}`)); }, 30 * 1000).unref();
 const ruleView = (x) => ({ id: x.id, name: x.name, widget: widgetName(x.widgetId), widgetId: x.widgetId, rule: describeRule(x, widgetName(x.widgetId)), enabled: x.enabled !== false, ...ruleMonitor.status(x) });
 
 function withStatus(apps, { history = false } = {}) {
@@ -347,7 +347,7 @@ const assistantView = {
   // Changes: each returns a plan { title, detail, run } for the admin to approve. Nothing happens until run().
   planAddRule: (a) => {
     if (!alertsOn() && !discovery.demo) throw new Error('Rules send their message through Alerts, which are not set up yet. The owner can set them up under Admin → Status & alerts (ntfy, Gotify, Discord, Telegram or a webhook); then ask again.');
-    if (activeRules().length >= MAX_RULES) throw new Error(`There are already ${MAX_RULES} rules, the most HomeFrost keeps. Remove one first.`);
+    if (activeRules().length >= MAX_RULES) throw new Error(`There are already ${MAX_RULES} rules, the most Butler keeps. Remove one first.`);
     const rule = cleanRule({ widgetId: a.widget_id, path: a.path, op: a.op, value: a.value, forMinutes: a.for_minutes, name: a.name },
       { widgets: engine.widgets(), current: (id) => engine.results().get(id) });
     const now = ruleMonitor.status(rule).value;
@@ -586,7 +586,7 @@ async function api(req, res, url) {
     if (args instanceof Error) return fail(res, 400, args.message);
     try {
       const message = await engine.act(w.id, body.action, args);
-      console.log(`[homefrost] wall: ${action.describe(args)} (${w.title || type.name})`);
+      console.log(`[butler] wall: ${action.describe(args)} (${w.title || type.name})`);
       return send(res, 200, { ok: true, message });
     } catch (e) { return fail(res, 502, e.message || 'It did not work'); }
   }
@@ -632,7 +632,7 @@ async function api(req, res, url) {
       const { url: to, binding } = await oidc.beginLogin(state.settings.oidc, { redirectUri: uri, next: safeNext(url.searchParams.get('next')) });
       return redirect(res, to, { 'Set-Cookie': oidcCookie(req, binding, 600) });
     } catch (e) {
-      console.warn(`[homefrost] single sign-on: ${e.message}`);
+      console.warn(`[butler] single sign-on: ${e.message}`);
       return redirect(res, `/admin?sso_error=${encodeURIComponent('Could not reach the sign-in provider')}`);
     }
   }
@@ -644,10 +644,10 @@ async function api(req, res, url) {
     try {
       const r = await oidc.finishLogin(state.settings.oidc, url.searchParams, { binding: getCookie(req, 'hf_oidc') });
       auth.throttleClear(ip);
-      console.log(`[homefrost] ${r.user} signed in with single sign-on`);
+      console.log(`[butler] ${r.user} signed in with single sign-on`);
       return redirect(res, r.next, { 'Set-Cookie': [sessionCookie(req, auth.createSession(), auth.SESSION_TTL_MS / 1000), oidcCookie(req, '', 0)] });
     } catch (e) {
-      console.warn(`[homefrost] single sign-on failed: ${e.message}`);
+      console.warn(`[butler] single sign-on failed: ${e.message}`);
       return redirect(res, `/admin?sso_error=${encodeURIComponent(e.message)}`, { 'Set-Cookie': oidcCookie(req, '', 0) });
     }
   }
@@ -954,7 +954,7 @@ async function api(req, res, url) {
     const day = new Date().toISOString().slice(0, 10);
     return send(res, 200, JSON.stringify(createBackup(state, { includeSecrets: withSecrets }), null, 2), {
       'Content-Type': 'application/json; charset=utf-8',
-      'Content-Disposition': `attachment; filename="homefrost-backup-${day}${withSecrets ? '-with-secrets' : ''}.json"`,
+      'Content-Disposition': `attachment; filename="butler-backup-${day}${withSecrets ? '-with-secrets' : ''}.json"`,
     });
   }
   if (p === '/api/admin/restore' && m === 'POST') {
@@ -1039,7 +1039,7 @@ function themed(html) {
 function manifest() {
   const s = state.settings;
   return JSON.stringify({
-    name: s.title || 'HomeFrost', short_name: (s.title || 'HomeFrost').slice(0, 12), id: '/',
+    name: s.title || 'Butler', short_name: (s.title || 'Butler').slice(0, 12), id: '/',
     start_url: s.startPage ? `/#${s.startPage}` : '/', scope: '/', display: 'standalone',
     background_color: '#0b0d1a', theme_color: '#0b0d1a', description: 'Your homelab start page',
     icons: [
@@ -1072,7 +1072,7 @@ function serveStatic(req, res, url) {
 }
 
 // GET /icons/site/<app id>: the icon from an app's own website. Only addresses of apps on the dashboard are
-// fetched, so nobody can make HomeFrost request an address of their choosing.
+// fetched, so nobody can make Butler request an address of their choosing.
 const SITE_ICON_HEADERS = { 'Content-Security-Policy': "default-src 'none'; style-src 'unsafe-inline'; sandbox", 'X-Content-Type-Options': 'nosniff', 'Cross-Origin-Resource-Policy': 'same-origin' };
 async function siteIconRequest(req, res, pathname) {
   if (state.settings.requireLogin && !authed(req)) return fail(res, 401, 'Sign in required');
@@ -1112,5 +1112,5 @@ const server = http.createServer(async (req, res) => {
   }
 });
 
-server.listen(PORT, () => console.log(`[homefrost] listening on :${PORT}${discovery.demo ? ' (demo mode)' : ''}`));
+server.listen(PORT, () => console.log(`[butler] listening on :${PORT}${discovery.demo ? ' (demo mode)' : ''}`));
 for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveHistory(); telegramChat.stop(); liveHub.close(); server.close(); process.exit(0); });

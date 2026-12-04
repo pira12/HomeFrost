@@ -29,7 +29,7 @@ function sample() {
 test('backup without secrets strips them and never includes the admin password', () => {
   const b = createBackup(sample());
   const json = JSON.stringify(b);
-  assert.equal(b.kind, 'homefrost-backup');
+  assert.equal(b.kind, 'butler-backup');
   assert.ok(!json.includes('TNKEY') && !json.includes('HDR') && !json.includes('HASH'));
   assert.ok(JSON.stringify(createBackup(sample(), { includeSecrets: true })).includes('TNKEY'));
 });
@@ -56,8 +56,9 @@ test('restore into a fresh server with a secrets backup; bad files are refused',
   assert.equal(state.settings.truenas.apiKey, 'TNKEY');
   assert.equal(state.widgets[0].secrets.headers['X-Key'], 'HDR');
   assert.equal(state.admin, null);
-  assert.match(restoreBackup(fresh, { hello: 1 }, { getType }).errors[0], /not a HomeFrost backup/);
-  assert.match(restoreBackup(fresh, { kind: 'homefrost-backup', version: 9, data: {} }, { getType }).errors[0], /newer/);
+  assert.match(restoreBackup(fresh, { hello: 1 }, { getType }).errors[0], /not a Butler backup/);
+  assert.equal(restoreBackup(fresh, { ...createBackup(sample()), kind: 'homefrost-backup' }, { getType }).errors.length, 0); // from before the rename
+  assert.match(restoreBackup(fresh, { kind: 'butler-backup', version: 9, data: {} }, { getType }).errors[0], /newer/);
   const evil = createBackup(sample());
   evil.data.apps.push({ id: 'manual:2', title: 'x', url: 'javascript:alert(1)' });
   assert.equal(restoreBackup(fresh, evil, { getType }).state.apps.length, 1);
@@ -109,7 +110,7 @@ test('nginx proxy manager: logs in, lists enabled hosts with TLS when a certific
 
 test('kubernetes ingresses: annotations, TLS hosts, hidden ones', () => {
   const apps = ingressApps([
-    { metadata: { name: 'grafana', namespace: 'mon', annotations: { 'homefrost.io/group': 'Monitoring', 'gethomepage.dev/description': 'Dashboards' } },
+    { metadata: { name: 'grafana', namespace: 'mon', annotations: { 'butler.io/group': 'Monitoring', 'gethomepage.dev/description': 'Dashboards' } },
       spec: { rules: [{ host: 'grafana.example.com', http: { paths: [{ path: '/' }] } }], tls: [{ hosts: ['grafana.example.com'] }] } },
     { metadata: { name: 'secret', annotations: { 'homefrost.io/hide': 'true' } }, spec: { rules: [{ host: 's.example.com' }] } },
     { metadata: { name: 'nohost' }, spec: { rules: [{}] } },

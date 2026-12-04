@@ -1,4 +1,4 @@
-# Keeps the things HomeFrost depends on up to date: its one npm package (the Anthropic SDK; npm run check allows
+# Keeps the things Butler depends on up to date: its one npm package (the Anthropic SDK; npm run check allows
 # nothing else), the Docker base image, the socket proxy image and the GitHub Actions used by CI. Dependabot opens a pull
 # request for each update; CI runs the tests and builds the image on it before you merge.
 version: 2
