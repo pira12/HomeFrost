@@ -51,6 +51,20 @@ test.describe('command palette', () => {
     // and the greeting is just a greeting
     await expect(page.locator('#hello')).not.toContainText('down');
   });
+
+  test('the top bar shows what is playing, downloading and coming up, with details on hover', async ({ page }) => {
+    await page.goto('/');
+    const pill = page.locator('#sys');
+    for (const cls of ['is-media', 'is-downloads', 'is-weather', 'is-event']) await expect(pill.locator(`.${cls}`)).toBeVisible();
+    const pop = page.locator('#live-pop');
+    await pill.locator('.is-media').hover();
+    await expect(pop).toBeVisible();
+    await expect(pop).toContainText('Playing now');
+    await pill.locator('.is-downloads').hover();
+    await expect(pop).toContainText('downloading');
+    await page.keyboard.press('Escape');
+    await expect(pop).toBeHidden();
+  });
 });
 
 test.describe('wall display', () => {

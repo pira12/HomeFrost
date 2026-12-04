@@ -5,6 +5,7 @@ import { api, el } from '../common.js';
 import { $, st } from './state.js';
 import { currentPage, pageOf, pages } from './pages.js';
 import { q } from './search.js';
+import { renderLive } from './live.js';
 
 let badges = {};
 let widgetsJson = '';
@@ -69,7 +70,7 @@ export async function loadWidgets() {
     badges = next.badges || {};
     applyBadges();
     const json = JSON.stringify(next.widgets);
-    if (json !== widgetsJson) { widgetsJson = json; st.widgetList = next.widgets; renderWidgetsForPage(); }
+    if (json !== widgetsJson) { widgetsJson = json; st.widgetList = next.widgets; renderWidgetsForPage(); renderLive(); }
     // First read after idle returns data: null while the server fetches. Look again soon instead of waiting 15 s.
     const pending = next.widgets.some((w) => w.data == null && !w.error);
     clearTimeout(widgetsPoll);

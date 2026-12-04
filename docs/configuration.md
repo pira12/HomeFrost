@@ -294,7 +294,7 @@ The theme is applied before the page draws, so the dashboard never flashes the d
 
 Under **Dashboard → General** you'll find the dashboard title, **Open apps in a new tab**, **Show server info**, **Show widgets**, **Units** for the weather widget, where **widgets** go (above the apps, or in a column left or right of them on wide screens), the **page width** (Narrow, Standard, Wide or the full screen width), and the **group order** (one group per line; others follow alphabetically).
 
-**Show server info** fills the status pill at the top right with ring gauges for the CPU, memory and storage use of the machine HomeFrost runs on (storage is the disk holding `/data`; memory counts the ZFS cache as free). Apps that are down and how many apps are up appear in the same pill whenever status checks or containers say so, even with server info off.
+**Show server info** fills the status pill at the top right with ring gauges for the CPU, memory and storage use of the machine HomeFrost runs on (storage is the disk holding `/data`; memory counts the ZFS cache as free). Apps that are down and how many apps are up appear in the same pill whenever status checks or containers say so, even with server info off. The pill also picks up the widgets on your dashboard: a Plex, Jellyfin, Emby or Tautulli widget adds what's playing, a download client widget adds the download speed, a weather widget the temperature and a calendar widget the next event. Hover or tap any of them for the details.
 
 ### Custom CSS
 
