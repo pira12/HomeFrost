@@ -16,6 +16,7 @@ let found = { term: '', services: [] };   // what the services said for the last
 let asked = '';
 let timer = 0;
 let seq = 0;
+let moved = false;   // the user picked a row (arrows or pointer): keep it picked when service results come in
 
 // Ranks how well `term` matches `text`: whole-word starts beat substrings, which beat letters in order.
 export function score(text, term) {
@@ -90,20 +91,31 @@ function searchServices(term) {
   }, 250);
 }
 
+// A poster or cover from the service (through HomeFrost's image route); the service's icon if it doesn't load.
+function poster(token, app) {
+  const img = new Image();
+  img.alt = '';
+  img.decoding = 'async';
+  img.className = 'pal-icon pal-poster';
+  img.src = `/api/widget-image/${encodeURIComponent(token)}`;
+  img.addEventListener('error', () => { const ic = iconEl(app, true); ic.classList.add('pal-icon'); img.replaceWith(ic); }, { once: true });
+  return img;
+}
+
 function serviceItems(term) {
   if (!term || found.term !== term) return [];
   const out = [];
   for (const svc of found.services) {
     const icon = { title: svc.title, icon: svc.icon };
     if (svc.error) { out.push({ kind: svc.title, title: t('Couldn’t search {service}', { service: svc.title }), sub: svc.error, app: icon, muted: true, run: () => {} }); continue; }
-    for (const r of svc.results || []) out.push({ kind: svc.title, title: r.title, sub: r.subtitle, app: icon, run: () => open(r.url) });
+    for (const r of svc.results || []) out.push({ kind: svc.title, title: r.title, sub: r.subtitle, app: icon, poster: r.image, run: () => open(r.url) });
   }
   return out;
 }
 
 function draw() {
   const term = input.value;
-  const keep = items[index] && `${items[index].kind}\n${items[index].title}`;
+  const keep = moved && items[index] && `${items[index].kind}\n${items[index].title}`;
   const ranked = entries().map((e) => ({ e, s: Math.max(score(e.title, term), score(e.kind, term) * 0.5, score(e.sub || '', term) * 0.4) }))
     .filter((x) => x.s > 0);
   if (term.trim()) ranked.sort((a, b) => b.s - a.s);
@@ -122,7 +134,8 @@ function draw() {
     li.id = `pal-${i}`;
     li.setAttribute('role', 'option');
     li.setAttribute('aria-selected', String(i === index));
-    if (it.app) { const ic = iconEl(it.app, true); ic.classList.add('pal-icon'); li.append(ic); } else li.append(el('span', 'pal-icon pal-glyph', it.kind === t('Page') ? '▤' : it.kind === t('Web') ? '⌕' : '›'));
+    if (it.poster) li.append(poster(it.poster, it.app));
+    else if (it.app) { const ic = iconEl(it.app, true); ic.classList.add('pal-icon'); li.append(ic); } else li.append(el('span', 'pal-icon pal-glyph', it.kind === t('Page') ? '▤' : it.kind === t('Web') ? '⌕' : '›'));
     const main = el('span', 'pal-main');
     main.append(el('span', 'pal-title', it.title));
     if (it.sub) main.append(el('span', 'pal-sub', it.sub));
@@ -137,6 +150,7 @@ function draw() {
 
 function select(i) {
   index = i;
+  moved = true;
   [...list.children].forEach((li, j) => li.setAttribute('aria-selected', String(j === i)));
   input.setAttribute('aria-activedescendant', `pal-${i}`);
   list.children[i]?.scrollIntoView({ block: 'nearest' });
@@ -169,7 +183,7 @@ function build() {
   panel.append(input, list, hint);
   box.append(panel);
   box.addEventListener('pointerdown', (e) => { if (e.target === box) close(); });
-  input.addEventListener('input', () => { index = 0; items = []; draw(); searchServices(input.value); });
+  input.addEventListener('input', () => { index = 0; moved = false; items = []; draw(); searchServices(input.value); });
   input.addEventListener('keydown', (e) => {
     if (e.key === 'ArrowDown') { e.preventDefault(); if (items.length) select((index + 1) % items.length); }
     else if (e.key === 'ArrowUp') { e.preventDefault(); if (items.length) select((index - 1 + items.length) % items.length); }
@@ -186,6 +200,7 @@ export function openPalette() {
   opener = document.activeElement;
   input.value = '';
   index = 0;
+  moved = false;
   draw();
   box.classList.remove('hidden');
   document.documentElement.classList.add('pal-open');

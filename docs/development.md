@@ -246,14 +246,17 @@ export default {
   search: {
     async run(ctx, term) {                      // the same ctx as fetch(); term is 2–100 characters
       const { data } = await ctx.http.get(joinUrl(ctx.config.url, '/api/search', { q: term }), { auth });
-      return data.items.map((i) => ({ title: i.name, subtitle: i.year, url: joinUrl(ctx.config.url, `item/${i.id}`) }));
+      return data.items.map((i) => ({
+        title: i.name, subtitle: i.year, url: joinUrl(ctx.config.url, `item/${i.id}`),
+        image: ctx.image(joinUrl(ctx.config.url, `item/${i.id}/poster`), { headers: { 'X-Api-Key': ctx.secrets.apiKey } }),   // optional
+      }));
     },
     demo: [{ title: 'Dune', subtitle: 'Movie · 2021' }],   // shown in demo mode when they match
   },
 };
 ```
 
-HomeFrost asks every searchable service at once (once per server, even with several widgets on it), gives each five seconds, keeps the first six results and cleans them: plain text only, and `url` must be http or https. A service that only lists everything (like the *arr apps) can use `libraryCache` and `filterLibrary` from the same file to keep the list for a few minutes and match it locally. Test what is asked and what comes back (see `test/types/search.test.js`).
+HomeFrost asks every searchable service at once (once per server, even with several widgets on it), gives each five seconds, keeps the first six results and cleans them: plain text only, and `url` must be http or https. A poster from `ctx.image()` reaches the browser through HomeFrost, like the widgets' images, so the service's address and key stay on the server. A service that only lists everything (like the *arr apps) can use `libraryCache` and `filterLibrary` from the same file to keep the list for a few minutes and match it locally. Test what is asked and what comes back (see `test/types/search.test.js`).
 
 ### Local widget types
 

@@ -36,6 +36,24 @@ test.describe('command palette', () => {
     await expect(hit('Jellyfin')).toHaveCount(0);
   });
 
+  test('service results show their poster, or the service icon when it does not load', async ({ page }) => {
+    const png = Buffer.from('iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAQAAAC1HAwCAAAAC0lEQVR42mNk+A8AAQUBAScY42YAAAAASUVORK5CYII=', 'base64');
+    await page.route('**/api/search/services?*', (r) => r.fulfill({ json: { services: [{ widgetId: 'w', type: 'jellyfin', title: 'Jellyfin', icon: 'jellyfin', results: [
+      { title: 'Dune', subtitle: 'Movie · 2021', url: '', image: 'poster-good-0001' },
+      { title: 'Dune: Part Two', subtitle: 'Movie · 2024', url: '', image: 'poster-gone-0002' },
+    ] }] } }));
+    await page.route('**/api/widget-image/poster-good-0001', (r) => r.fulfill({ body: png, contentType: 'image/png' }));
+    await page.route('**/api/widget-image/poster-gone-0002', (r) => r.fulfill({ status: 404, body: '' }));
+    await page.goto('/');
+    await expect(page.locator('.tile').first()).toBeVisible();
+    await page.keyboard.press('Control+k');
+    await page.keyboard.type('dune');
+    const row = (title) => page.locator('.pal-item').filter({ has: page.locator('.pal-title', { hasText: new RegExp(`^${title}$`) }) });
+    await expect(row('Dune').locator('img.pal-poster')).toHaveJSProperty('naturalWidth', 1);
+    await expect(row('Dune: Part Two').locator('.pal-poster')).toHaveCount(0);
+    await expect(row('Dune: Part Two').locator('.app-icon')).toBeVisible();
+  });
+
   test('actions: the wall display, and admin actions once signed in', async ({ page }) => {
     await page.goto('/');
     await expect(page.locator('.tile').first()).toBeVisible();
@@ -106,8 +124,11 @@ test.describe('wall display', () => {
     await page.goto('/wall');
     await expect(page.locator('#dots button')).toHaveCount(2);
     await expect(page.locator('#page-name')).toHaveText('Home'); // drawn, so the keys are listened to
-    await page.keyboard.press('ArrowRight');
-    await expect(page.locator('#dots button').nth(1)).toHaveAttribute('aria-current', 'true');
+    // a page with more widgets than fit has extra screens first, so keep pressing until the next page shows
+    await expect(async () => {
+      await page.keyboard.press('ArrowRight');
+      await expect(page.locator('#dots button').nth(1)).toHaveAttribute('aria-current', 'true', { timeout: 1000 });
+    }).toPass({ timeout: 15000 });
     await page.goto(`/wall?page=${ids[1]}`);
     await expect(page.locator('#dots button')).toHaveCount(0);
     await expect(page.locator('#page-name')).toHaveText('Media');

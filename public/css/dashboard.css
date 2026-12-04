@@ -388,6 +388,7 @@ html[data-width="full"] { --page-width: none; }
 .pal-item[aria-selected="true"] { background: var(--glass-hover); }
 .pal-icon { width: 28px; height: 28px; flex: none; border-radius: 8px; }
 .pal-glyph { display: grid; place-items: center; font-size: 16px; color: var(--text-2); background: var(--glass); }
+.pal-poster { width: 28px; height: 40px; margin: -6px 0; object-fit: cover; border-radius: 5px; background: var(--glass); }
 .pal-main { flex: 1; min-width: 0; display: flex; flex-direction: column; }
 .pal-title, .pal-sub { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 .pal-sub { font-size: 12px; color: var(--text-3); }
