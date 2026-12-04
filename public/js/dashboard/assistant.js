@@ -424,8 +424,9 @@ function build() {
   panel.setAttribute('aria-label', t('Assistant'));
   const head = el('div', 'chat-top');
   head.append(el('h2', 'chat-title', t('Assistant')));
-  const clear = el('button', 'btn ghost small', t('New chat'));
+  const clear = el('button', 'btn ghost small chat-new', t('New chat'));
   clear.type = 'button';
+  clear.title = t('New chat');
   clear.addEventListener('click', () => { if (busy) busy.abort(); messages = []; save(); draw(); input.focus(); });
   const close = el('button', 'chat-close', '×');
   close.type = 'button';

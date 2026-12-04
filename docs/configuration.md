@@ -348,6 +348,11 @@ A chat on the dashboard that answers questions about your homelab: "is anything 
 
 It mostly **looks**. It reads what HomeFrost already knows: your apps and whether they answer (with [status checks](#status-checks) on), the latest data of every widget, the server's own numbers and your bookmarks. It never sees keys or passwords: widget data is the same cleaned-up output the dashboard shows. Each answer shows what it looked at ("Checked the apps", "Read a widget"). When it reads a widget or checks the apps, the answer also shows that **widget's live card** or the apps that are down, and they keep updating while the chat is open. Under each answer: copy, ask again (for the last one) and how long it took, and a few questions to ask next. On a wide screen the chat opens as a large panel in the middle of the dashboard; on a phone it takes the whole screen.
 
+<p align="center">
+  <img src="images/assistant-chat.webp" alt="The assistant answering what is playing, with Emby's live card and follow-up questions" width="68%">
+  <img src="images/assistant-mobile.webp" alt="The assistant on a phone, with a card of the apps that are down" width="24%">
+</p>
+
 **Changes need your approval.** When you're signed in as the admin, it can also do a few things for you:
 
 | Ask | What happens |

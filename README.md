@@ -98,6 +98,17 @@ Most homelab dashboards ask you to write and maintain a YAML file listing every 
   </tr>
 </table>
 
+<table>
+  <tr>
+    <td width="50%"><img src="docs/images/assistant-chat.webp" alt="The assistant answering what is playing, with Emby's live card showing three streams and their progress, and follow-up questions below"></td>
+    <td width="50%"><img src="docs/images/assistant-approval.webp" alt="The assistant showing which apps are down, then asking whether to pause ad blocking for 10 minutes, with Not now and Pause buttons"></td>
+  </tr>
+  <tr>
+    <td align="center"><b>Assistant</b>: answers with the live cards it looked at</td>
+    <td align="center">Changes wait for your approval</td>
+  </tr>
+</table>
+
 <p align="center">
   <img src="docs/images/mobile.webp" alt="HomeFrost on a phone" width="300">
   <br><i>On a phone, or installed as an app</i>

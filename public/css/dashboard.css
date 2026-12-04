@@ -459,8 +459,11 @@ a.chat-apps-row:hover { background: var(--glass-hover); }
   .chat-top { padding: 10px 10px 8px 16px; }
   .chat-log { padding: 16px; }
   .chat-form { padding: 10px 12px calc(12px + env(safe-area-inset-bottom)); }
-  .chat-model { max-width: 150px; padding-right: 22px; }
+  .chat-model { max-width: 160px; padding-right: 22px; flex: none; }
   .chat-title { font-size: 16px; }
+  /* a phone has no room for the words: a + does it */
+  .chat-top .btn.small.chat-new { width: 34px; height: 34px; padding: 0; font-size: 0; display: grid; place-items: center; }
+  .chat-top .btn.small.chat-new::before { content: '+'; font-size: 22px; font-weight: 400; line-height: 1; }
 }
 @media (prefers-reduced-motion: reduce) { .chat, .chat-veil, .chat-spark, .chat-mic.listening { animation: none; } }
 
