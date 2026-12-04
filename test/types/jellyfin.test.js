@@ -1,10 +1,10 @@
 // Jellyfin API: https://api.jellyfin.org/ (GET /Sessions, GET /Items/Counts, GET /Items, GET /Items/{id}/Images/{type}).
-// Auth: X-Emby-Token header (https://jellyfin.org/docs/general/server/api/). Fixtures hand-built from the SessionInfoDto / ItemCounts / BaseItemDto schemas.
+// Auth: Authorization: MediaBrowser Token="…" (the legacy X-Emby-Token header can be turned off in Jellyfin; Emby keeps it). Fixtures hand-built from the SessionInfoDto / ItemCounts / BaseItemDto schemas.
 // Emby (https://dev.emby.media/doc/restapi/index.html) shares this code; see emby.test.js.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import jellyfin from '../../lib/widgets/types/jellyfin.js';
+import jellyfin, { jellyfinAuth } from '../../lib/widgets/types/jellyfin.js';
 import emby from '../../lib/widgets/types/emby.js';
 import { fakeHttp } from '../helpers/fake-http.js';
 
@@ -22,6 +22,17 @@ export function ctxFor(type, prefix, view, extra = {}) {
   return { ctx, http, images, type };
 }
 
+const AUTH = { jellyfin: { Authorization: 'MediaBrowser Token="KEY123"' }, emby: { 'X-Emby-Token': 'KEY123' } };
+const authOf = (type, headers) => (type.id === 'jellyfin' ? { auth: headers.Authorization, legacy: headers['X-Emby-Token'] } : { token: headers['X-Emby-Token'] });
+
+test('jellyfin: sends the key as Authorization: MediaBrowser Token, never the legacy header', async () => {
+  const { ctx, http } = ctxFor(jellyfin, '/sub', 'now-playing');
+  await jellyfin.fetch(ctx);
+  assert.equal(http.calls[0].headers.Authorization, 'MediaBrowser Token="KEY123"');
+  assert.equal(http.calls[0].headers['X-Emby-Token'], undefined);
+  assert.deepEqual(jellyfinAuth('a"b\\c'), { Authorization: 'MediaBrowser Token="abc"' });
+});
+
 for (const [type, prefix] of [[jellyfin, ''], [emby, '/emby']]) {
   const base = '/sub' + prefix;
   test(`${type.id}: now-playing`, async () => {
@@ -36,11 +47,11 @@ for (const [type, prefix] of [[jellyfin, ''], [emby, '/emby']]) {
     assert.equal(data.sessions[0].method, 'Direct play');
     assert.equal(data.sessions[1].method, 'Transcode');
     assert.equal(data.sessions[1].state, 'paused');
-    assert.equal(http.calls[0].headers['X-Emby-Token'], 'KEY123');
+    assert.deepEqual(authOf(type, http.calls[0].headers), authOf(type, AUTH[type.id]));
     assert.ok(images[0].url.includes(`/Items/ser222/Images/Primary`), 'episode uses series poster');
     assert.ok(images[0].url.startsWith('http://host:8096/sub'));
     assert.ok(!images[0].url.includes('KEY123'));
-    assert.equal(images[0].o.headers['X-Emby-Token'], 'KEY123');
+    assert.deepEqual(images[0].o.headers, AUTH[type.id]);
   });
   test(`${type.id}: library`, async () => {
     const { ctx } = ctxFor(type, base, 'library');

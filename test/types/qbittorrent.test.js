@@ -1,6 +1,6 @@
 // Fixtures follow the qBittorrent WebUI API (v4.1+ / v5.x):
 // https://github.com/qbittorrent/qBittorrent/wiki/WebUI-API-(qBittorrent-5.0)
-//   POST /api/v2/auth/login (username, password; Referer/Origin must match the host; body "Ok." or "Fails.")
+//   POST /api/v2/auth/login (username, password; Referer/Origin must match the host; up to 5.1: 200 "Ok." or "Fails."; 5.2+: 204 with no body)
 //   GET  /api/v2/torrents/info?filter=downloading|seeding   GET /api/v2/transfer/info
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -77,6 +77,14 @@ test('qbittorrent: wrong password and 401 give Access denied', async () => {
   await assert.rejects(type.fetch({ ...ctxFor(bad), secrets: { password: 'nope' } }), /Access denied/);
   const denied = fakeHttp({ ...routes(), 'POST /sub/api/v2/auth/login': { status: 401 } });
   await assert.rejects(type.fetch(ctxFor(denied)), /Access denied/);
+});
+
+test('qbittorrent: 5.2+ answers a good login with 204 and no body', async () => {
+  const st = {};
+  const http = fakeHttp({ ...routes(st), 'POST /sub/api/v2/auth/login': () => { st.logins = (st.logins || 0) + 1; return { status: 204, data: '' }; } });
+  const r = await type.fetch(ctxFor(http));
+  assert.equal(r.badge, 2);
+  assert.equal(st.logins, 1);
 });
 
 test('qbittorrent: demo data for both views', () => {

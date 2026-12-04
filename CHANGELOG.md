@@ -4,6 +4,13 @@ All notable changes to Butler (formerly HomeFrost) are documented here. The form
 
 ## [Unreleased]
 
+## [1.3.1] - 2026-12-04
+
+### Fixed
+
+- **Jellyfin** widgets and search said "Access denied (HTTP 401)" on newer Jellyfin servers, which turn off the old `X-Emby-Token` header. Butler now sends the API key as `Authorization: MediaBrowser Token="…"`, which every supported Jellyfin version accepts. Emby is unchanged.
+- **qBittorrent 5.2 and later**: signing in said "Access denied: check the username and password" even with the right password, because qBittorrent now answers a good sign-in with an empty 204 instead of "Ok.".
+
 ## [1.3.0] - 2026-12-04
 
 ### Added
@@ -116,7 +123,8 @@ First release.
 - Liquid-glass design with four wallpapers or a custom image, light and dark mode, and a mobile layout.
 - One-time setup code, scrypt password hashing, login rate limiting and write-only secrets.
 
-[Unreleased]: https://github.com/viperean/Butler/compare/v1.3.0...HEAD
+[Unreleased]: https://github.com/viperean/Butler/compare/v1.3.1...HEAD
+[1.3.1]: https://github.com/viperean/Butler/compare/v1.3.0...v1.3.1
 [1.3.0]: https://github.com/viperean/Butler/compare/v1.2.0...v1.3.0
 [1.2.0]: https://github.com/viperean/Butler/compare/v1.1.0...v1.2.0
 [1.1.0]: https://github.com/viperean/HomeFrost/releases/tag/v1.1.0
