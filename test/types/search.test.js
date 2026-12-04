@@ -52,10 +52,10 @@ test('jellyfin: /Items?searchTerm, links to the item in Jellyfin Web', async () 
   const http = fakeHttp({ 'GET /Items': { data: { Items: [{ Id: 'abc123', ServerId: 'srv1', Name: 'Dune', Type: 'Movie', ProductionYear: 2021 }] } } });
   const out = await jellyfin.search.run(ctx(http, { url: 'http://jf.lan:8096' }, { apiKey: 'k' }), 'dune');
   assert.equal(http.calls[0].query.searchTerm, 'dune');
-  assert.equal(http.calls[0].headers['X-Emby-Token'], 'k');
+  assert.equal(http.calls[0].headers.Authorization, 'MediaBrowser Token="k"');
   assert.deepEqual(out, [{ title: 'Dune', subtitle: 'Movie · 2021', url: 'http://jf.lan:8096/web/#/details?id=abc123&serverId=srv1', image: `token-${images.length}-xxxxxx` }]);
   assert.match(lastImage().url, /^http:\/\/jf\.lan:8096\/Items\/abc123\/Images\/Primary\?/);
-  assert.equal(lastImage().headers['X-Emby-Token'], 'k');
+  assert.equal(lastImage().headers.Authorization, 'MediaBrowser Token="k"');
 });
 
 test('emby: the same API under /emby, linking to Emby Web', async () => {

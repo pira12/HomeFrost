@@ -187,7 +187,7 @@ docker compose pull
 docker compose up -d
 ```
 
-`:latest` is the newest release. To stay on one version, use a tag such as `ghcr.io/viperean/butler:1.3` (updates within 1.3) or `:1.3.0` (exactly that). `:edge` follows the main branch and has what's not released yet.
+`:latest` is the newest release. To stay on one version, use a tag such as `ghcr.io/viperean/butler:1.3` (updates within 1.3) or `:1.3.1` (exactly that). `:edge` follows the main branch and has what's not released yet.
 
 Your settings live in the `data` volume and are kept. Before a big upgrade, download a backup under **Admin → Security → Backup**.
 
