@@ -4,6 +4,10 @@ All notable changes to Butler (formerly HomeFrost) are documented here. The form
 
 ## [Unreleased]
 
+### Fixed
+
+- **Widgets saying "Access denied" after you edit them**: the browser or a password manager could fill your saved Butler password into a widget's password or API key field (they ignore `autocomplete="off"` there), and that was then saved as the service's secret. Those fields, and the ones for Traefik, Nginx Proxy Manager, alerts, the assistant and single sign-on, now tell browsers and password managers (1Password, LastPass, Bitwarden, Dashlane) to leave them alone. Widgets already saved with the wrong password need it typed in again.
+
 ## [1.2.0] - 2026-12-04
 
 ### Added

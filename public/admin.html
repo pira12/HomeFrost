@@ -317,7 +317,7 @@
         </div>
         <label class="field"><span>Other models to choose from</span><input class="input" name="models" spellcheck="false" autocomplete="off"><small>Optional, separated by commas: other models on the same server. The chat then has a menu to switch, for a quick answer from a small model or a harder question for a big one. The model above is the default.</small></label>
         <label class="field"><span>Address</span><input class="input" name="baseUrl" spellcheck="false" autocomplete="off"><small id="assistant-url-help"></small></label>
-        <label class="field"><span>API key</span><input class="input" name="apiKey" type="password" autocomplete="off"><small id="assistant-key-help"></small></label>
+        <label class="field"><span>API key</span><input class="input" name="apiKey" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><small id="assistant-key-help"></small></label>
         <label class="field"><span>Who may use it</span>
           <select class="input" name="access">
             <option value="admin">Only when signed in</option>
@@ -397,7 +397,7 @@
           <input class="input" name="host" placeholder="192.168.1.10 or truenas.local" spellcheck="false">
         </label>
         <label class="field"><span>API key</span>
-          <input class="input" name="apiKey" type="password" autocomplete="off" spellcheck="false">
+          <input class="input" name="apiKey" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" spellcheck="false">
           <small>Create one under your user menu → API Keys. It's stored on the server and never sent back to the browser.</small>
         </label>
         <label class="row-toggle"><span>Verify TLS certificate<small>Turn on if TrueNAS has a trusted certificate.</small></span>
@@ -420,8 +420,8 @@
           <small>The API must be enabled (api.insecure or a router to api@internal).</small>
         </label>
         <div class="two">
-          <label class="field"><span>Username</span><input class="input" name="username" autocomplete="off" spellcheck="false"><small>Only if the API is behind basic auth.</small></label>
-          <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="off"></label>
+          <label class="field"><span>Username</span><input class="input" name="username" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" spellcheck="false"><small>Only if the API is behind basic auth.</small></label>
+          <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></label>
         </div>
         <label class="field"><span>Only these entrypoints</span>
           <input class="input" name="entrypoints" placeholder="websecure" spellcheck="false">
@@ -439,8 +439,8 @@
         <div class="status" id="npm-status"></div>
         <label class="field"><span>URL</span><input class="input" name="url" placeholder="http://192.168.1.2:81" spellcheck="false"></label>
         <div class="two">
-          <label class="field"><span>Email</span><input class="input" name="email" autocomplete="off" spellcheck="false"><small>A user with at least "view" access to proxy hosts.</small></label>
-          <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="off"></label>
+          <label class="field"><span>Email</span><input class="input" name="email" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" spellcheck="false"><small>A user with at least "view" access to proxy hosts.</small></label>
+          <label class="field"><span>Password</span><input class="input" name="password" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"></label>
         </div>
         <label class="row-toggle"><span>Verify certificate</span><input type="checkbox" class="switch" name="verifyTls"></label>
         <div class="actions"><button class="btn ghost hidden" type="button" data-clear="password">Remove password</button><button class="btn" type="submit">Save</button></div>
@@ -453,7 +453,7 @@
         </div>
         <div class="status" id="kubernetes-status"></div>
         <label class="field"><span>API URL</span><input class="input" name="apiUrl" placeholder="Empty when Butler runs inside the cluster" spellcheck="false"></label>
-        <label class="field"><span>Service account token</span><input class="input" name="token" type="password" autocomplete="off"><small>Empty inside the cluster: the pod's own service account is used. It needs list access to ingresses.</small></label>
+        <label class="field"><span>Service account token</span><input class="input" name="token" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><small>Empty inside the cluster: the pod's own service account is used. It needs list access to ingresses.</small></label>
         <label class="row-toggle"><span>Verify certificate</span><input type="checkbox" class="switch" name="verifyTls"></label>
         <div class="actions"><button class="btn ghost hidden" type="button" data-clear="token">Remove token</button><button class="btn" type="submit">Save</button></div>
       </form>
@@ -509,7 +509,7 @@
           </label>
         </div>
         <label class="field"><span>URL</span><input class="input" name="url" spellcheck="false"><small id="alerts-url-help"></small></label>
-        <label class="field" id="alerts-token-field"><span id="alerts-token-label">Access token</span><input class="input" name="token" type="password" autocomplete="off"><small id="alerts-token-help"></small></label>
+        <label class="field" id="alerts-token-field"><span id="alerts-token-label">Access token</span><input class="input" name="token" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><small id="alerts-token-help"></small></label>
         <div id="alerts-telegram" class="hidden">
           <label class="field"><span>Chat id</span><input class="input" name="chatId" spellcheck="false" placeholder="123456789"><small>Send your bot a message (or add it to a group), then Send a test with your chat id. To find the id, message @userinfobot; a group's id starts with -100. A channel can be @channelname.</small></label>
           <label class="row-toggle"><span>Answer questions in this chat<small>Ask Butler from Telegram: “is anything down?”, “what's downloading?”. It only answers this chat, and only looks things up: changes are made in the dashboard. Needs the assistant set up under Dashboard → Assistant.</small></span><input type="checkbox" class="switch" name="chat"></label>
@@ -554,8 +554,8 @@
         <label class="field"><span>Redirect URI</span><input class="input" id="oidc-redirect" readonly><small>Register this exact address with your provider. Open this page through the address people will use.</small></label>
         <label class="field"><span>Issuer URL</span><input class="input" name="issuer" placeholder="https://auth.example.com/application/o/butler/" spellcheck="false"></label>
         <div class="two">
-          <label class="field"><span>Client ID</span><input class="input" name="clientId" autocomplete="off" spellcheck="false"></label>
-          <label class="field"><span>Client secret</span><input class="input" name="clientSecret" type="password" autocomplete="off"><small>Empty for a public client.</small></label>
+          <label class="field"><span>Client ID</span><input class="input" name="clientId" autocomplete="off" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other" spellcheck="false"></label>
+          <label class="field"><span>Client secret</span><input class="input" name="clientSecret" type="password" autocomplete="new-password" data-1p-ignore data-lpignore="true" data-bwignore data-form-type="other"><small>Empty for a public client.</small></label>
         </div>
         <label class="field narrow"><span>Button label</span><input class="input" name="label" placeholder="Authentik" maxlength="40"></label>
         <div class="two">
