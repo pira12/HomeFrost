@@ -162,7 +162,8 @@ HomeFrost remembers how each address answered, per hour, for a week. A tile's to
 | **ntfy** | Your server and topic, e.g. `https://ntfy.sh/my-homelab`. On the public ntfy.sh, pick a topic nobody can guess. | Only for a protected topic (`tk_…`). |
 | **Gotify** | Your Gotify server, e.g. `http://192.168.1.2:8070`. | Gotify → Apps → create an application, copy its token. |
 | **Discord** | A channel webhook: channel settings → Integrations → Webhooks. | — |
-| **Webhook (JSON)** | Any URL. HomeFrost POSTs `{ event, title, text, apps, at }` where `event` is `down`, `up` or `test`. Works with Home Assistant webhooks, n8n, Node-RED and others. | Optional, sent as `Authorization: Bearer …`. |
+| **Telegram** | The Bot API address, `https://api.telegram.org` (or your own Bot API server), plus the **chat id**: your user id (message @userinfobot to see it), a group's id (starts with `-100`, add the bot to the group first) or a `@channelname`. Send your bot a message first, or it can't write to you. | The bot token: message @BotFather, send `/newbot`. |
+| **Webhook (JSON)** | Any URL. HomeFrost POSTs `{ event, title, text, apps, at }` where `event` is `down`, `up`, `rule`, `rule-ok` or `test`. Works with Home Assistant webhooks, n8n, Node-RED and others. | Optional, sent as `Authorization: Bearer …`. |
 
 **Send a test** sends a message with what the form holds, before you save it.
 
@@ -175,6 +176,15 @@ How it decides:
 - While alerts are on, status checks keep running even when nobody has the dashboard open.
 
 If a message can't be sent, the Alerts card shows why. The token is stored like other secrets: write-only, and left out of backups unless you include secrets.
+
+### Ask the assistant from Telegram
+
+With alerts going to Telegram, **Answer questions in this chat** lets you ask the [assistant](#assistant) from that chat: "is anything down?", "what's downloading?", "how full is the NAS?". It needs the assistant set up under Dashboard → Assistant.
+
+- It answers that one chat only, and ignores every other chat that finds your bot.
+- It only looks things up. Pausing, adding widgets and rules need an approval in the dashboard, so they aren't offered there.
+- It remembers the last few messages for half an hour; `/new` starts afresh, `/help` says what it can do. Up to 30 questions per 10 minutes.
+- HomeFrost asks Telegram for new messages (long polling), so nothing needs to reach HomeFrost from the internet. A bot can have only one program asking for its messages: give HomeFrost a bot of its own.
 
 ### Rules
 

@@ -472,7 +472,7 @@
 
       <form class="card glass" id="alerts-form">
         <div class="card-head">
-          <div><h2>Alerts</h2><p class="muted">A message when an app goes down and when it's back: a stopped or unhealthy container, or a link that doesn't answer its status check. While alerts are on, apps are checked even when nobody has the dashboard open.</p></div>
+          <div><h2>Alerts</h2><p class="muted">A message (ntfy, Gotify, Discord, Telegram or a webhook) when an app goes down and when it's back: a stopped or unhealthy container, or a link that doesn't answer its status check. While alerts are on, apps are checked even when nobody has the dashboard open.</p></div>
           <input type="checkbox" class="switch" name="enabled" aria-label="Turn on alerts">
         </div>
         <div class="status hidden" id="alerts-status"></div>
@@ -482,6 +482,7 @@
               <option value="ntfy">ntfy</option>
               <option value="gotify">Gotify</option>
               <option value="discord">Discord</option>
+              <option value="telegram">Telegram</option>
               <option value="webhook">Webhook (JSON)</option>
             </select>
           </label>
@@ -499,6 +500,10 @@
         </div>
         <label class="field"><span>URL</span><input class="input" name="url" spellcheck="false"><small id="alerts-url-help"></small></label>
         <label class="field" id="alerts-token-field"><span id="alerts-token-label">Access token</span><input class="input" name="token" type="password" autocomplete="off"><small id="alerts-token-help"></small></label>
+        <div id="alerts-telegram" class="hidden">
+          <label class="field"><span>Chat id</span><input class="input" name="chatId" spellcheck="false" placeholder="123456789"><small>Send your bot a message (or add it to a group), then Send a test with your chat id. To find the id, message @userinfobot; a group's id starts with -100. A channel can be @channelname.</small></label>
+          <label class="row-toggle"><span>Answer questions in this chat<small>Ask the assistant from Telegram: “is anything down?”, “what's downloading?”. It only answers this chat, and only looks things up: changes are made in the dashboard. Needs the assistant set up under Dashboard → Assistant.</small></span><input type="checkbox" class="switch" name="chat"></label>
+        </div>
         <label class="row-toggle"><span>Also tell me when it's back up</span><input type="checkbox" class="switch" name="recovery"></label>
         <div class="actions">
           <button class="btn ghost hidden" type="button" data-clear="token">Remove token</button>

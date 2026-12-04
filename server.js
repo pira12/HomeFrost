@@ -14,6 +14,7 @@ import { applySettings, adminView, publicView, PAGE_WIDTHS, WIDGET_POSITIONS, cl
 import { appFields, cleanBookmarkGroup, MAX_BOOKMARK_GROUPS } from './lib/apps.js';
 import { createBackup, restoreBackup, cleanNotes } from './lib/backup.js';
 import { StatusChecker, checkTarget } from './lib/status.js';
+import { TelegramChat } from './lib/telegram.js';
 import { AlertMonitor, sendAlert, testMessage, ALERT_KINDS as ALERT_KIND_NAMES } from './lib/alerts.js';
 import { RuleMonitor, cleanRule, describeRule, MAX_RULES } from './lib/rules.js';
 import { createSuggester } from './lib/search.js';
@@ -328,7 +329,7 @@ const assistantView = {
   rules: () => ({ alerts: alertsOn() ? state.settings.alerts.kind : 'not set up', rules: activeRules().map(ruleView) }),
   // Changes: each returns a plan { title, detail, run } for the admin to approve. Nothing happens until run().
   planAddRule: (a) => {
-    if (!alertsOn() && !discovery.demo) throw new Error('Rules send their message through Alerts, which are not set up yet. The owner can set them up under Admin → Status & alerts (ntfy, Gotify, Discord or a webhook); then ask again.');
+    if (!alertsOn() && !discovery.demo) throw new Error('Rules send their message through Alerts, which are not set up yet. The owner can set them up under Admin → Status & alerts (ntfy, Gotify, Discord, Telegram or a webhook); then ask again.');
     if (activeRules().length >= MAX_RULES) throw new Error(`There are already ${MAX_RULES} rules, the most HomeFrost keeps. Remove one first.`);
     const rule = cleanRule({ widgetId: a.widget_id, path: a.path, op: a.op, value: a.value, forMinutes: a.for_minutes, name: a.name },
       { widgets: engine.widgets(), current: (id) => engine.results().get(id) });
@@ -469,6 +470,29 @@ async function assistantChat(req, res) {
   }
   res.end();
 }
+
+// Questions from the Telegram chat that alerts go to (when "Answer questions in this chat" is on). That chat is the
+// owner's, but nobody there can approve a change, so the assistant only looks things up.
+const telegramChatOn = () => {
+  const a = state.settings.alerts;
+  return alertsOn() && a.kind === 'telegram' && a.chat && !!a.token && !!a.chatId && !!assistantConfig();
+};
+const telegramChat = new TelegramChat({
+  getConfig: () => state.settings.alerts,
+  enabled: telegramChatOn,
+  ask: async (history) => {
+    const cfg = assistantConfig();
+    let said = '';
+    const emit = (e) => { if (e.t === 'text') said += e.v; else if (e.t === 'error') throw new Error(e.message); };
+    if (cfg.provider === 'demo') await assistant.demoAnswer({ history, hf: assistantView, emit });
+    else {
+      const system = `${assistant.systemPrompt({ title: state.settings.title, units: state.settings.units, notes: cfg.notes, zone: process.env.TZ || undefined })}\nThis chat is in Telegram: plain text, short answers. Changes (pausing, adding widgets, rules) are made in the dashboard.`;
+      await assistant.answer(cfg, { history, system, hf: assistantView, emit, tools: assistant.TOOLS });
+    }
+    return said;
+  },
+});
+telegramChat.start();
 
 // ---------- routes ----------
 const handleWidgets = widgetRoutes({
@@ -652,7 +676,7 @@ async function api(req, res, url) {
   if (p === '/api/admin/state' && m === 'GET') {
     return send(res, 200, {
       settings: adminView(state.settings), apps: withStatus(allApps({ includeHidden: true }), { history: true }), status: discovery.status,
-      alertError: alertsOn() ? alertMonitor.lastError : null,
+      alertError: alertsOn() ? alertMonitor.lastError || ruleMonitor.lastError || (telegramChatOn() ? telegramChat.lastError : null) : null,
       bookmarks: state.bookmarks, redirectUri: redirectUri(req), trustProxy: TRUST_PROXY,
     });
   }
@@ -1050,4 +1074,4 @@ const server = http.createServer(async (req, res) => {
 });
 
 server.listen(PORT, () => console.log(`[homefrost] listening on :${PORT}${discovery.demo ? ' (demo mode)' : ''}`));
-for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveHistory(); liveHub.close(); server.close(); process.exit(0); });
+for (const sig of ['SIGINT', 'SIGTERM']) process.on(sig, () => { saveHistory(); telegramChat.stop(); liveHub.close(); server.close(); process.exit(0); });

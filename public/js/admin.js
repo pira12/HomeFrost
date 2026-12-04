@@ -591,6 +591,7 @@ const ALERT_HELP = {
   ntfy: { placeholder: 'https://ntfy.sh/my-homelab', url: 'Your ntfy server and topic. Pick a topic name nobody can guess on the public ntfy.sh.', token: 'Only for a protected topic: an access token (tk_…).', label: 'Access token' },
   gotify: { placeholder: 'http://192.168.1.2:8070', url: 'Your Gotify server.', token: 'Gotify → Apps → create an application and copy its token.', label: 'App token' },
   discord: { placeholder: 'https://discord.com/api/webhooks/…', url: 'Channel settings → Integrations → Webhooks → New webhook → Copy webhook URL.', token: '', label: '' },
+  telegram: { placeholder: 'https://api.telegram.org', url: 'The Bot API address. Keep it as it is unless you run your own Bot API server.', token: 'Message @BotFather, send /newbot and paste the token it gives you.', label: 'Bot token' },
   webhook: { placeholder: 'https://example.com/hooks/homefrost', url: 'HomeFrost POSTs JSON: { event, title, text, apps, at }. Works with Home Assistant webhooks, n8n, Node-RED and others.', token: 'Optional: sent as "Authorization: Bearer …".', label: 'Bearer token' },
 };
 function alertHelp(kind) {
@@ -601,10 +602,13 @@ function alertHelp(kind) {
   $('alerts-token-field').classList.toggle('hidden', !h.token);
   $('alerts-token-label').textContent = h.label;
   $('alerts-token-help').textContent = h.token;
+  $('alerts-telegram').classList.toggle('hidden', kind !== 'telegram');
+  f.kind.dataset.was = kind;
+  if (kind === 'telegram' && !f.url.value.trim()) f.url.value = h.placeholder;
 }
 function fillAlerts(a) {
   const f = $('alerts-form').elements;
-  f.enabled.checked = a.enabled; f.kind.value = a.kind; f.url.value = a.url; f.recovery.checked = a.recovery;
+  f.enabled.checked = a.enabled; f.kind.value = a.kind; f.url.value = a.url; f.recovery.checked = a.recovery; f.chatId.value = a.chatId || ''; f.chat.checked = !!a.chat;
   f.graceMinutes.value = [...f.graceMinutes.options].some((o) => Number(o.value) === a.graceMinutes) ? String(a.graceMinutes) : '3';
   f.token.value = '';
   f.token.placeholder = a.tokenSet ? 'Saved. Leave empty to keep it.' : '';
@@ -615,8 +619,14 @@ function fillAlerts(a) {
   box.classList.toggle('hidden', !err);
   if (err) box.replaceChildren(el('span', 'dot error'), el('span', null, `Last alert not sent: ${err.message}`));
 }
-const readAlerts = (f) => ({ enabled: f.enabled.checked, kind: f.kind.value, url: f.url.value.trim(), token: f.token.value.trim(), graceMinutes: Number(f.graceMinutes.value), recovery: f.recovery.checked });
-$('alerts-form').addEventListener('change', (e) => { if (e.target.name === 'kind') alertHelp(e.target.value); });
+const readAlerts = (f) => ({ enabled: f.enabled.checked, kind: f.kind.value, url: f.url.value.trim(), token: f.token.value.trim(), chatId: f.chatId.value.trim(), chat: f.chat.checked, graceMinutes: Number(f.graceMinutes.value), recovery: f.recovery.checked });
+$('alerts-form').addEventListener('change', (e) => {
+  if (e.target.name !== 'kind') return;
+  // the Bot API address is for Telegram only: switching to or from it starts the URL afresh
+  const was = e.target.dataset.was;
+  if ((e.target.value === 'telegram') !== (was === 'telegram')) e.target.form.elements.url.value = '';
+  alertHelp(e.target.value);
+});
 $('alerts-test').addEventListener('click', async (e) => {
   const btn = e.currentTarget;
   btn.disabled = true;
