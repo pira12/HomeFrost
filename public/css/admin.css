@@ -355,3 +355,11 @@ input[type="range"]:focus-visible { outline: 2px solid var(--accent); outline-of
 .address-pick small { font-size: 12.5px; }
 .address-pick .input[hidden] { display: none; }
 .auth .address-pick { text-align: left; }
+
+/* The eye button on password fields (reveal.js) */
+.field > span.reveal, .reveal { position: relative; display: block; padding: 0; font: inherit; color: inherit; }
+.reveal > .input { padding-right: 48px; }
+.reveal-btn { position: absolute; top: 50%; right: 6px; transform: translateY(-50%); width: 36px; height: 36px; display: grid; place-items: center; border: 0; border-radius: 10px; background: transparent; color: var(--text-2); cursor: pointer; }
+.reveal-btn:hover { color: var(--text); background: color-mix(in srgb, currentColor 10%, transparent); }
+.reveal-btn:focus-visible { outline: 2px solid var(--accent); outline-offset: 1px; }
+.reveal-btn[aria-pressed="true"] { color: var(--accent); }

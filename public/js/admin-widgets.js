@@ -248,7 +248,12 @@ function buildField(f, value, secretSet, inList = false) {
     if (t === 'number') { input.step = 'any'; if (f.min != null) input.min = f.min; if (f.max != null) input.max = f.max; input.value = value ?? ''; }
     else if (t !== 'secret') { input.value = value ?? ''; input.maxLength = 500; }
     input.spellcheck = false;
-    input.autocomplete = 'off';
+    // A service's key or login, never the one for Butler: browsers ignore "off" on password fields and would fill in
+    // the saved Butler password (and password managers their own), which then gets saved as the service's secret.
+    input.autocomplete = t === 'secret' ? 'new-password' : 'off';
+    for (const a of ['data-1p-ignore', 'data-bwignore']) input.setAttribute(a, '');
+    input.setAttribute('data-lpignore', 'true');
+    input.setAttribute('data-form-type', 'other');
   }
   if (f.placeholder) input.placeholder = f.placeholder;
   if (f.required && t !== 'secret') input.required = true;

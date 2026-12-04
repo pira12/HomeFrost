@@ -1,4 +1,5 @@
 import { addressPicker } from './admin-address.js';
+import { revealPasswords } from './reveal.js';
 import { initWidgets, refreshWidgets } from './admin-widgets.js';
 import { initMore, fillMore } from './admin-more.js';
 import { initTheme, fillTheme } from './admin-theme.js';
@@ -773,6 +774,7 @@ for (const [code, name] of Object.entries(LANGUAGES)) {
   $('language-select').append(o);
 }
 
+revealPasswords();
 initForms();
 initWidgets({ getState: () => st, svgButton, ICONS });
 initMore({ getState: () => st, refresh, saveSettings, svgButton, ICONS });
