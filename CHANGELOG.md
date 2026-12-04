@@ -6,11 +6,11 @@ All notable changes to Butler (formerly HomeFrost) are documented here. The form
 
 ### Added
 
-- **Eye button on password fields** in the admin page: shows what is in a widget's password or API key field (what you typed, or what the browser filled in), and hides it again. Saved passwords and keys are never sent to the browser, so for a saved one the field stays empty.
+- **A new widget fills in its URL** from the app Butler found for that service (the container's own address, also behind a reverse proxy) and puts its badge on that app.
 
-### Fixed
+### Changed
 
-- **Widgets saying "Access denied" after you edit them**: the browser or a password manager could fill your saved Butler password into a widget's password or API key field (they ignore `autocomplete="off"` there), and that was then saved as the service's secret. Those fields, and the ones for Traefik, Nginx Proxy Manager, alerts, the assistant and single sign-on, now tell browsers and password managers (1Password, LastPass, Bitwarden, Dashlane) to leave them alone. Widgets already saved with the wrong password need it typed in again.
+- **Reverse proxy sites find their container by address**, not only by name: the address Traefik or Nginx Proxy Manager forwards to (a container's IP, name or compose service with its port), then a published port, then the name. TrueNAS apps such as `ix-jellyfin` now get their `https://` address from Traefik even when the router is called something else, and their status check follows.
 
 ## [1.2.0] - 2026-12-04
 

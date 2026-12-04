@@ -8,7 +8,7 @@
 // Called once after the editor form for that type has been built. `fields` is a Map<key, handle> over the
 // type's `fields` (not options); a handle is { key, field, root, input, get(), set(value) }. `form` is the
 // element holding all generic and type fields (append extra UI to it or to handle.root).
-import { api, el, iconEl, toast } from './common.js';
+import { api, el, iconEl, resolveUrl, toast } from './common.js';
 import { mountWidget, unmountWidget } from './widgets/host.js';
 import { pageOptions } from './admin-more.js';
 
@@ -348,6 +348,28 @@ function segmented(name, label, values, current) {
   return box;
 }
 
+// A new widget for a service Butler already found: its URL comes from that app, the container's own address when
+// there is one (a widget talks to the service directly, not through a reverse proxy's sign-in), and its badge goes on it.
+export function appForType(type, apps) {
+  const keys = new Set([type.id, type.icon].filter(Boolean).map((k) => String(k).toLowerCase().replace(/[^a-z0-9]/g, '')));
+  const fits = (a) => [...(a.iconCandidates || []), a.icon].some((k) => k && keys.has(String(k).toLowerCase().replace(/[^a-z0-9]/g, '')));
+  const found = apps.filter((a) => !a.hidden && fits(a));
+  return found.find((a) => a.source === 'docker') || found[0] || null;
+}
+
+function prefillFromApp(type) {
+  const url = ed.fields.get('url');
+  if (!url || url.input.value) return;
+  const st = ctx.getState();
+  const app = appForType(type, st.apps || []);
+  if (!app) return;
+  const href = resolveUrl(app.directUrl || app.url, st.settings?.publicHost);
+  if (!/^https?:\/\//.test(href)) return;
+  url.input.value = href;
+  url.root.append(el('small', 'filled-from', `Filled in from ${app.title}. Check it, then press Test.`));
+  if (ed.generic.badgeApp && !ed.generic.badgeApp.value) ed.generic.badgeApp.value = app.id;
+}
+
 function openEditor(type, widget) {
   if (!type) return;
   ed.type = type; ed.widget = widget; ed.fields = new Map(); ed.optFields = new Map(); ed.clear = new Set();
@@ -438,6 +460,8 @@ function openEditor(type, widget) {
     r.append(s, g.verifyTls);
     form.append(r);
   }
+
+  if (!widget) prefillFromApp(type);
 
   const enhance = fieldEnhancers[type.id];
   if (enhance) { try { enhance({ type, widget, fields: ed.fields, form }); } catch (e) { console.warn('field enhancer failed', e); } }
